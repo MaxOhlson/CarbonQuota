@@ -2,6 +2,25 @@
 defineProps<{
   msg: string
 }>()
+
+import { ref } from 'vue'
+
+const name = ref('')
+const message = ref('') 
+
+const submitForm = async () => {
+  const response = await fetch('http://localhost:8080/api/name', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: name.value })
+  })
+
+  const data = await response.json()
+  console.log(data) 
+  message.value = data.message
+}
+
+
 </script>
 
 <template>
@@ -11,7 +30,14 @@ defineProps<{
       Welcome to CarbonQuest!
     </h3>
   </div>
+  <!--prevent för att inte automatist ladda om sidan, eftersom det inte är nödvändigt???-->
+  <form @submit.prevent="submitForm">
+    <input v-model="name" placeholder="Skriv ditt namn" />
+    <button type="submit">Skicka</button>
+  </form>
+  <p v-if="message">{{ message }}</p>
 </template>
+
 
 <style scoped>
 
