@@ -7,7 +7,11 @@ import LandingPage from '@/views/LandingPage.vue'
 const routes = [
   {
     path: '/',
-    redirect: '/login' 
+    redirect: '/landingpage' 
+  },
+  {
+    path: '/LandingPage',
+    component: LandingPage
   },
   {
     path: '/login',
@@ -17,10 +21,7 @@ const routes = [
     path: '/homepage',
     component: HomePage
   },
-  {
-    path: '/LandingPage',
-    component: LandingPage
-  },
+
 ]
 
 const router = createRouter({

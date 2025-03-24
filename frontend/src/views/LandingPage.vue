@@ -104,7 +104,7 @@ const joinServer = async () => {
       <div>
         <div>
           <button @click="startHosting">Host a Server</button>
-          <p v-if="localIP">Your local IP: {{ localIP }}</p>
+          <p v-if="localIP" style="color: green;">Your local IP: {{ localIP }}</p>
           <p>This will start a local server that others can connect to</p>
         </div>
 
