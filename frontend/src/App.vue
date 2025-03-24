@@ -1,18 +1,18 @@
 <script setup lang="ts">
-import HelloWorld from './components/HelloWorld.vue'
+import LandingPage from './components/LandingPage.vue';
 </script>
 
 <template>
   <header>
     <div class="wrapper">
-      <HelloWorld msg="CarbonQuest" />
+      <h1>Welcome to CarbonQuest</h1>
     </div>
   </header>
 
   <main>
+    <LandingPage />
   </main>
 </template>
 
 <style scoped>
-
 </style>
