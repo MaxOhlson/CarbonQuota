@@ -49,7 +49,7 @@ func loginHandler(w http.ResponseWriter, r *http.Request){
 	if req.Username == "admin" && req.Password == "admin" {
         w.Header().Set("Content-Type", "application/json")
         json.NewEncoder(w).Encode(map[string]string{
-            "message": "Inloggning lyckades!",
+            "token": "dummy123",
         })
     } else {
         http.Error(w, "Felaktigt användarnamn eller lösenord", http.StatusUnauthorized)

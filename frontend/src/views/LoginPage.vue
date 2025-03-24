@@ -5,6 +5,7 @@
       <input v-model="password" placeholder="Password" />
       <button type="submit">Logga in</button>
     </form>
+    <RouterLink to="/homepage">homepage</RouterLink> 
   
     <p v-if="errorMessage">{{ errorMessage }}</p>
   </template>
@@ -36,6 +37,7 @@
       }
   
       const data = await response.json()
+      localStorage.setItem("token", data.token)
       router.push('/homepage')
     } catch (err) {
       errorMessage.value = 'Något gick fel med inloggningen'
