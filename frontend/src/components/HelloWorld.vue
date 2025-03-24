@@ -4,12 +4,15 @@ defineProps<{
 }>()
 
 import { ref } from 'vue'
+import {getBackendIP} from '@/utils'
+
+const backendIP = getBackendIP()
 
 const name = ref('')
 const message = ref('') 
 
 const submitForm = async () => {
-  const response = await fetch('http://localhost:8080/api/name', {
+  const response = await fetch(`${backendIP}/api/name`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ name: name.value })

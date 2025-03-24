@@ -5,7 +5,6 @@
       <input v-model="password" placeholder="Password" />
       <button type="submit">Logga in</button>
     </form>
-    <RouterLink to="/homepage">homepage</RouterLink> 
   
     <p v-if="errorMessage">{{ errorMessage }}</p>
   </template>
@@ -13,6 +12,9 @@
   <script setup lang="ts">
   import { ref } from 'vue'
   import { useRouter } from 'vue-router'
+  import { getBackendIP } from '@/utils'
+
+  const backendIP = getBackendIP()
   
   const username = ref('')
   const password = ref('')
@@ -21,7 +23,7 @@
   
   const login = async () => {
     try {
-      const response = await fetch('http://localhost:8080/api/login', {
+      const response = await fetch(`${backendIP}/api/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
