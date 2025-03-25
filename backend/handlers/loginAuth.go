@@ -4,6 +4,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+
+	"CarbonQuest/database"
+	"CarbonQuest/models"
+
+	"golang.org/x/crypto/bcrypt"
 )
 
 type loginRequest struct {
@@ -25,9 +30,19 @@ func LoginHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	fmt.Printf("Mottaget username: %s\n", req.Username)
+	//fmt.Printf("Mottaget username: %s\n", req.Username)
 
-	if req.Username == "admin" && req.Password == "admin" {
+	// check with the database of the username exists
+	var user models.User
+	result := database.DB.Where("username = ?", req.Username).First(&user)
+	if result.Error != nil {
+		http.Error(w, "Felaktigt användarnamn eller lösenord", http.StatusUnauthorized)
+		return
+	}
+
+	fmt.Println(user.Username)
+
+	if checkCredentials(req, user) {
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]string{
 			"token": "dummy123",
@@ -35,4 +50,10 @@ func LoginHandler(w http.ResponseWriter, r *http.Request) {
 	} else {
 		http.Error(w, "Felaktigt användarnamn eller lösenord", http.StatusUnauthorized)
 	}
+}
+
+func checkCredentials(req loginRequest, userDB models.User) bool {
+	var err error = bcrypt.CompareHashAndPassword([]byte(userDB.Password), []byte(req.Password))
+
+	return err == nil
 }
