@@ -24,6 +24,8 @@ func main() {
 	http.HandleFunc("/local-ip", middleware.WithCORS(handlers.LocalIPHandler))
 	http.HandleFunc("/health", middleware.WithCORS(handlers.HealthHandler))
 
+	http.HandleFunc("/ws", handlers.WebsocketHandler)
+
 	fmt.Println("Servern körs på http://localhost:8080")
 	http.ListenAndServe("0.0.0.0:8080", nil)
 }

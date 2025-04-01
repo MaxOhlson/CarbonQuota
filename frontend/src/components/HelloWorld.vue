@@ -1,47 +1,62 @@
+<template>
+  <div class="greetings">
+    <h1>
+      Welcome to CarbonQuest!
+    </h1>
+  </div>
+
+  <div>
+    <button @click="buildSawmill">Build sawmill</button>
+  </div>
+</template>
+
+
 <script setup lang="ts">
 defineProps<{
   msg: string
 }>()
 
-import { ref } from 'vue'
-import {getBackendIP} from '@/utils'
+import { ref, onMounted, onUnmounted } from 'vue'
+import { getBackendIP, getUsername } from '@/utils'
 
 const backendIP = getBackendIP()
+let socket: WebSocket | null = null
+let username: string | null = getUsername()
 
-const name = ref('')
-const message = ref('') 
+onMounted(() => {
+  socket = new WebSocket(`ws://${backendIP}/ws`)
 
-const submitForm = async () => {
-  const response = await fetch(`${backendIP}/api/name`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name: name.value })
-  })
+  socket.onopen = () => {
+    if (username != null) {
+      socket!.send(JSON.stringify({ msgType: "join", data: username }))
+    } else {
+      console.log("error username not set is null in session storage")
+    }
+  }
 
-  const data = await response.json()
-  console.log(data) 
-  message.value = data.message
+  socket.onmessage = () => {
+    // tar emot meddelande
+  }
+
+  socket.onclose = () => {
+  }
+
+  socket.onerror = () => {
+  }
+})
+
+onUnmounted(() => {
+  socket?.close()
+})
+
+const buildSawmill = () => {
+  if (socket) {
+    socket.send(JSON.stringify({ msgType: "build", data: "sawmill" }))
+  }
 }
 
 
 </script>
 
-<template>
-  <div class="greetings">
-    <h1 class="green">{{ msg }}</h1>
-    <h3>
-      Welcome to CarbonQuest!
-    </h3>
-  </div>
-  <!--prevent för att inte automatist ladda om sidan, eftersom det inte är nödvändigt???-->
-  <form @submit.prevent="submitForm">
-    <input v-model="name" placeholder="Skriv ditt namn" />
-    <button type="submit">Skicka</button>
-  </form>
-  <p v-if="message">{{ message }}</p>
-</template>
 
-
-<style scoped>
-
-</style>
+<style scoped></style>

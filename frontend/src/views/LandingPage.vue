@@ -30,13 +30,13 @@ const startHosting = async () => {
     if (!data.ip) {
       throw new Error('No IP address found in response')
     }
-    
+
     localIP.value = data.ip
     serverStatus.value = `Server is running`
     console.log('Detected IP:', data.ip)
 
     // för att spara ip addressen och använda den vid kommunikation
-    localStorage.setItem('apiUrl', `http://${data.ip}:8080`)
+    localStorage.setItem('apiUrl', `${data.ip}:8080`)
     isConnectedToServer.value = true
 
   } catch (error) {
@@ -77,7 +77,7 @@ const joinServer = async () => {
 
     serverStatus.value = `Connected to server at ${ip}`
     console.log('Successfully connected to server at', ip)
-    
+
     // för att spara ip addressen och använda den vid kommunikation
     localStorage.setItem('apiUrl', `http://${ip}:8080`)
     isConnectedToServer.value = true
@@ -128,7 +128,7 @@ const joinServer = async () => {
 
     </div>
 
- 
+
 
   </div>
-  </template> 
+</template>
