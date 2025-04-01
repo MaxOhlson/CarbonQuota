@@ -32,15 +32,20 @@ func (plant *NuclearPlant) Catastrophe(c *City) {
 	}
 	c.Resources[PollutionType] += 100000 // Extreme pollution
 
-	// Remove the plant from the city's buildings
-	buildings := c.Buildings[NuclearPlantType]
-	for i, b := range buildings {
-		if b == plant {
-			c.Buildings[NuclearPlantType] = append(buildings[:i], buildings[i+1:]...)
+	// Loop through the flat slice of BuildingWrappers to find the NuclearPlant
+	for i, buildingWrapper := range c.Buildings {
+		// Get the actual building from the BuildingWrapper
+		building := buildingWrapper.GetBuilding()
+
+		// Check if this is the NuclearPlant
+		if nuclearPlant, ok := building.(*NuclearPlant); ok && nuclearPlant == plant {
+			// Remove the building by slicing the array
+			c.Buildings = append(c.Buildings[:i], c.Buildings[i+1:]...) // Slice the array to remove the building
 			break
 		}
 	}
 }
+
 
 func NewNuclearPlant() *NuclearPlant {
 	return &NuclearPlant{

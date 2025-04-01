@@ -1,30 +1,88 @@
 package models
 
+import "fmt"
+
 type World struct {
-	cities []City
-	environment Resource
+	Cities []*City
+	Environment Resource
 	
+}
+
+type Status struct {
+	ownedBuildings []string
+	notOwnedBuilding []string
+	privateResources []string
 }
 
 func NewWorld() *World {
 	return &World{
-		cities: []City{},
-		environment: Resource{Type: EnvironmentType, Amount: 0},
+		Cities: []*City{},
+		Environment: Resource{Type: EnvironmentType, Amount: 0},
 	}
 }
 
-func AddCity(w *World, username string) *City{
+func(w *World) AddCity(username string) *City{
 
 	c := NewCity(username)
-	w.cities = append(w.cities, *c)
+	w.Cities = append(w.Cities, c)
 
 	return c
 }
-func Tick(w *World) []Resource {
+
+func(w *World) Tick() []Resource {
 	var pollutionChange int;
-	for _, c := range w.cities {
-        pollutionChange += TickCity(&c)
+	for _, c := range w.Cities {
+        pollutionChange += c.TickCity()
     }
-	w.environment.Amount += pollutionChange
-	return []Resource{w.environment}
+	w.Environment.Amount += pollutionChange
+	return []Resource{w.Environment}
+}
+
+
+func (w *World) GetStatus(username string) Status {
+	status := Status{
+		ownedBuildings:   []string{},
+		notOwnedBuilding: []string{},
+		privateResources: []string{},
+	}
+
+	allBuildingTypes := []BuildingType{
+		SawmillType, MineType, CoalplantType, SolarFarmType, WindTurbineType, NuclearPlantType,
+	}
+
+	for _, buildingType := range allBuildingTypes {
+		status.notOwnedBuilding = append(status.notOwnedBuilding, buildingType.String())
+	}
+
+	var city *City
+	for i, c := range w.Cities {
+		if c.Username == username {
+			city = w.Cities[i]
+			break
+		}
+	}
+
+	if city == nil {
+		return status
+	}
+
+	for _, buildingWrapper := range city.Buildings {
+		buildingName := buildingWrapper.Type.String()
+
+		status.ownedBuildings = append(status.ownedBuildings, buildingName)
+
+		for i, name := range status.notOwnedBuilding {
+			if name == buildingName {
+				status.notOwnedBuilding = append(status.notOwnedBuilding[:i], status.notOwnedBuilding[i+1:]...)
+				break
+			}
+		}
+	}
+
+	for resourceType, amount := range city.Resources {
+		resourceString := fmt.Sprintf("%s: %d", resourceType.String(), amount)
+		status.privateResources = append(status.privateResources, resourceString)
+	}
+
+	return status
 }

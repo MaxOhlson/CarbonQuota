@@ -1,27 +1,28 @@
-package models
+package models_test
 
 import (
-	"CarbonQuest/database"
+	DBsetup "CarbonQuest/database/setup"
+	"CarbonQuest/models"
 	"testing"
 )
 
 func TestSaveAndLoadCity(t *testing.T) {
 
-	// Init database
-	db := database.InitDatabase(true) 
+	db := DBsetup.GetInMemoryDB()
+	err := DBsetup.SetupMigrations(db)
 
-	world := NewWorld()
+	world := models.NewWorld()
 	// should give city 20000 money and 100 citizens
-	city := AddCity(world, "Arne")
-	if !ConstructSawmill(city) {
+	city := world.AddCity("Arne")
+	if !city.ConstructSawmill() {
 		t.Fatalf("Failed to construct sawmill")
 	}
 
-	if err := SaveCity(city, db); err != nil {
+	if err := models.SaveCity(city, db); err != nil {
 		t.Fatalf("Failed to save city: %v", err)
 	}
 
-	loadedCity, err := LoadCity(db, "Arne")
+	loadedCity, err := models.LoadCity(db, "Arne")
 	if err != nil {
 		t.Fatalf("Failed to load city: %v", err)
 	}
@@ -30,14 +31,14 @@ func TestSaveAndLoadCity(t *testing.T) {
 		t.Errorf("Expected username %s, got %s", city.Username, loadedCity.Username)
 	}
 
-	if len(loadedCity.Buildings[SawmillType]) == 0 {
+	if len(loadedCity.Buildings) == 0 {
 		t.Errorf("Expected sawmill to be present, but it was not found")
 	}
 
-	if loadedCity.Resources[MoneyType] != city.Resources[MoneyType] {
-		t.Errorf("Expected money %d, got %d", city.Resources[MoneyType], loadedCity.Resources[MoneyType])
+	if loadedCity.Resources[models.MoneyType] != city.Resources[models.MoneyType] {
+		t.Errorf("Expected money %d, got %d", city.Resources[models.MoneyType], loadedCity.Resources[models.MoneyType])
 	}
-	if loadedCity.Resources[CitizensType] != city.Resources[CitizensType] {
-		t.Errorf("Expected citizens %d, got %d", city.Resources[CitizensType], loadedCity.Resources[CitizensType])
+	if loadedCity.Resources[models.CitizensType] != city.Resources[models.CitizensType] {
+		t.Errorf("Expected citizens %d, got %d", city.Resources[models.CitizensType], loadedCity.Resources[models.CitizensType])
 	}
 }

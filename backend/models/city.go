@@ -3,6 +3,7 @@ package models
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 )
 
 
@@ -15,12 +16,13 @@ type MarketItem struct {
 type City struct {
 	ID                       uint `gorm:"primaryKey"`
 	Username                 string
-	BuildingsJSON            string // Store buildings as JSON
-	ResourcesJSON            string // Store resources as JSON
+	BuildingsJSON            string `gorm:"column:buildings_json"`
+	ResourcesJSON            string `gorm:"column:resources_json"`
+	MarketJSON               string `gorm:"column:market_json"`
 	ElectricityTickGeneration int
-	Buildings                map[BuildingType][]Building
-	Resources                map[ResourceType]int
-	Market					 []MarketItem
+	Buildings                []BuildingWrapper `gorm:"-"`  // Use BuildingWrapper slice instead of map
+	Resources                map[ResourceType]int `gorm:"-"`
+	Market                   []MarketItem `gorm:"-"`
 }
 
 func AddToMarket(city *City, resourceType ResourceType, quantity int, price int) bool {
@@ -47,7 +49,7 @@ func RemoveFromMarket(city *City, index int) bool {
 func NewCity(username string) *City {
 	return &City{
 		Username:  username,
-		Buildings: make(map[BuildingType][]Building),
+		Buildings: []BuildingWrapper{},
 		Resources: map[ResourceType]int{
 			MoneyType:    20000,
 			CitizensType: 100,
@@ -62,21 +64,32 @@ func SaveCity(c *City, db Database) error {
 	if db == nil {
 		return errors.New("database is not initialized")
 	}
-	// Serialize Buildings and Resources to JSON
+
+	// Marshal Buildings to JSON (now using BuildingWrapper)
 	buildingsJSON, err := json.Marshal(c.Buildings)
 	if err != nil {
-		return err
+		return fmt.Errorf("failed to marshal buildings: %v", err)
 	}
 	c.BuildingsJSON = string(buildingsJSON)
 
+	// Marshal Resources to JSON
 	resourcesJSON, err := json.Marshal(c.Resources)
 	if err != nil {
-		return err
+		return fmt.Errorf("failed to marshal resources: %v", err)
 	}
 	c.ResourcesJSON = string(resourcesJSON)
 
-	return db.Save(c)
+	// Marshal Market to JSON
+	marketJSON, err := json.Marshal(c.Market)
+	if err != nil {
+		return fmt.Errorf("failed to marshal market: %v", err)
+	}
+	c.MarketJSON = string(marketJSON)
+
+	// Save to database
+	return db.Model(&City{}).Save(c).Error
 }
+
 
 // LoadCity loads a city from the database by username
 func LoadCity(db Database, username string) (*City, error) {
@@ -85,12 +98,19 @@ func LoadCity(db Database, username string) (*City, error) {
 		return nil, err
 	}
 
-	// Deserialize Buildings and Resources from JSON
+	// Unmarshal JSON into Buildings (now using BuildingWrapper)
 	if err := json.Unmarshal([]byte(city.BuildingsJSON), &city.Buildings); err != nil {
-		return nil, errors.New("failed to unmarshal buildings: " + err.Error())
+		return nil, fmt.Errorf("failed to unmarshal buildings: %v", err)
 	}
+
+	// Unmarshal Resources from JSON
 	if err := json.Unmarshal([]byte(city.ResourcesJSON), &city.Resources); err != nil {
-		return nil, errors.New("failed to unmarshal resources: " + err.Error())
+		return nil, fmt.Errorf("failed to unmarshal resources: %v", err)
+	}
+
+	// Unmarshal Market from JSON
+	if err := json.Unmarshal([]byte(city.MarketJSON), &city.Market); err != nil {
+		return nil, fmt.Errorf("failed to unmarshal market: %v", err)
 	}
 
 	// Return the populated city
@@ -99,7 +119,7 @@ func LoadCity(db Database, username string) (*City, error) {
 
 
 
-func canApplyChanges(c *City, changes []Resource) bool {
+func (c *City) canApplyChanges(changes []Resource) bool {
     for _, change := range changes {
         //not a limitation
         if change.Type == PollutionType {
@@ -114,41 +134,47 @@ func canApplyChanges(c *City, changes []Resource) bool {
     return true 
 }
 
-func TickCity(c *City) int{
+func (c *City) TickCity() int {
+	// Generate Energy, 20* sawmill cost, perhaps a good balance
+	c.Resources[ElectricityType] += c.ElectricityTickGeneration
 
-	//generate Energy, 20* sawmill cost, perhaps a good balance
-	c.Resources[ElectricityType] += c.ElectricityTickGeneration;	
+	// Loop through the buildings
+	for _, BuildingWrapper := range c.Buildings {
+		// Get the actual building
+		building := BuildingWrapper.GetBuilding()
 
-	for _, buildingCategory := range c.Buildings {
-        for _, building := range buildingCategory {
-            changes := building.Tick()
-            
-			if !canApplyChanges(c, changes) {
-			    building.SetCitizens(0, c)
-				continue
-			}
+		if building == nil {
+			continue
+		}
 
-            // Process the changes
-            for _, change := range changes {
-                c.Resources[change.Type] += change.Amount
-            }
-        }
-    }
+		// Get the changes from the building's tick
+		changes := building.Tick()
 
-	//calculate Pollution
-	return c.Resources[PollutionType];
+		// Check if the changes can be applied
+		if !c.canApplyChanges(changes) {
+			building.SetCitizens(0, c) // Reset citizens if the changes cannot be applied
+			continue
+		}
+
+		// Process the changes
+		for _, change := range changes {
+			c.Resources[change.Type] += change.Amount
+		}
+	}
+
+	// Calculate Pollution
+	return c.Resources[PollutionType]
 }
+
 
 //TODO: Refector into a general function using enum 
 
-func ConstructSawmill(c *City) bool{
+func (c *City) ConstructBuilding(buildingType BuildingType, building Building) bool {
+	// Check creation cost
+	cost := building.GetCreationCost()
 
-	//check cost
-	sawmill := NewSawmill()
-	cost := sawmill.GetCreationCost()
-
+	// Check if the city has enough resources (ignoring pollution)
 	for _, resource := range cost {
-		//not a limitation
 		if resource.Type == PollutionType {
 			continue
 		}
@@ -158,8 +184,7 @@ func ConstructSawmill(c *City) bool{
 		}
 	}
 
-	//apply cost, user can construct the ConstructSawmill
-	
+	// Apply the cost
 	for _, resource := range cost {
 		if resource.Type == PollutionType {
 			c.Resources[resource.Type] += resource.Amount
@@ -167,43 +192,40 @@ func ConstructSawmill(c *City) bool{
 			c.Resources[resource.Type] -= resource.Amount
 		}
 	}
-	
-	// add sawmill to city
-	c.Buildings[SawmillType] = append(c.Buildings[SawmillType], sawmill)
+
+	// Wrap the building in a BuildingWrapper
+	var buildingWrapper BuildingWrapper
+	switch building := building.(type) {
+	case *Sawmill:
+		buildingWrapper = BuildingWrapper{Type: SawmillType, Sawmill: building}
+	case *Mine:
+		buildingWrapper = BuildingWrapper{Type: MineType, Mine: building}
+	case *CoalPlant:
+		buildingWrapper = BuildingWrapper{Type: CoalplantType, CoalPlant: building}
+	case *NuclearPlant:
+		buildingWrapper = BuildingWrapper{Type: NuclearPlantType, NuclearPlant: building}
+	case *SolarFarm:
+		buildingWrapper = BuildingWrapper{Type: SolarFarmType, SolarFarm: building}
+	case *WindTurbine:
+		buildingWrapper = BuildingWrapper{Type: WindTurbineType, WindTurbine: building}
+	}
+
+	// Add the wrapped building to the city's Buildings map
+	c.Buildings = append(c.Buildings, buildingWrapper)
+
 	return true
 }
 
-func CunstructMine(c *City) bool {
-	//check cost
-    mine := NewMine()
-    cost := mine.GetCreationCost()
 
-    for _, resource := range cost {
-        //not a limitation
-        if resource.Type == PollutionType {
-            continue
-        }
-
-        if c.Resources[resource.Type] < resource.Amount {
-            return false
-        }
-    }
-
-    //apply cost, user can construct the CunstructMine
-    
-    for _, resource := range cost {
-        if resource.Type == PollutionType {
-            c.Resources[resource.Type] += resource.Amount
-        }
-        c.Resources[resource.Type] -= resource.Amount
-    }
-    
-    // add Mine to city
-    c.Buildings[MineType] = append(c.Buildings[MineType], mine)
-    return true
+func (c *City) ConstructSawmill() bool {
+	sawmill := NewSawmill() // Create a new sawmill
+	return c.ConstructBuilding(SawmillType, sawmill)
 }
 
-
+func (c *City) ConstructMine() bool {
+	mine := NewMine() // Create a new mine
+	return c.ConstructBuilding(MineType, mine)
+}
 
 
 

@@ -7,14 +7,14 @@ import (
 var _ Building = (*Sawmill)(nil)
 
 
-type Coalplant struct {
+type CoalPlant struct {
 	citizens int
 	cost []Resource
 	tickChange []Resource
 }
 
-func NewCoalPlant() *Coalplant {
-	return &Coalplant{
+func NewCoalPlant() *CoalPlant {
+	return &CoalPlant{
 		citizens: 0, // Default to 0 citizens
 		cost: []Resource{
 		{Type: MoneyType, Amount: 100000},
@@ -26,7 +26,7 @@ func NewCoalPlant() *Coalplant {
 	}
 }
    
-func (plant *Coalplant) Tick() []Resource  {
+func (plant *CoalPlant) Tick() []Resource  {
 	//Factory not producing
 	if plant.GetCitizens() == 0 {
 		return nil 
@@ -43,7 +43,7 @@ func (plant *Coalplant) Tick() []Resource  {
 	return copiedResources
 }
 
-func (plant *Coalplant) SetCitizens(new int, c *City) bool {
+func (plant *CoalPlant) SetCitizens(new int, c *City) bool {
 	var change int = new - plant.GetCitizens()
 	cityPopulation := c.Resources[CitizensType]
 	c.Resources[PollutionType] += 500 * change
@@ -57,14 +57,14 @@ func (plant *Coalplant) SetCitizens(new int, c *City) bool {
 }
 
 // some nice print out of the building
-func (plant *Coalplant) GetInfo() string  {
+func (plant *CoalPlant) GetInfo() string  {
 	return fmt.Sprintf("Coalplant with %d citizens", plant.citizens);
 }
 // One time cost, array of resource (Type, Amount)      
-func (plant *Coalplant) GetCreationCost() []Resource  {
+func (plant *CoalPlant) GetCreationCost() []Resource  {
 	return plant.cost;
 }
 
-func (plant *Coalplant) GetCitizens() int  {
+func (plant *CoalPlant) GetCitizens() int  {
 	return plant.citizens
 }
