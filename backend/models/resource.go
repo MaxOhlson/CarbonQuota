@@ -14,10 +14,12 @@ const (
 	WaterType
 	PollutionType
 	EnvironmentType
+	CoalType
 )
 
 func (r ResourceType) String() string {
-	return [...]string{"Oil", "Citizens", "Money", "Tree", "Steel", "Electricity", "Water"}[r]
+	return [...]string{"Oil", "Citizens", "Money", "Tree", "Steel", "Electricity",
+					 "Water", "Pollution", "Environment", "Coal"}[r]
 }
 
 type Resource struct {

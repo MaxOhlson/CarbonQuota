@@ -15,12 +15,12 @@ type User struct {
 }
 
 func main() {
-	database.InitDatabase()
+	db := database.InitDatabase(false) //not a test database
 
 	http.HandleFunc("/", middleware.WithCORS(handlers.HomeHandler))
 	http.HandleFunc("/api/name", middleware.WithCORS(handlers.NameHandler))
-	http.HandleFunc("/api/login", middleware.WithCORS(handlers.LoginHandler))
-	http.HandleFunc("/api/register", middleware.WithCORS(handlers.RegisterHandler))
+	http.HandleFunc("/api/login", middleware.WithCORS(handlers.LoginHandler(db)))
+	http.HandleFunc("/api/register", middleware.WithCORS(handlers.RegisterHandler(db)))
 	http.HandleFunc("/local-ip", middleware.WithCORS(handlers.LocalIPHandler))
 	http.HandleFunc("/health", middleware.WithCORS(handlers.HealthHandler))
 

@@ -1,6 +1,9 @@
 package models
 
-import "testing"
+import (
+	"testing"
+)
+
 
 func TestResourceCreation(t *testing.T) {
 	r := Resource{Type: OilType, Amount: 100}

@@ -23,6 +23,7 @@ func NewMine() *Mine {
 			{Type: TreeType, Amount: -10},
 			{Type: SteelType, Amount: 10},
 			{Type: ElectricityType, Amount: -20},
+			{Type: CoalType, Amount: 5},
 		},
 	}
 }
