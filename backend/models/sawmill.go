@@ -18,7 +18,6 @@ func NewSawmill() *Sawmill {
 		citizens: 0, // Default to 0 citizens
 		cost: []Resource{
 		{Type: MoneyType, Amount: 10000},
-		{Type: PollutionType, Amount: 10},
 		},
 		tickChange: []Resource{
 		{Type: TreeType, Amount: 10},
@@ -48,6 +47,7 @@ func (s *Sawmill) Tick() []Resource  {
 func (s *Sawmill) SetCitizens(new int, c *City) bool {
 	var change int = new - s.GetCitizens()
 	cityPopulation := c.Resources[CitizensType]
+	c.Resources[PollutionType] += 10 * change
 	if cityPopulation < change {
 		return false
 	}

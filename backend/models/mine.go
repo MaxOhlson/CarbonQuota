@@ -17,7 +17,6 @@ func NewMine() *Mine {
 		citizens: 0, // Default to 0 citizens
 		cost: []Resource{
 			{Type: MoneyType, Amount: 50000},
-			{Type: PollutionType, Amount: 50},
 		},
 		tickChange: []Resource{
 			{Type: TreeType, Amount: -10},
@@ -48,6 +47,7 @@ func (s *Mine) Tick() []Resource {
 func (s *Mine) SetCitizens(new int, c *City) bool {
 	var change int = s.GetCitizens() - new
 	cityPopulation := c.Resources[CitizensType]
+	c.Resources[PollutionType] += 50 * change
 	if cityPopulation < change {
 		return false
 	}

@@ -58,7 +58,7 @@ func (plant *Coalplant) SetCitizens(new int, c *City) bool {
 
 // some nice print out of the building
 func (plant *Coalplant) GetInfo() string  {
-	return fmt.Sprintf("Sawmill with %d citizens", plant.citizens);
+	return fmt.Sprintf("Coalplant with %d citizens", plant.citizens);
 }
 // One time cost, array of resource (Type, Amount)      
 func (plant *Coalplant) GetCreationCost() []Resource  {

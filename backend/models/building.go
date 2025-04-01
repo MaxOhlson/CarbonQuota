@@ -17,10 +17,9 @@ const (
 	SolarFarmType
 	WindTurbineType
 	NuclearPlantType
-	HydroPlantType
 )
 
 func (r BuildingType) String() string {
 	return [...]string{"Sawmill", "Mine", "Coalplant", "Solar Farm", 
-					   "Wind Turbine", "Nuclear Plant", "Hydro Plant"}[r]
+					   "Wind Turbine", "Nuclear Plant"}[r]
 }
