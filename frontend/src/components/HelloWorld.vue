@@ -1,15 +1,13 @@
 <template>
-  <div class="greetings">
-    <h1>
-      Welcome to CarbonQuest!
-    </h1>
+  <div>
+    <h1>Welcome to CarbonQuest!</h1>
   </div>
 
   <div>
     <button @click="buildSawmill">Build sawmill</button>
   </div>
-</template>
 
+</template>
 
 <script setup lang="ts">
 defineProps<{
@@ -23,6 +21,13 @@ const backendIP = getBackendIP()
 let socket: WebSocket | null = null
 let username: string | null = getUsername()
 
+const statusInfo = {
+  ownedBuildings: string[];
+  notOwnedBuildings: string[];
+  privateResources: Record<string, number>;
+  globalResources: Record<string, number>;
+}
+
 onMounted(() => {
   socket = new WebSocket(`ws://${backendIP}/ws`)
 
@@ -34,8 +39,19 @@ onMounted(() => {
     }
   }
 
-  socket.onmessage = () => {
+  socket.onmessage = (event: MessageEvent) => {
+    // TODO: här måste vi kunna urskilja på typ av meddelande
     // tar emot meddelande
+    console.log(event.data)
+    try {
+      const data = JSON.parse(event.data)
+      if (data.messageType == "statusInfo") {
+        // TODO:
+      }
+    } catch (err) {
+      console.log("fel ändra sen")// TODO:
+    }
+
   }
 
   socket.onclose = () => {

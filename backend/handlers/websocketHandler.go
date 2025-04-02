@@ -63,6 +63,32 @@ func WebsocketHandler(w http.ResponseWriter, r *http.Request) {
 			//  - struct med global resources
 			//  - struct med buildings man inte äger
 			//  - struct med buildings man äger
+			var statusStruct Status // = world.getStatus(username)
+			// tillfällig
+			statusStruct = Status{
+				OwnedBuildings:    []string{"sawmill"},
+				NotOwnedBuildings: []string{"mine"},
+				PrivateResources:  map[string]int{"wood": 50},
+				GlobalResources:   map[string]int{"wood": 50},
+			}
+
+			outMessage := Message{
+				MessageType: "statusInfo",
+				Data:        statusStruct,
+			}
+
+			status, err := json.Marshal(outMessage)
+			if err != nil {
+				log.Println("JSON marshal error:", err)
+				continue
+			}
+
+			err = conn.WriteMessage(websocket.TextMessage, status)
+			if err != nil {
+				log.Println("Write error (update response):", err)
+				conn.Close()
+				delete(clients, conn)
+			}
 
 		case "build":
 			fmt.Println("building sawmill")
@@ -77,13 +103,13 @@ func WebsocketHandler(w http.ResponseWriter, r *http.Request) {
 // TODO: var ska denna ligga
 type Status struct {
 	// array buildings not owned
-	ownedBuildings []string
-	// array buildnings owned
-	notOwnedBuildings []string
-
-	privateResources map[string]int // ResourceType? ska vi ha detta eller string?
-	globalResources  map[string]int
+	OwnedBuildings    []string       `json:"ownedBuildings"` // array buildnings owned
+	NotOwnedBuildings []string       `json:"notOwnedBuildings"`
+	PrivateResources  map[string]int `json:"privateResources"` // ResourceType? ska vi ha detta eller string?
+	GlobalResources   map[string]int `json:"globalResources"`
 }
 
-// detta vill vi ha från gamelogic gruppen
-// world.getStatus(username) -> type Status struct
+type Message struct {
+	MessageType string      `json:"messageType"`
+	Data        interface{} `json:"data"`
+}
