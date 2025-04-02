@@ -1,49 +1,57 @@
 package models
 
+import "CarbonQuest/database"
+
 type World struct {
-	Cities []*City
+	Cities      []*City
 	Environment Resource
-	
 }
 
 type Status struct {
-	ownedBuildings []string
-	notOwnedBuilding []string
-	privateResources map[string]int
-	globalResources map[string]int
+	OwnedBuildings    []string       `json:"ownedBuildings"` // array buildnings owned
+	NotOwnedBuildings []string       `json:"notOwnedBuildings"`
+	PrivateResources  map[string]int `json:"privateResources"` // ResourceType? ska vi ha detta eller string?
+	GlobalResources   map[string]int `json:"globalResources"`
 }
 
 func NewWorld() *World {
 	return &World{
-		Cities: []*City{},
+		Cities:      []*City{},
 		Environment: Resource{Type: EnvironmentType, Amount: 0},
 	}
 }
 
-func(w *World) AddCity(username string) *City{
-
+func (w *World) AddCity(username string) *City {
 	c := NewCity(username)
 	w.Cities = append(w.Cities, c)
 
 	return c
 }
 
-func(w *World) Tick() []Resource {
-	var pollutionChange int;
+func (w *World) LoadCityIntoWorld(db *database.GormDatabase, username string) (*City, error) {
+	c, err := LoadCity(db, username)
+	if c != nil {
+		w.Cities = append(w.Cities, c)
+	}
+
+	return c, err
+}
+
+func (w *World) Tick() []Resource {
+	var pollutionChange int
 	for _, c := range w.Cities {
-        pollutionChange += c.TickCity()
-    }
+		pollutionChange += c.TickCity()
+	}
 	w.Environment.Amount += pollutionChange
 	return []Resource{w.Environment}
 }
 
-
 func (w *World) GetStatus(username string) Status {
 	status := Status{
-		ownedBuildings:   []string{},
-		notOwnedBuilding: []string{},
-		privateResources: make(map[string]int),
-		globalResources:  make(map[string]int),
+		OwnedBuildings:    []string{},
+		NotOwnedBuildings: []string{},
+		PrivateResources:  make(map[string]int),
+		GlobalResources:   make(map[string]int),
 	}
 
 	allBuildingTypes := []BuildingType{
@@ -51,7 +59,7 @@ func (w *World) GetStatus(username string) Status {
 	}
 
 	for _, buildingType := range allBuildingTypes {
-		status.notOwnedBuilding = append(status.notOwnedBuilding, buildingType.String())
+		status.NotOwnedBuildings = append(status.NotOwnedBuildings, buildingType.String())
 	}
 
 	var city *City
@@ -64,29 +72,29 @@ func (w *World) GetStatus(username string) Status {
 
 	if city == nil {
 		// Populate global resources from the World structure
-		status.globalResources[w.Environment.Type.String()] = w.Environment.Amount
+		status.GlobalResources[w.Environment.Type.String()] = w.Environment.Amount
 		return status
 	}
 
 	for _, buildingWrapper := range city.Buildings {
 		buildingName := buildingWrapper.Type.String()
 
-		status.ownedBuildings = append(status.ownedBuildings, buildingName)
+		status.OwnedBuildings = append(status.OwnedBuildings, buildingName)
 
-		for i, name := range status.notOwnedBuilding {
+		for i, name := range status.NotOwnedBuildings {
 			if name == buildingName {
-				status.notOwnedBuilding = append(status.notOwnedBuilding[:i], status.notOwnedBuilding[i+1:]...)
+				status.NotOwnedBuildings = append(status.NotOwnedBuildings[:i], status.NotOwnedBuildings[i+1:]...)
 				break
 			}
 		}
 	}
 
 	for resourceType, amount := range city.Resources {
-		status.privateResources[resourceType.String()] = amount
+		status.PrivateResources[resourceType.String()] = amount
 	}
 
 	// Populate global resources from the World structure
-	status.globalResources[w.Environment.Type.String()] = w.Environment.Amount
-	
+	status.GlobalResources[w.Environment.Type.String()] = w.Environment.Amount
+
 	return status
 }

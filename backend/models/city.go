@@ -6,7 +6,6 @@ import (
 	"fmt"
 )
 
-
 type MarketItem struct {
 	ResourceType ResourceType
 	Quantity     int
@@ -14,36 +13,36 @@ type MarketItem struct {
 }
 
 type City struct {
-	ID                       uint `gorm:"primaryKey"`
-	Username                 string
-	BuildingsJSON            string `gorm:"column:buildings_json"`
-	ResourcesJSON            string `gorm:"column:resources_json"`
-	MarketJSON               string `gorm:"column:market_json"`
+	ID                        uint `gorm:"primaryKey"`
+	Username                  string
+	BuildingsJSON             string `gorm:"column:buildings_json"`
+	ResourcesJSON             string `gorm:"column:resources_json"`
+	MarketJSON                string `gorm:"column:market_json"`
 	ElectricityTickGeneration int
-	Buildings                []BuildingWrapper `gorm:"-"`  // Use BuildingWrapper slice instead of map
-	Resources                map[ResourceType]int `gorm:"-"`
-	Market                   []MarketItem `gorm:"-"`
+	Buildings                 []BuildingWrapper    `gorm:"-"` // Use BuildingWrapper slice instead of map
+	Resources                 map[ResourceType]int `gorm:"-"`
+	Market                    []MarketItem         `gorm:"-"`
 }
 
 func AddToMarket(city *City, resourceType ResourceType, quantity int, price int) bool {
-	if (city.Resources[resourceType] < quantity) {
+	if city.Resources[resourceType] < quantity {
 		return false
 	}
 	city.Market = append(city.Market, MarketItem{
-        ResourceType: resourceType,
-        Quantity:     quantity,
-        Price:        price,
-    })
+		ResourceType: resourceType,
+		Quantity:     quantity,
+		Price:        price,
+	})
 	city.Resources[resourceType] -= quantity
-    return true
+	return true
 }
 
 func RemoveFromMarket(city *City, index int) bool {
 	if index < 0 || index >= len(city.Market) {
-        return false
-    }
-    city.Market = append(city.Market[:index], city.Market[index+1:]...) // slice by index
-    return true
+		return false
+	}
+	city.Market = append(city.Market[:index], city.Market[index+1:]...) // slice by index
+	return true
 }
 
 func NewCity(username string) *City {
@@ -57,7 +56,6 @@ func NewCity(username string) *City {
 		ElectricityTickGeneration: 200,
 	}
 }
-
 
 // Database Query
 func SaveCity(c *City, db Database) error {
@@ -90,7 +88,6 @@ func SaveCity(c *City, db Database) error {
 	return db.Model(&City{}).Save(c).Error
 }
 
-
 // LoadCity loads a city from the database by username
 func LoadCity(db Database, username string) (*City, error) {
 	var city City
@@ -117,21 +114,19 @@ func LoadCity(db Database, username string) (*City, error) {
 	return &city, nil
 }
 
-
-
 func (c *City) canApplyChanges(changes []Resource) bool {
-    for _, change := range changes {
-        //not a limitation
-        if change.Type == PollutionType {
-            continue
-        }
+	for _, change := range changes {
+		// not a limitation
+		if change.Type == PollutionType {
+			continue
+		}
 
-        // Check if the city has enough resources
-        if c.Resources[change.Type] + change.Amount < 0 {
-            return false 
-        }
-    }
-    return true 
+		// Check if the city has enough resources
+		if c.Resources[change.Type]+change.Amount < 0 {
+			return false
+		}
+	}
+	return true
 }
 
 func (c *City) TickCity() int {
@@ -166,9 +161,7 @@ func (c *City) TickCity() int {
 	return c.Resources[PollutionType]
 }
 
-
-//TODO: Refector into a general function using enum 
-
+// TODO: Refector into a general function using enum
 func (c *City) ConstructBuilding(buildingType BuildingType, building Building) bool {
 	// Check creation cost
 	cost := building.GetCreationCost()
@@ -210,12 +203,15 @@ func (c *City) ConstructBuilding(buildingType BuildingType, building Building) b
 		buildingWrapper = BuildingWrapper{Type: WindTurbineType, WindTurbine: building}
 	}
 
+	// TODO:
+	// bara för att se att det funkar ta bort sen
+	building.SetCitizens(1, c)
+
 	// Add the wrapped building to the city's Buildings map
 	c.Buildings = append(c.Buildings, buildingWrapper)
 
 	return true
 }
-
 
 func (c *City) ConstructSawmill() bool {
 	sawmill := NewSawmill() // Create a new sawmill
@@ -226,7 +222,3 @@ func (c *City) ConstructMine() bool {
 	mine := NewMine() // Create a new mine
 	return c.ConstructBuilding(MineType, mine)
 }
-
-
-
-

@@ -6,12 +6,16 @@ import (
 	"log"
 	"net/http"
 
+	"CarbonQuest/game"
+	"CarbonQuest/models"
+
 	"github.com/gorilla/websocket"
 )
 
 type Client struct {
-	conn     *websocket.Conn
-	username string
+	conn       *websocket.Conn
+	username   string
+	playerCity *models.City
 }
 
 var upgrader = websocket.Upgrader{
@@ -41,6 +45,7 @@ func WebsocketHandler(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			log.Println("Read error: ", err)
 			// här kan vi meddela alla andra att en stad/användare har försvunnit/loggat ut
+			// TODO: här borde det cityn sparas till databasen
 			delete(clients, conn)
 		}
 
@@ -58,20 +63,13 @@ func WebsocketHandler(w http.ResponseWriter, r *http.Request) {
 		case "join":
 			// ska skicka all info som behövs för att visa användare resurser/buildings etc
 			fmt.Println("username: ", data.Data)
-			// vad för data vill vi ha?
-			//  - struct med own resources
-			//  - struct med global resources
-			//  - struct med buildings man inte äger
-			//  - struct med buildings man äger
-			var statusStruct Status // = world.getStatus(username)
-			// tillfällig
-			statusStruct = Status{
-				OwnedBuildings:    []string{"sawmill"},
-				NotOwnedBuildings: []string{"mine"},
-				PrivateResources:  map[string]int{"wood": 50},
-				GlobalResources:   map[string]int{"wood": 50},
-			}
+			usrname := data.Data
 
+			client.username = usrname
+			client.playerCity = game.Manager.AddPlayer(usrname) // should only add if new player otherwise get player city from database
+			clients[conn] = client
+
+			statusStruct := game.Manager.GetStatus(usrname)
 			outMessage := Message{
 				MessageType: "statusInfo",
 				Data:        statusStruct,
@@ -91,22 +89,18 @@ func WebsocketHandler(w http.ResponseWriter, r *http.Request) {
 			}
 
 		case "build":
+			// TODO: next
 			fmt.Println("building sawmill")
+			if client.playerCity.ConstructSawmill() {
+				fmt.Println("kunde bygga sawmill")
+			}
+
 		default:
 			fmt.Println("default")
 			fmt.Println(data.MsgType)
 
 		}
 	}
-}
-
-// TODO: var ska denna ligga
-type Status struct {
-	// array buildings not owned
-	OwnedBuildings    []string       `json:"ownedBuildings"` // array buildnings owned
-	NotOwnedBuildings []string       `json:"notOwnedBuildings"`
-	PrivateResources  map[string]int `json:"privateResources"` // ResourceType? ska vi ha detta eller string?
-	GlobalResources   map[string]int `json:"globalResources"`
 }
 
 type Message struct {

@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	DBsetup "CarbonQuest/database/setup"
+	"CarbonQuest/game"
 	"CarbonQuest/handlers"
 	"CarbonQuest/middleware"
 )
@@ -14,8 +15,10 @@ type User struct {
 }
 
 func main() {
-	//Important need to fire up main in migration/migration.go first
-	db := DBsetup.GetDBInstance()
+	// open the database and set it to db
+	db := DBsetup.InitDatabase(false)
+
+	game.InitGame(db)
 
 	http.HandleFunc("/", middleware.WithCORS(handlers.HomeHandler))
 	http.HandleFunc("/api/name", middleware.WithCORS(handlers.NameHandler))
@@ -29,5 +32,3 @@ func main() {
 	fmt.Println("Servern körs på http://localhost:8080")
 	http.ListenAndServe("0.0.0.0:8080", nil)
 }
-
-

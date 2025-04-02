@@ -2,13 +2,15 @@
 package main
 
 import (
-	DBsetup "CarbonQuest/database/setup"
 	"fmt"
 	"log"
+
+	DBsetup "CarbonQuest/database/setup"
 )
 
-//Run this code piece before first use
+// Run this code piece before first use
 func main() {
+	// db := DBsetup.InitDatabase(false)
 	// Get the shared database instance
 	db := DBsetup.GetDBInstance()
 
@@ -20,5 +22,3 @@ func main() {
 
 	fmt.Println("Migrations completed successfully.")
 }
-
-
