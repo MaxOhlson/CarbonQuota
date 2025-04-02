@@ -1,7 +1,5 @@
 package models
 
-import "fmt"
-
 type World struct {
 	Cities []*City
 	Environment Resource
@@ -11,7 +9,8 @@ type World struct {
 type Status struct {
 	ownedBuildings []string
 	notOwnedBuilding []string
-	privateResources []string
+	privateResources map[string]int
+	globalResources map[string]int
 }
 
 func NewWorld() *World {
@@ -43,7 +42,8 @@ func (w *World) GetStatus(username string) Status {
 	status := Status{
 		ownedBuildings:   []string{},
 		notOwnedBuilding: []string{},
-		privateResources: []string{},
+		privateResources: make(map[string]int),
+		globalResources:  make(map[string]int),
 	}
 
 	allBuildingTypes := []BuildingType{
@@ -63,6 +63,8 @@ func (w *World) GetStatus(username string) Status {
 	}
 
 	if city == nil {
+		// Populate global resources from the World structure
+		status.globalResources[w.Environment.Type.String()] = w.Environment.Amount
 		return status
 	}
 
@@ -80,9 +82,11 @@ func (w *World) GetStatus(username string) Status {
 	}
 
 	for resourceType, amount := range city.Resources {
-		resourceString := fmt.Sprintf("%s: %d", resourceType.String(), amount)
-		status.privateResources = append(status.privateResources, resourceString)
+		status.privateResources[resourceType.String()] = amount
 	}
 
+	// Populate global resources from the World structure
+	status.globalResources[w.Environment.Type.String()] = w.Environment.Amount
+	
 	return status
 }
