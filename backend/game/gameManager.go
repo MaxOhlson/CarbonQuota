@@ -33,11 +33,12 @@ func InitGame(db *database.GormDatabase) {
 	}()
 }
 
-func (g *GameManager) AddPlayer(username string) *models.City {
+func (g *GameManager) LoginPlayer(username string) *models.City {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	city, err := g.World.LoadCityIntoWorld(g.Database, username)
-	if err != nil {
+	fmt.Println(city)
+	if city == nil || err != nil {
 		// city didnt exist
 		fmt.Println("city didnt exist")
 		city = g.World.AddCity(username)
@@ -46,14 +47,27 @@ func (g *GameManager) AddPlayer(username string) *models.City {
 	return city
 }
 
-// TODO: en save city funktion
+func (g *GameManager) LogoutPlayer(username string) {
+	// TODO: en save Player(city), dont seem to work
+	g.World.SaveUserCity(g.Database, username)
+	// TODO: delete from world
+}
 
-func (g *GameManager) Tick() {
+func (g *GameManager) Tick() []string {
 	g.mu.Lock()
 	defer g.mu.Unlock()
+
 	fmt.Printf("Tick körs - %d städer, miljö: %d\n", len(g.World.Cities), g.World.Environment.Amount)
-	// TODO: Här måste jag göra något som kan uppdatera alla klienter, med deras privata information, men också den globala som ska broadcastas
 	g.World.Tick()
+
+	usernames := []string{}
+	for _, city := range g.World.Cities {
+		if city != nil {
+			usernames = append(usernames, city.Username)
+		}
+	}
+
+	return usernames
 }
 
 func (g *GameManager) GetStatus(username string) models.Status {

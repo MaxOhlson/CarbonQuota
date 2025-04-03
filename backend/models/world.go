@@ -1,6 +1,8 @@
 package models
 
-import "CarbonQuest/database"
+import (
+	"CarbonQuest/database"
+)
 
 type World struct {
 	Cities      []*City
@@ -8,9 +10,9 @@ type World struct {
 }
 
 type Status struct {
-	OwnedBuildings    []string       `json:"ownedBuildings"` // array buildnings owned
+	OwnedBuildings    []string       `json:"ownedBuildings"`
 	NotOwnedBuildings []string       `json:"notOwnedBuildings"`
-	PrivateResources  map[string]int `json:"privateResources"` // ResourceType? ska vi ha detta eller string?
+	PrivateResources  map[string]int `json:"privateResources"`
 	GlobalResources   map[string]int `json:"globalResources"`
 }
 
@@ -35,6 +37,17 @@ func (w *World) LoadCityIntoWorld(db *database.GormDatabase, username string) (*
 	}
 
 	return c, err
+}
+
+func (w *World) SaveUserCity(db *database.GormDatabase, username string) {
+	var city *City
+	for i, c := range w.Cities {
+		if c.Username == username {
+			city = w.Cities[i]
+			break
+		}
+	}
+	SaveCity(city, db)
 }
 
 func (w *World) Tick() []Resource {

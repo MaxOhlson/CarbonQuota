@@ -10,9 +10,7 @@ import (
 
 // Run this code piece before first use
 func main() {
-	// db := DBsetup.InitDatabase(false)
-	// Get the shared database instance
-	db := DBsetup.GetDBInstance()
+	db := DBsetup.InitDatabase(false)
 
 	// Run migrations
 	err := DBsetup.SetupMigrations(db)

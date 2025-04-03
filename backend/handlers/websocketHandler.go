@@ -26,7 +26,7 @@ var clients = make(map[*websocket.Conn]*Client)
 
 type incomingData struct {
 	MsgType string `json:"msgType"`
-	Data    string `json:"data"` // TODO: kanske ändra till mer avancerade structs senare när det behövs
+	Data    string `json:"data"`
 }
 
 func WebsocketHandler(w http.ResponseWriter, r *http.Request) {
@@ -45,7 +45,10 @@ func WebsocketHandler(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			log.Println("Read error: ", err)
 			// här kan vi meddela alla andra att en stad/användare har försvunnit/loggat ut
-			// TODO: här borde det cityn sparas till databasen
+			fmt.Printf("player %s disconnected\n", client.username)
+			game.Manager.LogoutPlayer(client.username)
+			// TODO: här borde cityn sparas till databasen och spelaren borde tas bort från världen
+			// TODO: måste göra detta överallt som det kan bli fel och användare disconnectar, kanske går att göra med defer
 			delete(clients, conn)
 		}
 
@@ -66,7 +69,7 @@ func WebsocketHandler(w http.ResponseWriter, r *http.Request) {
 			usrname := data.Data
 
 			client.username = usrname
-			client.playerCity = game.Manager.AddPlayer(usrname) // should only add if new player otherwise get player city from database
+			client.playerCity = game.Manager.LoginPlayer(usrname) // should only add if new player otherwise get player city from database
 			clients[conn] = client
 
 			statusStruct := game.Manager.GetStatus(usrname)
@@ -88,8 +91,14 @@ func WebsocketHandler(w http.ResponseWriter, r *http.Request) {
 				delete(clients, conn)
 			}
 
+		case "logout":
+			// BUG: detta funkar inte
+			game.Manager.LogoutPlayer(client.username)
+			// TODO: här borde cityn sparas till databasen och spelaren borde tas bort från världen
+			// TODO: måste göra detta överallt som det kan bli fel och användare disconnectar, kanske går att göra med defer
+
 		case "build":
-			// TODO: next
+			// TODO: more then a sawmill
 			fmt.Println("building sawmill")
 			if client.playerCity.ConstructSawmill() {
 				fmt.Println("kunde bygga sawmill")
@@ -106,4 +115,38 @@ func WebsocketHandler(w http.ResponseWriter, r *http.Request) {
 type Message struct {
 	MessageType string      `json:"messageType"`
 	Data        interface{} `json:"data"`
+}
+
+func SendPrivateStatus(username string) {
+	for _, client := range clients {
+		if client.username != username {
+			continue
+		}
+
+		if client.playerCity == nil {
+			return
+		}
+
+		status := game.Manager.GetStatus(username)
+
+		outMessage := Message{
+			MessageType: "statusInfo",
+			Data:        status,
+		}
+
+		statusJSON, err := json.Marshal(outMessage)
+		if err != nil {
+			log.Println("Failed to marshal statusInfo:", err)
+			return
+		}
+
+		err = client.conn.WriteMessage(websocket.TextMessage, statusJSON)
+		if err != nil {
+			log.Println("Write error in tick to", username, ":", err)
+			client.conn.Close()
+			delete(clients, client.conn)
+		}
+
+		return
+	}
 }

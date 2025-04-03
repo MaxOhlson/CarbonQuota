@@ -1,36 +1,43 @@
 <template>
-  <h1>{{ msg }}</h1>
   <div>
-    <h1>Welcome to CarbonQuest!</h1>
-  </div>
+    <h1>{{ msg }}</h1>
+    <div>
+      <h1>Welcome to CarbonQuest!</h1>
+    </div>
 
-  <div>
-    <button @click="buildSawmill">Build sawmill</button>
-  </div>
-  <div v-if="status">
-    <h2>Dina byggnader</h2>
-    <ul>
-      <li v-for="b in status.ownedBuildings" :key="b">{{ b }}</li>
-    </ul>
+    <div>
+      <button @click="logout">Logout</button>
+    </div>
 
-    <h2>Ej byggda byggnader</h2>
-    <ul>
-      <li v-for="b in status.notOwnedBuildings" :key="b">{{ b }}</li>
-    </ul>
+    <div>
+      <button @click="buildSawmill">Build Sawmill</button>
+    </div>
 
-    <h2>Privata resurser</h2>
-    <ul>
-      <li v-for="(val, key) in status.privateResources" :key="key">
-        {{ key }}: {{ val }}
-      </li>
-    </ul>
+    <div v-if="status">
+      <h2>Your buildings</h2>
+      <ul>
+        <li v-for="b in status.ownedBuildings" :key="b">{{ b }}</li>
+      </ul>
 
-    <h2>Globala resurser</h2>
-    <ul>
-      <li v-for="(val, key) in status.globalResources" :key="key">
-        {{ key }}: {{ val }}
-      </li>
-    </ul>
+      <h2>Not owned buildings</h2>
+      <ul>
+        <li v-for="b in status.notOwnedBuildings" :key="b">{{ b }}</li>
+      </ul>
+
+      <h2>Private resources</h2>
+      <ul>
+        <li v-for="(val, key) in status.privateResources" :key="key">
+          {{ key }}: {{ val }}
+        </li>
+      </ul>
+
+      <h2>Global resources</h2>
+      <ul>
+        <li v-for="(val, key) in status.globalResources" :key="key">
+          {{ key }}: {{ val }}
+        </li>
+      </ul>
+    </div>
   </div>
 </template>
 
@@ -84,6 +91,11 @@ onMounted(() => {
 onUnmounted(() => {
   socket?.close();
 });
+
+const logout = () => {
+  socket!.send(JSON.stringify({ msgType: "logout", data: username }));
+  //socket!.close();
+};
 
 const buildSawmill = () => {
   if (socket) {
