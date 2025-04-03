@@ -58,7 +58,7 @@ func NewCity(username string) *City {
 }
 
 // Database Query
-func SaveCity(c *City, db Database) error {
+func SaveCity(c *City, db Database) error{
 	if db == nil {
 		return errors.New("database is not initialized")
 	}
@@ -86,8 +86,8 @@ func SaveCity(c *City, db Database) error {
 
 	// Save to database
 	//return db.Model(&City{}).Save(c).Error
-	result := db.Save(c)
-	return errors.New(result.Error())
+	db.Save(c)
+	return errors.New("something went wrong inside SaveCity when saving to database")
 
 }
 

@@ -8,8 +8,7 @@ import (
 
 func TestSaveAndLoadCity(t *testing.T) {
 
-	db := DBsetup.GetInMemoryDB()
-	err := DBsetup.SetupMigrations(db)
+	db := DBsetup.InitInMemoryDatabase()
 
 	world := models.NewWorld()
 	// should give city 20000 money and 100 citizens

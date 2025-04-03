@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 
+	DBsetup "CarbonQuest/database/setup"
 	"CarbonQuest/models"
 
 	"golang.org/x/crypto/bcrypt"
@@ -21,7 +22,9 @@ type RegisterResponse struct {
 }
 
 // RegisterHandler handles user registration
-func RegisterHandler(db models.Database) http.HandlerFunc {
+// Detta gjordes för att den ska kunna ta in parametrar som inte en vanligt handler annars kan
+// kan låta detta vara kvar ifall vi skulle vilja ha det i framtiden
+func RegisterHandler() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
 			http.Error(w, "Endast POST tillåten", http.StatusMethodNotAllowed)
@@ -46,8 +49,10 @@ func RegisterHandler(db models.Database) http.HandlerFunc {
 			Password: string(hashedPassword),
 		}
 
-		result := db.Create(&user) // Use the database interface
-		if result.Error != nil {
+		db := DBsetup.GetDBInstance()
+
+		result := db.Create(&user) 
+		if result != nil {
 			http.Error(w, "Användarnamn finns redan", http.StatusConflict)
 			return
 		}

@@ -1,72 +1,88 @@
 package DBsetup
 
 import (
-	"CarbonQuest/database"
-	"CarbonQuest/models"
 	"fmt"
 	"log"
+
+	"CarbonQuest/database"
+	"CarbonQuest/models"
 
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 )
 
 var DBInstance *database.GormDatabase
+var InMemoryDBInstance *database.GormDatabase
 
-// initiera en inMemory databas (Testing) eller en handle till aktiv persistent DB
-func InitDatabase(inMemory bool) *database.GormDatabase {
+// Initierar persistent databas (users.db) om den inte redan finns
+func InitDatabase() *database.GormDatabase {
 	if DBInstance != nil {
-		return DBInstance //if we already have Instance we dont create a new one 
+		return DBInstance
 	}
 
-	var db *gorm.DB
-	var err error
-
-	if inMemory {
-		// Use an in-memory SQLite database
-		db, err = gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
-	} else {
-		// Use a file-based SQLite database
-		db, err = gorm.Open(sqlite.Open("users.db"), &gorm.Config{})
-	}
-
+	db, err := gorm.Open(sqlite.Open("users.db"), &gorm.Config{})
 	if err != nil {
-		log.Fatal("failed to connect database: ", err)
+		log.Fatal("failed to connect to persistent database:", err)
 	}
 
 	DBInstance = &database.GormDatabase{DB: db}
-	return DBInstance
-}
 
-// returns the persistent database if exist
-func GetDBInstance() *database.GormDatabase {
-	if DBInstance == nil {
-		log.Fatal("Database is not initialized")
+	err = SetupMigrations(DBInstance)
+	if err != nil {
+		log.Fatal("migrations failed (persistent):", err)
 	}
+
 	return DBInstance
 }
 
+// Initierar en separat in-memory databas
+func InitInMemoryDatabase() *database.GormDatabase {
+	if InMemoryDBInstance != nil {
+		return InMemoryDBInstance
+	}
 
-// A in memory Database used for testing, returns a clean one 
-func GetInMemoryDB() *database.GormDatabase {
 	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
 	if err != nil {
-		log.Fatal("failed to connect in-memory database: ", err)
+		log.Fatal("failed to connect to in-memory database:", err)
 	}
 
-	return &database.GormDatabase{DB: db}
+	InMemoryDBInstance = &database.GormDatabase{DB: db}
+
+	err = SetupMigrations(InMemoryDBInstance)
+	if err != nil {
+		log.Fatal("migrations failed (in-memory):", err)
+	}
+
+	return InMemoryDBInstance
 }
 
+// Returnerar persistent databas (kräver att InitDatabase körts först)
+func GetDBInstance() *database.GormDatabase {
+	if DBInstance == nil {
+		log.Fatal("Persistent database not initialized")
+	}
+	return DBInstance
+}
 
-// Run all migrations, only once after setup
+// Returnerar in-memory databas (kräver att InitInMemoryDatabase körts först)
+func GetInMemoryDBInstance() *database.GormDatabase {
+	if InMemoryDBInstance == nil {
+		log.Fatal("In-memory database not initialized")
+	}
+	return InMemoryDBInstance
+}
+
+// Gemensam migrationsfunktion om man vill göra det manuellt och sköta ändringar manuellt
+// men verkar inte finnas någon anledning, gorm är idempotent???
 func SetupMigrations(db *database.GormDatabase) error {
 	err := db.AutoMigrate(&models.City{})
 	if err != nil {
-		return fmt.Errorf("failed to run migrations: %v", err)
+		return fmt.Errorf("failed to migrate City: %v", err)
 	}
 
 	err = db.AutoMigrate(&models.User{})
 	if err != nil {
-	     return fmt.Errorf("failed to run migrations: %v", err)
+		return fmt.Errorf("failed to migrate User: %v", err)
 	}
 
 	return nil

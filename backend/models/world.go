@@ -44,10 +44,20 @@ func (w *World) SaveUserCity(db *database.GormDatabase, username string) {
 	for i, c := range w.Cities {
 		if c.Username == username {
 			city = w.Cities[i]
-			break
+			SaveCity(city, db)
+			return
 		}
 	}
-	SaveCity(city, db)
+} 
+
+func (w *World) RemoveCity(username string){
+	newCities := make([]*City, 0, len(w.Cities))
+	for _, c := range w.Cities {
+		if c == nil || c.Username != username {
+			newCities = append(newCities, c)
+		}
+	}
+	w.Cities = newCities
 }
 
 func (w *World) Tick() []Resource {

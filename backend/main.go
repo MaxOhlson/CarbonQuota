@@ -17,17 +17,17 @@ type User struct {
 
 func main() {
 	// open the database and set it to db
-	db := DBsetup.InitDatabase(false)
+	db := DBsetup.InitDatabase()
 	DBsetup.SetupMigrations(db)
 
-	game.InitGame(db)
+	game.InitGame()
 
 	StartTickLoop()
 
-	http.HandleFunc("/", middleware.WithCORS(handlers.HomeHandler))
+	http.HandleFunc("/", middleware.WithCORS(handlers.DefaultHandler))
 	http.HandleFunc("/api/name", middleware.WithCORS(handlers.NameHandler))
-	http.HandleFunc("/api/login", middleware.WithCORS(handlers.LoginHandler(db)))
-	http.HandleFunc("/api/register", middleware.WithCORS(handlers.RegisterHandler(db)))
+	http.HandleFunc("/api/login", middleware.WithCORS(handlers.LoginHandler())) // se förklaring varför dessa ser annorlunda i respektive fil
+	http.HandleFunc("/api/register", middleware.WithCORS(handlers.RegisterHandler()))
 	http.HandleFunc("/local-ip", middleware.WithCORS(handlers.LocalIPHandler))
 	http.HandleFunc("/health", middleware.WithCORS(handlers.HealthHandler))
 

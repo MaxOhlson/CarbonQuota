@@ -6,8 +6,11 @@ import (
 	"time"
 
 	"CarbonQuest/database"
+	DBsetup "CarbonQuest/database/setup"
 	"CarbonQuest/models"
 )
+
+// TODO: tänka på var mutex låsen borde vara så att dem verkligen bara låser dem nödvändiga delarna
 
 type GameManager struct {
 	World    *models.World
@@ -18,12 +21,11 @@ type GameManager struct {
 
 var Manager *GameManager
 
-func InitGame(db *database.GormDatabase) {
+func InitGame() {
 	Manager = &GameManager{
 		World:    models.NewWorld(),
 		Ticker:   time.NewTicker(3 * time.Second),
-		Database: db,
-		// TODO: mutex??
+		Database: DBsetup.GetDBInstance(),
 	}
 
 	go func() {
@@ -48,9 +50,12 @@ func (g *GameManager) LoginPlayer(username string) *models.City {
 }
 
 func (g *GameManager) LogoutPlayer(username string) {
-	// TODO: en save Player(city), dont seem to work
+	g.mu.Lock()
+	defer g.mu.Unlock()
 	g.World.SaveUserCity(g.Database, username)
-	// TODO: delete from world
+
+	// NOTE: nu uppdateras den inte om client är offline? det kanske vi vill
+	g.World.RemoveCity(username)
 }
 
 func (g *GameManager) Tick() []string {

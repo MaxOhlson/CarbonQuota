@@ -29,6 +29,12 @@ type incomingData struct {
 	Data    string `json:"data"`
 }
 
+
+type Message struct {
+	MessageType string      `json:"messageType"`
+	Data        interface{} `json:"data"`
+}
+
 func WebsocketHandler(w http.ResponseWriter, r *http.Request) {
 	conn, errUpgrade := upgrader.Upgrade(w, r, nil)
 	if errUpgrade != nil {
@@ -44,12 +50,10 @@ func WebsocketHandler(w http.ResponseWriter, r *http.Request) {
 		_, msgByte, err := conn.ReadMessage()
 		if err != nil {
 			log.Println("Read error: ", err)
-			// här kan vi meddela alla andra att en stad/användare har försvunnit/loggat ut
 			fmt.Printf("player %s disconnected\n", client.username)
 			game.Manager.LogoutPlayer(client.username)
-			// TODO: här borde cityn sparas till databasen och spelaren borde tas bort från världen
-			// TODO: måste göra detta överallt som det kan bli fel och användare disconnectar, kanske går att göra med defer
 			delete(clients, conn)
+			return // viktigt att returnera så att den här funktionen och loopen stängs
 		}
 
 		var data incomingData
@@ -64,39 +68,13 @@ func WebsocketHandler(w http.ResponseWriter, r *http.Request) {
 
 		switch data.MsgType {
 		case "join":
-			// ska skicka all info som behövs för att visa användare resurser/buildings etc
-			fmt.Println("username: ", data.Data)
-			usrname := data.Data
-
-			client.username = usrname
-			client.playerCity = game.Manager.LoginPlayer(usrname) // should only add if new player otherwise get player city from database
-			clients[conn] = client
-			fmt.Printf("log in id %d\n", client.playerCity.ID)
-
-			statusStruct := game.Manager.GetStatus(usrname)
-			outMessage := Message{
-				MessageType: "statusInfo",
-				Data:        statusStruct,
-			}
-
-			status, err := json.Marshal(outMessage)
-			if err != nil {
-				log.Println("JSON marshal error:", err)
-				continue
-			}
-
-			err = conn.WriteMessage(websocket.TextMessage, status)
-			if err != nil {
-				log.Println("Write error (update response):", err)
-				conn.Close()
-				delete(clients, conn)
-			}
+			// sends all data necessery for client to display its city
+			handleJoin(conn, data)
 
 		case "logout":
-			// BUG: detta funkar inte
 			game.Manager.LogoutPlayer(client.username)
-			// TODO: här borde cityn sparas till databasen och spelaren borde tas bort från världen
-			// TODO: måste göra detta överallt som det kan bli fel och användare disconnectar, kanske går att göra med defer
+			delete(clients, conn)
+			return
 
 		case "build":
 			// TODO: more then a sawmill
@@ -111,11 +89,6 @@ func WebsocketHandler(w http.ResponseWriter, r *http.Request) {
 
 		}
 	}
-}
-
-type Message struct {
-	MessageType string      `json:"messageType"`
-	Data        interface{} `json:"data"`
 }
 
 func SendPrivateStatus(username string) {
@@ -149,5 +122,35 @@ func SendPrivateStatus(username string) {
 		}
 
 		return
+	}
+}
+
+func handleJoin(conn *websocket.Conn, data incomingData) {
+	usrname := data.Data
+
+	client := clients[conn]
+	client.username = usrname
+	client.playerCity = game.Manager.LoginPlayer(usrname)
+	clients[conn] = client
+
+	fmt.Printf("log in id %d\n", client.playerCity.ID)
+
+	statusStruct := game.Manager.GetStatus(usrname)
+	outMessage := Message{
+		MessageType: "statusInfo",
+		Data:        statusStruct,
+	}
+
+	status, err := json.Marshal(outMessage)
+	if err != nil {
+		log.Println("JSON marshal error:", err)
+		return
+	}
+
+	err = conn.WriteMessage(websocket.TextMessage, status)
+	if err != nil {
+		log.Println("Write error (update response):", err)
+		conn.Close()
+		delete(clients, conn)
 	}
 }

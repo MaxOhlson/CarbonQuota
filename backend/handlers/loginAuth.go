@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
+	DBsetup "CarbonQuest/database/setup"
 	"CarbonQuest/models"
 
 	"golang.org/x/crypto/bcrypt"
@@ -16,7 +17,9 @@ type loginRequest struct {
 }
 
 // LoginHandler handles user login
-func LoginHandler(db models.Database) http.HandlerFunc {
+// Detta gjordes för att den ska kunna ta in parametrar som inte en vanligt handler annars kan
+// kan låta detta vara kvar ifall vi skulle vilja ha det i framtiden
+func LoginHandler() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
 			http.Error(w, "Endast POST tillåten", http.StatusMethodNotAllowed)
@@ -31,6 +34,7 @@ func LoginHandler(db models.Database) http.HandlerFunc {
 		}
 
 		// Check if the username exists in the database
+		db := DBsetup.GetDBInstance()
 		var user models.User
 		result := db.Where("username = ?", req.Username).First(&user)
 		if result.Error != nil {
