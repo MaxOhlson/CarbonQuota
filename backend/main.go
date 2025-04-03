@@ -18,6 +18,7 @@ type User struct {
 func main() {
 	// open the database and set it to db
 	db := DBsetup.InitDatabase(false)
+	DBsetup.SetupMigrations(db)
 
 	game.InitGame(db)
 

@@ -71,6 +71,7 @@ func WebsocketHandler(w http.ResponseWriter, r *http.Request) {
 			client.username = usrname
 			client.playerCity = game.Manager.LoginPlayer(usrname) // should only add if new player otherwise get player city from database
 			clients[conn] = client
+			fmt.Printf("log in id %d\n", client.playerCity.ID)
 
 			statusStruct := game.Manager.GetStatus(usrname)
 			outMessage := Message{

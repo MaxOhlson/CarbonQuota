@@ -85,7 +85,10 @@ func SaveCity(c *City, db Database) error {
 	c.MarketJSON = string(marketJSON)
 
 	// Save to database
-	return db.Model(&City{}).Save(c).Error
+	//return db.Model(&City{}).Save(c).Error
+	result := db.Save(c)
+	return errors.New(result.Error())
+
 }
 
 // LoadCity loads a city from the database by username
