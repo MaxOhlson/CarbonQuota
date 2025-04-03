@@ -6,6 +6,8 @@ import (
 	"net/http"
 )
 
+// NOTE Gammal för att testa i början
+
 type NameRequest struct {
 	Name string `json:"name"`
 }
