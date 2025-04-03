@@ -6,7 +6,7 @@
     </div>
 
     <div>
-      <button @click="logout">Logout</button>
+      <router-link @click="logout" to="/login">Logout</router-link>
     </div>
 
     <div>
