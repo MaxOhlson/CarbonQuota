@@ -14,7 +14,8 @@ import (
 var DBInstance *database.GormDatabase
 var InMemoryDBInstance *database.GormDatabase
 
-// Initierar persistent databas (users.db) om den inte redan finns
+
+// Open the persistent database (users.db), inits if it doesn't already exist
 func InitDatabase() *database.GormDatabase {
 	if DBInstance != nil {
 		return DBInstance
@@ -35,7 +36,9 @@ func InitDatabase() *database.GormDatabase {
 	return DBInstance
 }
 
-// Initierar en separat in-memory databas
+
+// Initializes a separate in-memory database (for testing purposes)
+// Initializes global variables
 func InitInMemoryDatabase() *database.GormDatabase {
 	if InMemoryDBInstance != nil {
 		return InMemoryDBInstance
@@ -56,7 +59,7 @@ func InitInMemoryDatabase() *database.GormDatabase {
 	return InMemoryDBInstance
 }
 
-// Returnerar persistent databas (kräver att InitDatabase körts först)
+// Returns a persistent database (requires InitDatabase to have been called previously)
 func GetDBInstance() *database.GormDatabase {
 	if DBInstance == nil {
 		log.Fatal("Persistent database not initialized")
@@ -64,7 +67,7 @@ func GetDBInstance() *database.GormDatabase {
 	return DBInstance
 }
 
-// Returnerar in-memory databas (kräver att InitInMemoryDatabase körts först)
+// Returns an in-memory database (requires InitInMemoryDatabase to have been called previously)
 func GetInMemoryDBInstance() *database.GormDatabase {
 	if InMemoryDBInstance == nil {
 		log.Fatal("In-memory database not initialized")
@@ -72,8 +75,7 @@ func GetInMemoryDBInstance() *database.GormDatabase {
 	return InMemoryDBInstance
 }
 
-// Gemensam migrationsfunktion om man vill göra det manuellt och sköta ändringar manuellt
-// men verkar inte finnas någon anledning, gorm är idempotent???
+// Modifies and migrates the database schema to match the models if they have changed
 func SetupMigrations(db *database.GormDatabase) error {
 	err := db.AutoMigrate(&models.City{})
 	if err != nil {

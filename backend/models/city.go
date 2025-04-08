@@ -6,12 +6,14 @@ import (
 	"fmt"
 )
 
+// An item for sale
 type MarketItem struct {
 	ResourceType ResourceType
 	Quantity     int
 	Price        int
 }
 
+// A City and all the information in contains
 type City struct {
 	ID                        uint `gorm:"primaryKey"`
 	Username                  string
@@ -24,6 +26,9 @@ type City struct {
 	Market                    []MarketItem         `gorm:"-"`
 }
 
+// TODO: alla dessa funktioner ska kunna göras på ett city object
+
+// Adds an item from the city to its market, returning a bool to indicate success
 func AddToMarket(city *City, resourceType ResourceType, quantity int, price int) bool {
 	if city.Resources[resourceType] < quantity {
 		return false
@@ -36,7 +41,9 @@ func AddToMarket(city *City, resourceType ResourceType, quantity int, price int)
 	city.Resources[resourceType] -= quantity
 	return true
 }
+// TODO: alla dessa funktioner ska kunna göras på ett city object
 
+// Removes an item from the market to its city, returning a bool to indicate success
 func RemoveFromMarket(city *City, index int) bool {
 	if index < 0 || index >= len(city.Market) {
 		return false
@@ -45,6 +52,9 @@ func RemoveFromMarket(city *City, index int) bool {
 	return true
 }
 
+// TODO: dra ut saker till parametrar
+
+// Creates a new city, returns a pointer to the new city
 func NewCity(username string) *City {
 	return &City{
 		Username:  username,
@@ -57,7 +67,7 @@ func NewCity(username string) *City {
 	}
 }
 
-// Database Query
+// SaveCity saves the city to the database
 func SaveCity(c *City, db Database) error{
 	if db == nil {
 		return errors.New("database is not initialized")
@@ -85,7 +95,6 @@ func SaveCity(c *City, db Database) error{
 	c.MarketJSON = string(marketJSON)
 
 	// Save to database
-	//return db.Model(&City{}).Save(c).Error
 	db.Save(c)
 	return errors.New("something went wrong inside SaveCity when saving to database")
 
@@ -117,6 +126,8 @@ func LoadCity(db Database, username string) (*City, error) {
 	return &city, nil
 }
 
+ 
+// Checks if the city can apply the changes from the buildings
 func (c *City) canApplyChanges(changes []Resource) bool {
 	for _, change := range changes {
 		// not a limitation
@@ -132,6 +143,7 @@ func (c *City) canApplyChanges(changes []Resource) bool {
 	return true
 }
 
+// TickCity ticks the city, updating its resources and buildings, returns new pollution
 func (c *City) TickCity() int {
 	// Generate Energy, 20* sawmill cost, perhaps a good balance
 	c.Resources[ElectricityType] += c.ElectricityTickGeneration
@@ -164,7 +176,8 @@ func (c *City) TickCity() int {
 	return c.Resources[PollutionType]
 }
 
-// TODO: Refector into a general function using enum
+// TODO: Refector into a general function using enum, ta bort buildingType som param
+// Constructs a building in a city, returning a bool to indicate success 
 func (c *City) ConstructBuilding(buildingType BuildingType, building Building) bool {
 	// Check creation cost
 	cost := building.GetCreationCost()
@@ -216,11 +229,13 @@ func (c *City) ConstructBuilding(buildingType BuildingType, building Building) b
 	return true
 }
 
+//Constructs a Sawmill
 func (c *City) ConstructSawmill() bool {
 	sawmill := NewSawmill() // Create a new sawmill
 	return c.ConstructBuilding(SawmillType, sawmill)
 }
 
+//Constructs a Mine
 func (c *City) ConstructMine() bool {
 	mine := NewMine() // Create a new mine
 	return c.ConstructBuilding(MineType, mine)

@@ -4,6 +4,7 @@ import (
 	"fmt"
 )
 
+// To be sure the interface is implemented correctly
 var _ Building = (*Mine)(nil)
 
 type Mine struct {

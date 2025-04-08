@@ -15,7 +15,9 @@ type User struct {
 	Name string `json:"name"`
 }
 
+
 func main() {
+	
 	// open the database and set it to db
 	db := DBsetup.InitDatabase()
 	DBsetup.SetupMigrations(db)
@@ -37,6 +39,7 @@ func main() {
 	http.ListenAndServe("0.0.0.0:8080", nil)
 }
 
+// Starts a goroutine that ticks every 3 seconds and sends the status to each client
 func StartTickLoop() {
 	ticker := time.NewTicker(3 * time.Second)
 	go func() {

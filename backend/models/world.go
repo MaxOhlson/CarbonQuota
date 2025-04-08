@@ -9,6 +9,8 @@ type World struct {
 	Environment Resource
 }
 
+// A status is owned buildings, not owned buildings, private and global resources, the purpose is that it
+// has all the data that needs to show in the front end, and is sent to the front end every tick
 type Status struct {
 	OwnedBuildings    []string       `json:"ownedBuildings"`
 	NotOwnedBuildings []string       `json:"notOwnedBuildings"`
@@ -16,6 +18,7 @@ type Status struct {
 	GlobalResources   map[string]int `json:"globalResources"`
 }
 
+// Initializes a new world with an empty list of cities and a default environment
 func NewWorld() *World {
 	return &World{
 		Cities:      []*City{},
@@ -23,6 +26,8 @@ func NewWorld() *World {
 	}
 }
 
+// Adds a new city to the world with the given username
+// TODO: ändra namn
 func (w *World) AddCity(username string) *City {
 	c := NewCity(username)
 	w.Cities = append(w.Cities, c)
@@ -30,6 +35,7 @@ func (w *World) AddCity(username string) *City {
 	return c
 }
 
+// Loads a city from the database and adds it to the world
 func (w *World) LoadCityIntoWorld(db *database.GormDatabase, username string) (*City, error) {
 	c, err := LoadCity(db, username)
 	if c != nil {
@@ -39,6 +45,8 @@ func (w *World) LoadCityIntoWorld(db *database.GormDatabase, username string) (*
 	return c, err
 }
 
+// TODO: ändra saveCity till att vara en metod för city object
+// Saves the city with the given username to the database
 func (w *World) SaveUserCity(db *database.GormDatabase, username string) {
 	var city *City
 	for i, c := range w.Cities {
@@ -50,6 +58,8 @@ func (w *World) SaveUserCity(db *database.GormDatabase, username string) {
 	}
 } 
 
+// TODO: slices.Delete
+// Removes a city by creating a new slice and appending all the cities except the one to delete, and returns the new slice
 func (w *World) RemoveCity(username string){
 	newCities := make([]*City, 0, len(w.Cities))
 	for _, c := range w.Cities {
@@ -60,6 +70,8 @@ func (w *World) RemoveCity(username string){
 	w.Cities = newCities
 }
 
+// Ticks all citiies and returns the updated global resources
+// TODO: ta bort return 
 func (w *World) Tick() []Resource {
 	var pollutionChange int
 	for _, c := range w.Cities {
@@ -69,6 +81,7 @@ func (w *World) Tick() []Resource {
 	return []Resource{w.Environment}
 }
 
+// Returns the user+global status
 func (w *World) GetStatus(username string) Status {
 	status := Status{
 		OwnedBuildings:    []string{},
