@@ -2,6 +2,7 @@ package models
 
 import (
 	"CarbonQuest/database"
+	"slices"
 )
 
 type World struct {
@@ -27,11 +28,9 @@ func NewWorld() *World {
 }
 
 // Adds a new city to the world with the given username
-// TODO: ändra namn
 func (w *World) AddCity(username string) *City {
 	c := NewCity(username)
 	w.Cities = append(w.Cities, c)
-
 	return c
 }
 
@@ -45,7 +44,6 @@ func (w *World) LoadCityIntoWorld(db *database.GormDatabase, username string) (*
 	return c, err
 }
 
-// TODO: ändra saveCity till att vara en metod för city object
 // Saves the city with the given username to the database
 func (w *World) SaveUserCity(db *database.GormDatabase, username string) {
 	var city *City
@@ -56,29 +54,28 @@ func (w *World) SaveUserCity(db *database.GormDatabase, username string) {
 			return
 		}
 	}
-} 
+}
 
-// TODO: slices.Delete
-// Removes a city by creating a new slice and appending all the cities except the one to delete, and returns the new slice
-func (w *World) RemoveCity(username string){
+// Removes a city (by username) from the world
+func (w *World) RemoveCity(username string) {
 	newCities := make([]*City, 0, len(w.Cities))
 	for _, c := range w.Cities {
 		if c == nil || c.Username != username {
 			newCities = append(newCities, c)
 		}
 	}
+
 	w.Cities = newCities
 }
 
-// Ticks all citiies and returns the updated global resources
-// TODO: ta bort return 
-func (w *World) Tick() []Resource {
+// Ticks all citiies
+func (w *World) Tick() {
 	var pollutionChange int
 	for _, c := range w.Cities {
 		pollutionChange += c.TickCity()
 	}
+
 	w.Environment.Amount += pollutionChange
-	return []Resource{w.Environment}
 }
 
 // Returns the user+global status
@@ -119,7 +116,7 @@ func (w *World) GetStatus(username string) Status {
 
 		for i, name := range status.NotOwnedBuildings {
 			if name == buildingName {
-				status.NotOwnedBuildings = append(status.NotOwnedBuildings[:i], status.NotOwnedBuildings[i+1:]...)
+				status.NotOwnedBuildings = slices.Delete(status.NotOwnedBuildings, i, i+1)
 				break
 			}
 		}
