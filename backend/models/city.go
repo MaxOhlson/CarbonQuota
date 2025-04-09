@@ -7,16 +7,11 @@ import (
 )
 
 // Global variables
-// TODO: Some of these should be in world or server, it just makes more sense 
+// TODO: Some of these should be in world or server, it just makes more sense
 
 var startingElectricityGeneration = 200
-var startingBuildings = []BuildingWrapper{}
 var startingMoney = 20000
 var startingCitizens = 100
-var startingResources = map[ResourceType]int{
-	MoneyType:		startingMoney,
-	CitizensType:	startingCitizens,
-}
 
 // An item for sale
 type MarketItem struct {
@@ -39,8 +34,6 @@ type City struct {
 	Resources                 map[ResourceType]int `gorm:"-"`
 	Market                    []MarketItem         `gorm:"-"`
 }
-
-
 
 // Adds an item from the city to its market, returning a bool to indicate success
 func (c *City) AddToMarket(resourceType ResourceType, quantity int, price int) bool {
@@ -65,36 +58,37 @@ func (c *City) RemoveFromMarket(index int) bool {
 	return true
 }
 
-func NewCityStandard(username string) *City{
+func NewCityStandard(username string) *City {
+	var startingResources = map[ResourceType]int{
+		MoneyType:    startingMoney,
+		CitizensType: startingCitizens,
+	}
 	c := City{
-		Username: username,
-		Buildings: startingBuildings,
-		Resources: startingResources,
+		Username:                  username,
+		Buildings:                 []BuildingWrapper{},
+		Resources:                 startingResources,
 		ElectricityTickGeneration: startingElectricityGeneration,
 	}
 	return &c
-} 
+}
 
 // Creates a new city, returns a pointer to the new city
-func NewCity(username string, buildings []BuildingWrapper, money int, startingCitizens int, ElectrcityTickGeneration int ) *City {
-	
-	if buildings == nil {
-		buildings = startingBuildings
-	}
-	var resources = map[ResourceType]int{MoneyType : money, CitizensType : startingCitizens}
-	
+func NewCity(username string, money int, startingCitizens int, ElectrcityTickGeneration int) *City {
+
+	var resources = map[ResourceType]int{MoneyType: money, CitizensType: startingCitizens}
+
 	c := City{
-		Username: username,
-		Buildings: buildings,
-		Resources: resources,
+		Username:                  username,
+		Buildings:                 []BuildingWrapper{},
+		Resources:                 resources,
 		ElectricityTickGeneration: ElectrcityTickGeneration,
 	}
-	
+
 	return &c
 }
 
 // SaveCity saves the city to the database
-func (c *City) SaveCity(db Database) error{
+func (c *City) SaveCity(db Database) error {
 	if db == nil {
 		return errors.New("database is not initialized")
 	}
@@ -155,7 +149,6 @@ func LoadCity(db Database, username string) (*City, error) {
 	return &city, nil
 }
 
- 
 // Checks if the city can apply the changes from the buildings
 func (c *City) canApplyChanges(changes []Resource) bool {
 	for _, change := range changes {
@@ -205,8 +198,7 @@ func (c *City) TickCity() int {
 	return c.Resources[PollutionType]
 }
 
-
-// Constructs a building in a city, returning a bool to indicate success 
+// Constructs a building in a city, returning a bool to indicate success
 func (c *City) ConstructBuilding(building Building) bool {
 	// Check creation cost
 	cost := building.GetCreationCost()
@@ -258,13 +250,13 @@ func (c *City) ConstructBuilding(building Building) bool {
 	return true
 }
 
-//Constructs a Sawmill
+// Constructs a Sawmill
 func (c *City) ConstructSawmill() bool {
 	sawmill := NewSawmill() // Create a new sawmill
 	return c.ConstructBuilding(sawmill)
 }
 
-//Constructs a Mine
+// Constructs a Mine
 func (c *City) ConstructMine() bool {
 	mine := NewMine() // Create a new mine
 	return c.ConstructBuilding(mine)
