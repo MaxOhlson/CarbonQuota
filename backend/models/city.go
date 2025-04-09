@@ -95,8 +95,11 @@ func SaveCity(c *City, db Database) error{
 	c.MarketJSON = string(marketJSON)
 
 	// Save to database
-	db.Save(c)
-	return errors.New("something went wrong inside SaveCity when saving to database")
+	if err := db.Save(c); err != nil {
+		return fmt.Errorf("failed to save to database: %v", err)
+	}
+
+	return nil
 
 }
 
