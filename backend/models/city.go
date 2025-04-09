@@ -6,12 +6,26 @@ import (
 	"fmt"
 )
 
+// Global variables
+// TODO: Some of these should be in world or server, it just makes more sense 
+
+var startingElectricityGeneration = 200
+var startingBuildings = []BuildingWrapper{}
+var startingMoney = 20000
+var startingCitizens = 100
+var startingResources = map[ResourceType]int{
+	MoneyType:		startingMoney,
+	CitizensType:	startingCitizens,
+}
+
 // An item for sale
 type MarketItem struct {
 	ResourceType ResourceType
 	Quantity     int
 	Price        int
 }
+
+// TODO: Make a new struct with all the JSON things ?
 
 // A City and all the information in contains
 type City struct {
@@ -26,49 +40,61 @@ type City struct {
 	Market                    []MarketItem         `gorm:"-"`
 }
 
-// TODO: alla dessa funktioner ska kunna göras på ett city object
+
 
 // Adds an item from the city to its market, returning a bool to indicate success
-func AddToMarket(city *City, resourceType ResourceType, quantity int, price int) bool {
-	if city.Resources[resourceType] < quantity {
+func (c *City) AddToMarket(resourceType ResourceType, quantity int, price int) bool {
+	if c.Resources[resourceType] < quantity {
 		return false
 	}
-	city.Market = append(city.Market, MarketItem{
+	c.Market = append(c.Market, MarketItem{
 		ResourceType: resourceType,
 		Quantity:     quantity,
 		Price:        price,
 	})
-	city.Resources[resourceType] -= quantity
+	c.Resources[resourceType] -= quantity
 	return true
 }
-// TODO: alla dessa funktioner ska kunna göras på ett city object
 
 // Removes an item from the market to its city, returning a bool to indicate success
-func RemoveFromMarket(city *City, index int) bool {
-	if index < 0 || index >= len(city.Market) {
+func (c *City) RemoveFromMarket(index int) bool {
+	if index < 0 || index >= len(c.Market) {
 		return false
 	}
-	city.Market = append(city.Market[:index], city.Market[index+1:]...) // slice by index
+	c.Market = append(c.Market[:index], c.Market[index+1:]...) // slice by index
 	return true
 }
 
-// TODO: dra ut saker till parametrar
+func NewCityStandard(username string) *City{
+	c := City{
+		Username: username,
+		Buildings: startingBuildings,
+		Resources: startingResources,
+		ElectricityTickGeneration: startingElectricityGeneration,
+	}
+	return &c
+} 
 
 // Creates a new city, returns a pointer to the new city
-func NewCity(username string) *City {
-	return &City{
-		Username:  username,
-		Buildings: []BuildingWrapper{},
-		Resources: map[ResourceType]int{
-			MoneyType:    20000,
-			CitizensType: 100,
-		},
-		ElectricityTickGeneration: 200,
+func NewCity(username string, buildings []BuildingWrapper, money int, startingCitizens int, ElectrcityTickGeneration int ) *City {
+	
+	if buildings == nil {
+		buildings = startingBuildings
 	}
+	var resources = map[ResourceType]int{MoneyType : money, CitizensType : startingCitizens}
+	
+	c := City{
+		Username: username,
+		Buildings: buildings,
+		Resources: resources,
+		ElectricityTickGeneration: ElectrcityTickGeneration,
+	}
+	
+	return &c
 }
 
 // SaveCity saves the city to the database
-func SaveCity(c *City, db Database) error{
+func (c *City) SaveCity(db Database) error{
 	if db == nil {
 		return errors.New("database is not initialized")
 	}
@@ -176,9 +202,9 @@ func (c *City) TickCity() int {
 	return c.Resources[PollutionType]
 }
 
-// TODO: Refector into a general function using enum, ta bort buildingType som param
+
 // Constructs a building in a city, returning a bool to indicate success 
-func (c *City) ConstructBuilding(buildingType BuildingType, building Building) bool {
+func (c *City) ConstructBuilding(building Building) bool {
 	// Check creation cost
 	cost := building.GetCreationCost()
 
@@ -232,11 +258,11 @@ func (c *City) ConstructBuilding(buildingType BuildingType, building Building) b
 //Constructs a Sawmill
 func (c *City) ConstructSawmill() bool {
 	sawmill := NewSawmill() // Create a new sawmill
-	return c.ConstructBuilding(SawmillType, sawmill)
+	return c.ConstructBuilding(sawmill)
 }
 
 //Constructs a Mine
 func (c *City) ConstructMine() bool {
 	mine := NewMine() // Create a new mine
-	return c.ConstructBuilding(MineType, mine)
+	return c.ConstructBuilding(mine)
 }

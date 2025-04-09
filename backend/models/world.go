@@ -29,7 +29,7 @@ func NewWorld() *World {
 // Adds a new city to the world with the given username
 // TODO: ändra namn
 func (w *World) AddCity(username string) *City {
-	c := NewCity(username)
+	c := NewCityStandard(username)
 	w.Cities = append(w.Cities, c)
 
 	return c
@@ -52,7 +52,7 @@ func (w *World) SaveUserCity(db *database.GormDatabase, username string) {
 	for i, c := range w.Cities {
 		if c.Username == username {
 			city = w.Cities[i]
-			SaveCity(city, db)
+			city.SaveCity(db)
 			return
 		}
 	}

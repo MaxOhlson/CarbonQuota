@@ -17,7 +17,7 @@ func TestSaveAndLoadCity(t *testing.T) {
 		t.Fatalf("Failed to construct sawmill")
 	}
 
-	if err := models.SaveCity(city, db); err != nil {
+	if err := city.SaveCity(db); err != nil {
 		t.Fatalf("Failed to save city: %v", err)
 	}
 
