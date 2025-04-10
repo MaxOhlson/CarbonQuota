@@ -30,9 +30,9 @@ type City struct {
 	ResourcesJSON             string `gorm:"column:resources_json"`
 	MarketJSON                string `gorm:"column:market_json"`
 	ElectricityTickGeneration int
-	Buildings                 []BuildingWrapper    `gorm:"-"` // Use BuildingWrapper slice instead of map
-	Resources                 map[ResourceType]int `gorm:"-"`
-	Market                    []MarketItem         `gorm:"-"`
+	Buildings                 []Building
+	Resources                 map[ResourceType]int
+	Market                    []MarketItem
 }
 
 // Adds an item from the city to its market, returning a bool to indicate success
@@ -65,7 +65,7 @@ func NewCityStandard(username string) *City {
 	}
 	c := City{
 		Username:                  username,
-		Buildings:                 []BuildingWrapper{},
+		Buildings:                 []Building{},
 		Resources:                 startingResources,
 		ElectricityTickGeneration: startingElectricityGeneration,
 	}
@@ -79,7 +79,7 @@ func NewCity(username string, money int, startingCitizens int, ElectrcityTickGen
 
 	c := City{
 		Username:                  username,
-		Buildings:                 []BuildingWrapper{},
+		Buildings:                 []Building{},
 		Resources:                 resources,
 		ElectricityTickGeneration: ElectrcityTickGeneration,
 	}
@@ -171,13 +171,7 @@ func (c *City) TickCity() int {
 	c.Resources[ElectricityType] += c.ElectricityTickGeneration
 
 	// Loop through the buildings
-	for _, BuildingWrapper := range c.Buildings {
-		// Get the actual building
-		building := BuildingWrapper.GetBuilding()
-
-		if building == nil {
-			continue
-		}
+	for _, building := range c.Buildings {
 
 		// Get the changes from the building's tick
 		changes := building.Tick()
@@ -199,9 +193,20 @@ func (c *City) TickCity() int {
 }
 
 // Constructs a building in a city, returning a bool to indicate success
-func (c *City) ConstructBuilding(building Building) bool {
+// TODO: change parameter to string
+func (c *City) ConstructBuilding(buildingString string) bool {
 	// Check creation cost
-	cost := building.GetCreationCost()
+
+	var building Building
+	switch buildingString {
+		case "sawmill":
+			building = NewSawmill()
+		default:
+			return false
+		// TODO: more buildings
+	}
+
+	cost := building.GetCost()
 
 	// Check if the city has enough resources (ignoring pollution)
 	for _, resource := range cost {
@@ -223,41 +228,10 @@ func (c *City) ConstructBuilding(building Building) bool {
 		}
 	}
 
-	// Wrap the building in a BuildingWrapper
-	var buildingWrapper BuildingWrapper
-	switch building := building.(type) {
-	case *Sawmill:
-		buildingWrapper = BuildingWrapper{Type: SawmillType, Sawmill: building}
-	case *Mine:
-		buildingWrapper = BuildingWrapper{Type: MineType, Mine: building}
-	case *CoalPlant:
-		buildingWrapper = BuildingWrapper{Type: CoalplantType, CoalPlant: building}
-	case *NuclearPlant:
-		buildingWrapper = BuildingWrapper{Type: NuclearPlantType, NuclearPlant: building}
-	case *SolarFarm:
-		buildingWrapper = BuildingWrapper{Type: SolarFarmType, SolarFarm: building}
-	case *WindTurbine:
-		buildingWrapper = BuildingWrapper{Type: WindTurbineType, WindTurbine: building}
-	}
 
-	// TODO:
-	// bara för att se att det funkar ta bort sen
-	building.SetCitizens(1, c)
 
-	// Add the wrapped building to the city's Buildings map
-	c.Buildings = append(c.Buildings, buildingWrapper)
+	c.Buildings = append(c.Buildings, building)
 
 	return true
 }
 
-// Constructs a Sawmill
-func (c *City) ConstructSawmill() bool {
-	sawmill := NewSawmill() // Create a new sawmill
-	return c.ConstructBuilding(sawmill)
-}
-
-// Constructs a Mine
-func (c *City) ConstructMine() bool {
-	mine := NewMine() // Create a new mine
-	return c.ConstructBuilding(mine)
-}

@@ -11,6 +11,7 @@ type Building interface {
 	Tick() []Resource            // returns a change, ex; [(Tree, 10), (Electricity, -10)] //tick costed 10 electricity but produced 10 tree
 	SetCitizens(int, *City) bool // if you have 20 citizens, set(10) returns 10, set(30) returns -10
 	GetDatabaseBuilding() DatabaseBuilding
+	GetCost() []Resource
 }
 
 
@@ -58,15 +59,20 @@ func (b *BaseBuilding) GetDatabaseBuilding() DatabaseBuilding {
 	return DatabaseBuilding{}
 }
 
+func (b *BaseBuilding) GetCost() []Resource {
+	return b.Cost
+}
+
 
 // TODO: kolla om detta behövs
-type BuildingType int
 
-const (
-	SawmillType BuildingType = iota
-	MineType
-	CoalplantType
-	SolarFarmType
-	WindTurbineType
-	NuclearPlantType
-)
+// type BuildingType int
+//
+// const (
+// 	SawmillType BuildingType = iota
+// 	MineType
+// 	CoalplantType
+// 	SolarFarmType
+// 	WindTurbineType
+// 	NuclearPlantType
+// )

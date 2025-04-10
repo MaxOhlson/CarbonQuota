@@ -2,7 +2,6 @@ package models
 
 import (
 	"CarbonQuest/database"
-	"slices"
 )
 
 type World struct {
@@ -86,48 +85,48 @@ func (w *World) GetStatus(username string) Status {
 		PrivateResources:  make(map[string]int),
 		GlobalResources:   make(map[string]int),
 	}
-
-	allBuildingTypes := []BuildingType{
-		SawmillType, MineType, CoalplantType, SolarFarmType, WindTurbineType, NuclearPlantType,
-	}
-
-	for _, buildingType := range allBuildingTypes {
-		status.NotOwnedBuildings = append(status.NotOwnedBuildings, buildingType.String())
-	}
-
-	var city *City
-	for i, c := range w.Cities {
-		if c.Username == username {
-			city = w.Cities[i]
-			break
-		}
-	}
-
-	if city == nil {
-		// Populate global resources from the World structure
-		status.GlobalResources[w.Environment.Type.String()] = w.Environment.Amount
-		return status
-	}
-
-	for _, buildingWrapper := range city.Buildings {
-		buildingName := buildingWrapper.Type.String()
-
-		status.OwnedBuildings = append(status.OwnedBuildings, buildingName)
-
-		for i, name := range status.NotOwnedBuildings {
-			if name == buildingName {
-				status.NotOwnedBuildings = slices.Delete(status.NotOwnedBuildings, i, i+1)
-				break
-			}
-		}
-	}
-
-	for resourceType, amount := range city.Resources {
-		status.PrivateResources[resourceType.String()] = amount
-	}
-
-	// Populate global resources from the World structure
-	status.GlobalResources[w.Environment.Type.String()] = w.Environment.Amount
+	//
+	// allBuildingTypes := []BuildingType{
+	// 	SawmillType, MineType, CoalplantType, SolarFarmType, WindTurbineType, NuclearPlantType,
+	// }
+	//
+	// for _, buildingType := range allBuildingTypes {
+	// 	status.NotOwnedBuildings = append(status.NotOwnedBuildings, buildingType.String())
+	// }
+	//
+	// var city *City
+	// for i, c := range w.Cities {
+	// 	if c.Username == username {
+	// 		city = w.Cities[i]
+	// 		break
+	// 	}
+	// }
+	//
+	// if city == nil {
+	// 	// Populate global resources from the World structure
+	// 	status.GlobalResources[w.Environment.Type.String()] = w.Environment.Amount
+	// 	return status
+	// }
+	//
+	// for _, buildingWrapper := range city.Buildings {
+	// 	buildingName := buildingWrapper.Type.String()
+	//
+	// 	status.OwnedBuildings = append(status.OwnedBuildings, buildingName)
+	//
+	// 	for i, name := range status.NotOwnedBuildings {
+	// 		if name == buildingName {
+	// 			status.NotOwnedBuildings = slices.Delete(status.NotOwnedBuildings, i, i+1)
+	// 			break
+	// 		}
+	// 	}
+	// }
+	//
+	// for resourceType, amount := range city.Resources {
+	// 	status.PrivateResources[resourceType.String()] = amount
+	// }
+	//
+	// // Populate global resources from the World structure
+	// status.GlobalResources[w.Environment.Type.String()] = w.Environment.Amount
 
 	return status
 }

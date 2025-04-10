@@ -79,9 +79,9 @@ func WebsocketHandler(w http.ResponseWriter, r *http.Request) {
 		case "build":
 			// TODO: more then a sawmill
 			fmt.Println("building sawmill")
-			if client.playerCity.ConstructSawmill() {
-				fmt.Println("kunde bygga sawmill")
-			}
+			// if client.playerCity.ConstructSawmill() {
+			// 	fmt.Println("kunde bygga sawmill")
+			// }
 
 		default:
 			fmt.Println("default")

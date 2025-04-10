@@ -1,9 +1,5 @@
 package models
 
-import (
-	"fmt"
-)
-
 var _ Building = (*WindTurbine)(nil)
 
 type WindTurbine struct {
