@@ -11,9 +11,10 @@ import (
 	"gorm.io/gorm"
 )
 
-var DBInstance *database.GormDatabase
-var InMemoryDBInstance *database.GormDatabase
-
+var (
+	DBInstance         *database.GormDatabase
+	InMemoryDBInstance *database.GormDatabase
+)
 
 // Open the persistent database (users.db), inits if it doesn't already exist
 func InitDatabase() *database.GormDatabase {
@@ -35,7 +36,6 @@ func InitDatabase() *database.GormDatabase {
 
 	return DBInstance
 }
-
 
 // Initializes a separate in-memory database (for testing purposes)
 // Initializes global variables
@@ -77,7 +77,7 @@ func GetInMemoryDBInstance() *database.GormDatabase {
 
 // Modifies and migrates the database schema to match the models if they have changed
 func SetupMigrations(db *database.GormDatabase) error {
-	err := db.AutoMigrate(&models.City{})
+	err := db.AutoMigrate(&models.DatabaseCity{})
 	if err != nil {
 		return fmt.Errorf("failed to migrate City: %v", err)
 	}

@@ -29,7 +29,6 @@ type incomingData struct {
 	Data    string `json:"data"`
 }
 
-
 type Message struct {
 	MessageType string      `json:"messageType"`
 	Data        interface{} `json:"data"`
@@ -77,11 +76,13 @@ func WebsocketHandler(w http.ResponseWriter, r *http.Request) {
 			return
 
 		case "build":
-			// TODO: more then a sawmill
+			// TODO: more then a sawmill change so it takes in data.type or something like that
 			fmt.Println("building sawmill")
-			// if client.playerCity.ConstructSawmill() {
-			// 	fmt.Println("kunde bygga sawmill")
-			// }
+			if client.playerCity.ConstructBuilding("sawmill") {
+				fmt.Println("kunde bygga sawmill")
+			}
+			// TODO: bara för test
+			client.playerCity.SetCitizensBuilding("sawmill", 1)
 
 		default:
 			fmt.Println("default")

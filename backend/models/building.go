@@ -5,6 +5,8 @@ import (
 )
 
 type DatabaseBuilding struct {
+	Name     string
+	Citizens int
 }
 
 type Building interface {
@@ -12,8 +14,8 @@ type Building interface {
 	SetCitizens(int, *City) bool // if you have 20 citizens, set(10) returns 10, set(30) returns -10
 	GetDatabaseBuilding() DatabaseBuilding
 	GetCost() []Resource
+	GetName() string
 }
-
 
 var _ Building = (*BaseBuilding)(nil)
 
@@ -26,7 +28,7 @@ type BaseBuilding struct {
 }
 
 func (b *BaseBuilding) Tick() []Resource {
-	//Factory not producing
+	// Factory not producing
 	if b.Citizens == 0 {
 		return nil
 	}
@@ -56,13 +58,19 @@ func (b *BaseBuilding) SetCitizens(new int, c *City) bool {
 }
 
 func (b *BaseBuilding) GetDatabaseBuilding() DatabaseBuilding {
-	return DatabaseBuilding{}
+	return DatabaseBuilding{
+		Name:     b.Name,
+		Citizens: b.Citizens,
+	}
 }
 
 func (b *BaseBuilding) GetCost() []Resource {
 	return b.Cost
 }
 
+func (b *BaseBuilding) GetName() string {
+	return b.Name
+}
 
 // TODO: kolla om detta behövs
 
