@@ -6,7 +6,7 @@ import (
 	"time"
 
 	DBsetup "CarbonQuest/database/setup"
-	"CarbonQuest/game"
+	"CarbonQuest/gamelogic/game"
 	"CarbonQuest/handlers"
 	"CarbonQuest/middleware"
 )

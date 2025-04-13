@@ -7,7 +7,7 @@ import (
 
 	"CarbonQuest/database"
 	DBsetup "CarbonQuest/database/setup"
-	"CarbonQuest/models"
+	"CarbonQuest/gamelogic/models"
 )
 
 // TODO: tänka på var mutex låsen borde vara så att dem verkligen bara låser dem nödvändiga delarna

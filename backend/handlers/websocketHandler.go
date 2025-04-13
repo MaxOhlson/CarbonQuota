@@ -6,8 +6,8 @@ import (
 	"log"
 	"net/http"
 
-	"CarbonQuest/game"
-	"CarbonQuest/models"
+	"CarbonQuest/gamelogic/game"
+	"CarbonQuest/gamelogic/models"
 
 	"github.com/gorilla/websocket"
 )

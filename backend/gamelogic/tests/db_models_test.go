@@ -2,7 +2,7 @@ package models_test
 
 import (
 	DBsetup "CarbonQuest/database/setup"
-	"CarbonQuest/models"
+	"CarbonQuest/gamelogic/models"
 	"testing"
 )
 
@@ -13,7 +13,7 @@ func TestSaveAndLoadCity(t *testing.T) {
 	world := models.NewWorld()
 	// should give city 20000 money and 100 citizens
 	city := world.AddCity("Arne")
-	if !city.ConstructSawmill() {
+	if !city.ConstructBuilding("sawmill") {
 		t.Fatalf("Failed to construct sawmill")
 	}
 

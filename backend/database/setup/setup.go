@@ -5,7 +5,7 @@ import (
 	"log"
 
 	"CarbonQuest/database"
-	"CarbonQuest/models"
+	"CarbonQuest/gamelogic/models"
 
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
