@@ -83,7 +83,7 @@ func NewCityStandard(username string) *City {
 
 // Creates a new city, returns a pointer to the new city
 func NewCity(username string, money int, startingCitizens int, ElectrcityTickGeneration int) *City {
-	resources := map[ResourceType]int{MoneyType: money, CitizensType: startingCitizens}
+	resources := map[ResourceType]int{MoneyType: money, CitizensType: startingCitizens, ElectricityType: 0, TreeType: 0, PollutionType: 0}
 
 	c := City{
 		Username:                  username,

@@ -129,17 +129,18 @@ func TestConstructBuilding(t *testing.T){
 }
 func TestTickCity(t *testing.T){
 	c:= models.NewCityStandard("Test Name")
-	t.Logf("Initial resources: %+v", c.Resources)
-	c.ConstructBuilding("sawmill")
+	if (!c.ConstructBuilding("sawmill")){
+		t.Errorf("Could not construct sawmill, when it should have been able to")
+	}
+	c.Buildings[0].SetCitizens(15, c)
 	// A sawmill costs 10000 money
-	// and has footprint 10
+	// and should produce 20 *10 tree, 20 * -10 Electricity
 
 	c.TickCity()
-	// Tick generates 20*
 	var (
-		electricityGen	 int = 390
-		money			 int = 10000
-		tree 			 int = 10
+		electricityGen	 int = 250 // 400 - 150
+		money			 int = 10000 // 20000 - 10000
+		tree 			 int = 150 // 15*10 from sawmill
 	)
 	if (c.Resources[models.TreeType] != tree) {
 		t.Errorf("Expected city to have %d tree after tick, got %d", tree, c.Resources[models.TreeType])
@@ -150,5 +151,4 @@ func TestTickCity(t *testing.T){
 	if (c.Resources[models.ElectricityType] != electricityGen) {
 		t.Errorf("Expected city to have %d electricity after tick, got %d", electricityGen, c.Resources[models.ElectricityType])
 	}
-	t.Logf("After tick resources: %+v", c.Resources)
 }
