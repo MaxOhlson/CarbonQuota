@@ -14,7 +14,7 @@ type World struct {
 // A status is owned buildings, not owned buildings, private and global resources, the purpose is that it
 // has all the data that needs to show in the front end, and is sent to the front end every tick
 type Status struct {
-	OwnedBuildings    []string       `json:"ownedBuildings"`
+	OwnedBuildings    []JsonBuilding       `json:"ownedBuildings"`
 	NotOwnedBuildings []string       `json:"notOwnedBuildings"`
 	PrivateResources  map[string]int `json:"privateResources"`
 	GlobalResources   map[string]int `json:"globalResources"`
@@ -83,7 +83,7 @@ func (w *World) Tick() {
 // TODO: probably a better way to fill the different arrays, do later
 func (w *World) GetStatus(username string) Status {
 	status := Status{
-		OwnedBuildings:    []string{},
+		OwnedBuildings:    make([]JsonBuilding, 0),
 		NotOwnedBuildings: []string{},
 		PrivateResources:  make(map[string]int),
 		GlobalResources:   make(map[string]int),
@@ -120,14 +120,12 @@ func (w *World) GetStatus(username string) Status {
 
 	// of owned move to owned and remvoe from not owned
 	for _, building := range city.Buildings {
-		buildingName := building.GetName()
-		status.OwnedBuildings = append(status.OwnedBuildings, buildingName)
+		status.OwnedBuildings = append(status.OwnedBuildings, building.GetJsonBuilding())
 
 		// Remove from notowned
 		for i, name := range status.NotOwnedBuildings {
-			if name == buildingName {
+			if name == building.GetName() {
 				status.NotOwnedBuildings = slices.Delete(status.NotOwnedBuildings, i, i+1)
-
 				break
 			}
 		}
