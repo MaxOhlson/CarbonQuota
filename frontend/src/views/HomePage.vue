@@ -1,8 +1,150 @@
 <script setup lang="ts">
-import HelloWorld from '@/components/HelloWorld.vue';
+import { ref } from "vue";
+import { useRouter } from "vue-router";
+import GameWindow from "@/components/GameWindow.vue";
+import StoreOverlay from "@/components/StoreOverlay.vue";
+import BuildingOverlay from "@/components/BuildingOverlay.vue";
 
+const router = useRouter();
+
+const ownedBuildings = ref<string[]>(["sawmill", "elephant", "steel mill"]);
+const showStore = ref(false);
+const showBuilding = ref(false);
+const selectedBuilding = ref<{ name: string; image: string } | null>(null);
+
+// Store slider values per building
+const buildingSliderValues: Record<string, number> = {
+  sawmill: 50,
+  elephant: 50,
+  "steel mill": 50,
+};
+
+// Building images mapping
+const buildingImages: Record<string, string> = {
+  sawmill: "https://via.placeholder.com/150?text=Sawmill",
+  elephant: "https://via.placeholder.com/150?text=Elephant",
+  "steel mill": "https://via.placeholder.com/150?text=Steel+Mill",
+};
+
+function capitalize(str: string): string {
+  return str.charAt(0).toUpperCase() + str.slice(1);
+}
+
+// Open Building Overlay
+function openBuilding(buildingName: string) {
+  if (!showStore.value) {
+    selectedBuilding.value = {
+      name: capitalize(buildingName),
+      image: buildingImages[buildingName.toLowerCase()] || "",
+    };
+    showBuilding.value = true;
+  }
+}
+
+// Handle logout
+function logout() {
+  router.push("/login");
+}
+
+// Handle slider value update
+function updateSliderValue({
+  buildingName,
+  value,
+}: {
+  buildingName: string;
+  value: number;
+}) {
+  buildingSliderValues[buildingName] = value;
+}
 </script>
+
 <template>
-    <HelloWorld msg="You logged in sucessfully"/>
+  <v-app>
+    <v-card flat>
+      <v-layout>
+        <!-- Sidebar Navigation -->
+        <v-navigation-drawer expand-on-hover rail color="#3FA14F">
+          <v-list>
+            <v-list-item
+              prepend-avatar="https://randomuser.me/api/portraits/women/85.jpg"
+              subtitle="sandra_a88@gmailcom"
+              title="Sandra Adams"
+            />
+          </v-list>
+
+          <v-divider />
+
+          <v-list density="compact" nav>
+            <v-list-item
+              prepend-icon="mdi-store"
+              title="Store"
+              value="store"
+              @click="showStore = true"
+            />
+
+            <v-divider class="my-2" />
+
+            <!-- Custom style for Buildings header -->
+            <v-list-subheader class="custom-list-subheader">
+              Buildings
+            </v-list-subheader>
+
+            <!-- When a building is clicked, open Building Overlay -->
+            <v-list-item
+              v-for="(building, index) in ownedBuildings"
+              :key="index"
+              :title="capitalize(building)"
+              :value="building"
+              prepend-icon="mdi-home-city"
+              @click="openBuilding(building)"
+            />
+          </v-list>
+
+          <v-divider class="my-2" />
+
+          <!-- Settings Menu Item -->
+          <v-list-item
+            prepend-icon="mdi-settings"
+            title="Settings"
+            @click="
+              () => {
+                /* Settings functionality */
+              }
+            "
+          />
+
+          <!-- Spacer to push logout to the bottom -->
+          <v-spacer></v-spacer>
+
+          <!-- Logout Button -->
+          <v-list-item
+            prepend-icon="mdi-logout"
+            title="Logout"
+            @click="logout"
+          />
+        </v-navigation-drawer>
+
+        <!-- Game Window Component -->
+        <GameWindow />
+      </v-layout>
+    </v-card>
+
+    <!-- Store Overlay Component -->
+    <StoreOverlay v-model="showStore" />
+
+    <!-- Building Overlay Component -->
+    <BuildingOverlay
+      v-model="showBuilding"
+      :building="selectedBuilding"
+      :slider-values="buildingSliderValues"
+      @update-slider="updateSliderValue"
+    />
+  </v-app>
 </template>
-<style></style>
+
+<style scoped>
+.custom-list-subheader {
+  color: white !important;
+  font-weight: bold !important;
+}
+</style>

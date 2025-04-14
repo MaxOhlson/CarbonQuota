@@ -1,44 +1,47 @@
-import { createRouter, createWebHistory } from 'vue-router'
+import { createRouter, createWebHistory } from "vue-router";
 
-import LoginPage from '../views/LoginPage.vue'
-import HomePage from '@/views/HomePage.vue'
-import LandingPage from '@/views/LandingPage.vue'
+import LoginPage from "../views/LoginPage.vue";
+import HomePage from "@/views/HomePage.vue";
+import LandingPage from "@/views/LandingPage.vue";
+import Register from "@/views/Register.vue";
 
 const routes = [
   {
-    path: '/',
-    redirect: '/landingpage' 
+    path: "/",
+    redirect: "/landingpage",
   },
   {
-    path: '/LandingPage',
-    component: LandingPage
+    path: "/LandingPage",
+    component: LandingPage,
   },
   {
-    path: '/login',
-    component: LoginPage
+    path: "/login",
+    component: LoginPage,
   },
   {
-    path: '/homepage',
-    component: HomePage
+    path: "/homepage",
+    component: HomePage,
   },
-
-]
+  {
+    path: "/register",
+    component: Register,
+  },
+];
 
 const router = createRouter({
   history: createWebHistory(),
-  routes
-})
+  routes,
+});
 
 router.beforeEach((to, from, next) => {
-  const token = localStorage.getItem('token')
-  console.log(token)
+  const token = localStorage.getItem("token");
+  console.log(token);
 
-  if (to.path === '/homepage' && !token) {
-    next('/login')
+  if (to.path === "/homepage" && !token) {
+    next("/login");
   } else {
-    next()
+    next();
   }
-})
+});
 
-
-export default router
+export default router;
