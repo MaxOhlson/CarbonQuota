@@ -77,7 +77,7 @@ func GetInMemoryDBInstance() *database.GormDatabase {
 
 // Modifies and migrates the database schema to match the models if they have changed
 func SetupMigrations(db *database.GormDatabase) error {
-	err := db.AutoMigrate(&models.DatabaseCity{})
+	err := db.AutoMigrate(&models.JsonCity{})
 	if err != nil {
 		return fmt.Errorf("failed to migrate City: %v", err)
 	}

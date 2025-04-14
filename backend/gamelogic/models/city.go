@@ -32,7 +32,7 @@ type City struct {
 }
 
 // Made to have everything we actually wanna save in city struct
-type DatabaseCity struct {
+type JsonCity struct {
 	ID                        uint `gorm:"primaryKey"`
 	Username                  string
 	ElectricityTickGeneration int
@@ -93,18 +93,18 @@ func NewCity(username string, money int, startingCitizens int, ElectrcityTickGen
 }
 
 // Translate functions to be able to save in DB
-func (c *City) ToCityDB() *DatabaseCity {
-	dbBuildings := make([]DatabaseBuilding, 0, len(c.Buildings))
+func (c *City) ToJsonCity() *JsonCity {
+	jsonBuildings := make([]JsonBuilding, 0, len(c.Buildings))
 	for _, b := range c.Buildings {
-		dbBuildings = append(dbBuildings, b.GetDatabaseBuilding())
+		jsonBuildings = append(jsonBuildings, b.GetJsonBuilding())
 	}
 
 	// serialize the advanced struct to json strings
 	resourcesJSON, _ := json.Marshal(c.Resources)
 	marketJSON, _ := json.Marshal(c.Market)
-	buildingsJSON, _ := json.Marshal(dbBuildings)
+	buildingsJSON, _ := json.Marshal(jsonBuildings)
 
-	return &DatabaseCity{
+	return &JsonCity{
 		ID:                        c.ID,
 		Username:                  c.Username,
 		ElectricityTickGeneration: c.ElectricityTickGeneration,
@@ -114,10 +114,10 @@ func (c *City) ToCityDB() *DatabaseCity {
 	}
 }
 
-func FromCityDB(db *DatabaseCity) *City {
+func FromJsonCity(db *JsonCity) *City {
 	var resources map[ResourceType]int
 	var market []MarketItem
-	var dbBuildings []DatabaseBuilding
+	var dbBuildings []JsonBuilding
 	var buildings []Building
 
 	// deserialize from json stringsback to map etc
@@ -152,17 +152,17 @@ func (c *City) SaveCity(db Database) error {
 		return errors.New("database is not initialized")
 	}
 
-	databaseCity := c.ToCityDB()
-	return db.Save(databaseCity) // return the error directly
+	jsonCity := c.ToJsonCity()
+	return db.Save(jsonCity) // return the error directly
 }
 
 // LoadCity loads a city from the database by username
 func LoadCity(db Database, username string) (*City, error) {
-	var databaseCity DatabaseCity
-	if err := db.First(&databaseCity, "username = ?", username).Error; err != nil {
+	var jsonCity JsonCity
+	if err := db.First(&jsonCity, "username = ?", username).Error; err != nil {
 		return nil, err
 	}
-	return FromCityDB(&databaseCity), nil
+	return FromJsonCity(&jsonCity), nil
 }
 
 // Checks if the city can apply the changes from the buildings
