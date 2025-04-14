@@ -34,6 +34,25 @@
 import bg from "@/assets/island.png";
 import backgroundWater from "@/assets/backgroundWater.png";
 
+import coalSound from "@/assets/buildings/soundFX/coalplant.mp3";
+import nuclearSound from "@/assets/buildings/soundFX/nuclear.mp3";
+import solarSound from "@/assets/buildings/soundFX/solar.mp3";
+import waterSound from "@/assets/buildings/soundFX/waterwork.mp3";
+import mineSound from "@/assets/buildings/soundFX/mine.mp3";
+import sawmillSound from "@/assets/buildings/soundFX/sawmil.mp3";
+import steelmillSound from "@/assets/buildings/soundFX/steelmil.wav";
+import windmillSound from "@/assets/buildings/soundFX/winturbine.mp3";
+const buildingSounds: Record<string, string> = {
+  coalplant: coalSound,
+  nuclearplant: nuclearSound,
+  solarfarm: solarSound,
+  waterpump: waterSound,
+  mine: mineSound,
+  sawmill: sawmillSound,
+  steelmill: steelmillSound,
+  windmill: windmillSound,
+};
+
 import coalplant from "@/assets/buildings/coalplant.png";
 import nuclearplant from "@/assets/buildings/nuclearplant.png";
 import solarfarm from "@/assets/buildings/solarfarm.png";
@@ -61,8 +80,20 @@ const buildings = [
   { id: "windmill", x: "65%", y: "68%", image: windmill, w: 100, h: 100 },
 ];
 
+const emit = defineEmits<{
+  (e: "building-clicked", buildingId: string): void;
+}>();
+
 function onBuildingClick(id: string) {
-  alert(`You clicked ${id}`);
+  const key = id.replace(/[-\s]/g, "").toLowerCase();
+  const soundPath = buildingSounds[key];
+  if (soundPath) {
+    const audio = new Audio(soundPath);
+    audio.volume = 0.5;
+    audio.play();
+  }
+
+  emit("building-clicked", key); // 👈 Emit normalized building id
 }
 </script>
 

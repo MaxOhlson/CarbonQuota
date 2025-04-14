@@ -10,7 +10,7 @@ import backgroundMusic from "@/assets/backgroundMusic.mp3"; // Background music 
 
 const router = useRouter();
 
-const ownedBuildings = ref<string[]>(["sawmill", "elephant", "steel mill"]);
+const ownedBuildings = ref<string[]>(["sawmill", "waterpump", "steelmill"]);
 const showStore = ref(false);
 const showBuilding = ref(false);
 const selectedBuilding = ref<{ name: string; image: string } | null>(null);
@@ -19,14 +19,27 @@ const selectedBuilding = ref<{ name: string; image: string } | null>(null);
 const buildingSliderValues: Record<string, number> = {
   sawmill: 50,
   elephant: 50,
-  "steel mill": 50,
+  steelmill: 50,
 };
 
 // Building images mapping
+import coalplant from "@/assets/buildings/coalplant.png";
+import nuclearplant from "@/assets/buildings/nuclearplant.png";
+import solarfarm from "@/assets/buildings/solarfarm.png";
+import waterpump from "@/assets/buildings/waterpump.png";
+import mine from "@/assets/buildings/mine.png";
+import sawmill from "@/assets/buildings/sawmill.png";
+import steelmill from "@/assets/buildings/steelmill.png";
+import windmill from "@/assets/buildings/windmill.png";
 const buildingImages: Record<string, string> = {
-  sawmill: "https://via.placeholder.com/150?text=Sawmill",
-  elephant: "https://via.placeholder.com/150?text=Elephant",
-  "steel mill": "https://via.placeholder.com/150?text=Steel+Mill",
+  coalplant,
+  nuclearplant,
+  solarfarm,
+  waterpump,
+  mine,
+  sawmill,
+  steelmill,
+  windmill,
 };
 
 function capitalize(str: string): string {
@@ -65,12 +78,16 @@ const backgroundMusicAudio = ref<HTMLAudioElement | null>(null);
 onMounted(() => {
   // Start the background music when the app is loaded
   backgroundMusicAudio.value = new Audio(backgroundMusic);
-  backgroundMusicAudio.value.volume = 0.7;
+  backgroundMusicAudio.value.volume = 0.4;
   backgroundMusicAudio.value.loop = true; // Loop the music
   backgroundMusicAudio.value.play().catch((err) => {
     console.warn("Autoplay prevented:", err);
   });
 });
+
+function handleGameBuildingClick(buildingId: string) {
+  openBuilding(buildingId); // Reuse your open logic
+}
 </script>
 
 <template>
@@ -142,7 +159,7 @@ onMounted(() => {
           </v-navigation-drawer>
 
           <!-- Game Window Component -->
-          <GameWindow />
+          <GameWindow @building-clicked="handleGameBuildingClick" />
         </v-layout>
       </v-card>
 

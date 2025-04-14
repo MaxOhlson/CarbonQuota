@@ -50,7 +50,7 @@ watch(dialog, (val) => emits("update:modelValue", val));
 
 const storeItems = [
   { name: "Sawmill", image: "https://via.placeholder.com/150?text=Sawmill" },
-  { name: "Elephant", image: "https://via.placeholder.com/150?text=Elephant" },
+  { name: "waterpump", image: "https://via.placeholder.com/150?text=Elephant" },
   {
     name: "Steel Mill",
     image: "https://via.placeholder.com/150?text=Steel+Mill",
