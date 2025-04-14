@@ -1,7 +1,10 @@
 <template>
   <v-main class="game-window">
     <!-- 🌊 BACKGROUND WATER (FULLSCREEN) -->
-    <img :src="backgroundWater" alt="Water" class="water-background" />
+    <video class="water-background" autoplay muted loop playsinline>
+      <source src="@/assets/backgroundWater.mp4" type="video/mp4" />
+      Your browser does not support the video tag.
+    </video>
     <div class="game-content">
       <!-- 🏝 ISLAND (overlayed on water) -->
       <img :src="bg" alt="Background" class="background-img" />

@@ -1,9 +1,12 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref, onMounted } from "vue";
 import { useRouter } from "vue-router";
 import GameWindow from "@/components/GameWindow.vue";
 import StoreOverlay from "@/components/StoreOverlay.vue";
 import BuildingOverlay from "@/components/BuildingOverlay.vue";
+
+// Import background music file
+import backgroundMusic from "@/assets/backgroundMusic.mp3"; // Background music file
 
 const router = useRouter();
 
@@ -56,89 +59,104 @@ function updateSliderValue({
 }) {
   buildingSliderValues[buildingName] = value;
 }
+
+const backgroundMusicAudio = ref<HTMLAudioElement | null>(null);
+
+onMounted(() => {
+  // Start the background music when the app is loaded
+  backgroundMusicAudio.value = new Audio(backgroundMusic);
+  backgroundMusicAudio.value.volume = 0.7;
+  backgroundMusicAudio.value.loop = true; // Loop the music
+  backgroundMusicAudio.value.play().catch((err) => {
+    console.warn("Autoplay prevented:", err);
+  });
+});
 </script>
 
 <template>
   <v-app>
-    <v-card flat>
-      <v-layout>
-        <!-- Sidebar Navigation -->
-        <v-navigation-drawer expand-on-hover rail color="#3FA14F">
-          <v-list>
-            <v-list-item
-              prepend-avatar="https://randomuser.me/api/portraits/women/85.jpg"
-              subtitle="sandra_a88@gmailcom"
-              title="Sandra Adams"
-            />
-          </v-list>
+    <!-- Main app content -->
+    <div>
+      <v-card flat>
+        <v-layout>
+          <!-- Sidebar Navigation -->
+          <v-navigation-drawer expand-on-hover rail color="#3FA14F">
+            <v-list>
+              <v-list-item
+                prepend-avatar="https://randomuser.me/api/portraits/women/85.jpg"
+                subtitle="sandra_a88@gmailcom"
+                title="Sandra Adams"
+              />
+            </v-list>
 
-          <v-divider />
+            <v-divider />
 
-          <v-list density="compact" nav>
-            <v-list-item
-              prepend-icon="mdi-store"
-              title="Store"
-              value="store"
-              @click="showStore = true"
-            />
+            <v-list density="compact" nav>
+              <v-list-item
+                prepend-icon="mdi-store"
+                title="Store"
+                value="store"
+                @click="showStore = true"
+              />
+
+              <v-divider class="my-2" />
+
+              <!-- Custom style for Buildings header -->
+              <v-list-subheader class="custom-list-subheader">
+                Buildings
+              </v-list-subheader>
+
+              <!-- When a building is clicked, open Building Overlay -->
+              <v-list-item
+                v-for="(building, index) in ownedBuildings"
+                :key="index"
+                :title="capitalize(building)"
+                :value="building"
+                prepend-icon="mdi-home-city"
+                @click="openBuilding(building)"
+              />
+            </v-list>
 
             <v-divider class="my-2" />
 
-            <!-- Custom style for Buildings header -->
-            <v-list-subheader class="custom-list-subheader">
-              Buildings
-            </v-list-subheader>
-
-            <!-- When a building is clicked, open Building Overlay -->
+            <!-- Settings Menu Item -->
             <v-list-item
-              v-for="(building, index) in ownedBuildings"
-              :key="index"
-              :title="capitalize(building)"
-              :value="building"
-              prepend-icon="mdi-home-city"
-              @click="openBuilding(building)"
+              prepend-icon="mdi-settings"
+              title="Settings"
+              @click="
+                () => {
+                  /* Settings functionality */
+                }
+              "
             />
-          </v-list>
 
-          <v-divider class="my-2" />
+            <!-- Spacer to push logout to the bottom -->
+            <v-spacer></v-spacer>
 
-          <!-- Settings Menu Item -->
-          <v-list-item
-            prepend-icon="mdi-settings"
-            title="Settings"
-            @click="
-              () => {
-                /* Settings functionality */
-              }
-            "
-          />
+            <!-- Logout Button -->
+            <v-list-item
+              prepend-icon="mdi-logout"
+              title="Logout"
+              @click="logout"
+            />
+          </v-navigation-drawer>
 
-          <!-- Spacer to push logout to the bottom -->
-          <v-spacer></v-spacer>
+          <!-- Game Window Component -->
+          <GameWindow />
+        </v-layout>
+      </v-card>
 
-          <!-- Logout Button -->
-          <v-list-item
-            prepend-icon="mdi-logout"
-            title="Logout"
-            @click="logout"
-          />
-        </v-navigation-drawer>
+      <!-- Store Overlay Component -->
+      <StoreOverlay v-model="showStore" />
 
-        <!-- Game Window Component -->
-        <GameWindow />
-      </v-layout>
-    </v-card>
-
-    <!-- Store Overlay Component -->
-    <StoreOverlay v-model="showStore" />
-
-    <!-- Building Overlay Component -->
-    <BuildingOverlay
-      v-model="showBuilding"
-      :building="selectedBuilding"
-      :slider-values="buildingSliderValues"
-      @update-slider="updateSliderValue"
-    />
+      <!-- Building Overlay Component -->
+      <BuildingOverlay
+        v-model="showBuilding"
+        :building="selectedBuilding"
+        :slider-values="buildingSliderValues"
+        @update-slider="updateSliderValue"
+      />
+    </div>
   </v-app>
 </template>
 
