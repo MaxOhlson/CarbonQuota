@@ -6,8 +6,8 @@ import (
 	"log"
 	"net/http"
 
-	"CarbonQuest/game"
-	"CarbonQuest/models"
+	"CarbonQuest/gamelogic/game"
+	"CarbonQuest/gamelogic/models"
 
 	"github.com/gorilla/websocket"
 )
@@ -28,7 +28,6 @@ type incomingData struct {
 	MsgType string `json:"msgType"`
 	Data    string `json:"data"`
 }
-
 
 type Message struct {
 	MessageType string      `json:"messageType"`
@@ -77,11 +76,13 @@ func WebsocketHandler(w http.ResponseWriter, r *http.Request) {
 			return
 
 		case "build":
-			// TODO: more then a sawmill
+			// TODO: more then a sawmill change so it takes in data.type or something like that
 			fmt.Println("building sawmill")
-			if client.playerCity.ConstructSawmill() {
+			if client.playerCity.ConstructBuilding("sawmill") {
 				fmt.Println("kunde bygga sawmill")
 			}
+			// TODO: bara för test
+			client.playerCity.SetCitizensBuilding("sawmill", 1)
 
 		default:
 			fmt.Println("default")

@@ -4,6 +4,7 @@ import (
 	"gorm.io/gorm"
 )
 
+// Finns här för att kunna använda databasen, kanske ska ändra senare? inte värt att ha extra lager?
 type Database interface {
 	AutoMigrate(dst ...interface{}) error
 	Save(value interface{}) error

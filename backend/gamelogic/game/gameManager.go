@@ -7,11 +7,12 @@ import (
 
 	"CarbonQuest/database"
 	DBsetup "CarbonQuest/database/setup"
-	"CarbonQuest/models"
+	"CarbonQuest/gamelogic/models"
 )
 
 // TODO: tänka på var mutex låsen borde vara så att dem verkligen bara låser dem nödvändiga delarna
 
+// A Game manager is a struct that maintains metadata about a currently running game
 type GameManager struct {
 	World    *models.World
 	mu       sync.Mutex
@@ -21,6 +22,7 @@ type GameManager struct {
 
 var Manager *GameManager
 
+// Initializes the game manager and starts the ticker
 func InitGame() {
 	Manager = &GameManager{
 		World:    models.NewWorld(),
@@ -35,13 +37,14 @@ func InitGame() {
 	}()
 }
 
+// Logs in a player, if they have a city a pointer to that city is returned, otherwise 
+// a new city is allocated to them and a poinnter to it is returned
 func (g *GameManager) LoginPlayer(username string) *models.City {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	city, err := g.World.LoadCityIntoWorld(g.Database, username)
 	fmt.Println(city)
 	if city == nil || err != nil {
-		// city didnt exist
 		fmt.Println("city didnt exist")
 		city = g.World.AddCity(username)
 	}
@@ -49,6 +52,7 @@ func (g *GameManager) LoginPlayer(username string) *models.City {
 	return city
 }
 
+// Saves the city to the database and removes it from the world
 func (g *GameManager) LogoutPlayer(username string) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
@@ -58,6 +62,7 @@ func (g *GameManager) LogoutPlayer(username string) {
 	g.World.RemoveCity(username)
 }
 
+// Ticks the world, returns all logged in usernames
 func (g *GameManager) Tick() []string {
 	g.mu.Lock()
 	defer g.mu.Unlock()
@@ -75,6 +80,7 @@ func (g *GameManager) Tick() []string {
 	return usernames
 }
 
+// Returns the users status
 func (g *GameManager) GetStatus(username string) models.Status {
 	g.mu.Lock()
 	defer g.mu.Unlock()

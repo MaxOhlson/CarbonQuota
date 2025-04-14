@@ -1,0 +1,261 @@
+package models
+
+import (
+	"encoding/json"
+	"errors"
+)
+
+// Global variables
+// TODO: Some of these should be in world or server, it just makes more sense
+
+var (
+	startingElectricityGeneration = 200
+	startingMoney                 = 20000
+	startingCitizens              = 100
+)
+
+// An item for sale
+type MarketItem struct {
+	ResourceType ResourceType
+	Quantity     int
+	Price        int
+}
+
+// A City and all the information in contains
+type City struct {
+	ID                        uint
+	Username                  string
+	ElectricityTickGeneration int
+	Buildings                 []Building
+	Resources                 map[ResourceType]int
+	Market                    []MarketItem
+}
+
+// Made to have everything we actually wanna save in city struct
+type DatabaseCity struct {
+	ID                        uint `gorm:"primaryKey"`
+	Username                  string
+	ElectricityTickGeneration int
+	ResourcesJSON             string
+	MarketJSON                string
+	BuildingsJSON             string
+}
+
+// Adds an item from the city to its market, returning a bool to indicate success
+func (c *City) AddToMarket(resourceType ResourceType, quantity int, price int) bool {
+	if c.Resources[resourceType] < quantity {
+		return false
+	}
+	c.Market = append(c.Market, MarketItem{
+		ResourceType: resourceType,
+		Quantity:     quantity,
+		Price:        price,
+	})
+	c.Resources[resourceType] -= quantity
+	return true
+}
+
+// Removes an item from the market to its city, returning a bool to indicate success
+func (c *City) RemoveFromMarket(index int) bool {
+	if index < 0 || index >= len(c.Market) {
+		return false
+	}
+	c.Market = append(c.Market[:index], c.Market[index+1:]...) // slice by index
+	return true
+}
+
+func NewCityStandard(username string) *City {
+	startingResources := map[ResourceType]int{
+		MoneyType:    startingMoney,
+		CitizensType: startingCitizens,
+	}
+	c := City{
+		Username:                  username,
+		Buildings:                 []Building{},
+		Resources:                 startingResources,
+		ElectricityTickGeneration: startingElectricityGeneration,
+	}
+	return &c
+}
+
+// Creates a new city, returns a pointer to the new city
+func NewCity(username string, money int, startingCitizens int, ElectrcityTickGeneration int) *City {
+	resources := map[ResourceType]int{MoneyType: money, CitizensType: startingCitizens}
+
+	c := City{
+		Username:                  username,
+		Buildings:                 []Building{},
+		Resources:                 resources,
+		ElectricityTickGeneration: ElectrcityTickGeneration,
+	}
+
+	return &c
+}
+
+// Translate functions to be able to save in DB
+func (c *City) ToCityDB() *DatabaseCity {
+	dbBuildings := make([]DatabaseBuilding, 0, len(c.Buildings))
+	for _, b := range c.Buildings {
+		dbBuildings = append(dbBuildings, b.GetDatabaseBuilding())
+	}
+
+	// serialize the advanced struct to json strings
+	resourcesJSON, _ := json.Marshal(c.Resources)
+	marketJSON, _ := json.Marshal(c.Market)
+	buildingsJSON, _ := json.Marshal(dbBuildings)
+
+	return &DatabaseCity{
+		ID:                        c.ID,
+		Username:                  c.Username,
+		ElectricityTickGeneration: c.ElectricityTickGeneration,
+		ResourcesJSON:             string(resourcesJSON),
+		MarketJSON:                string(marketJSON),
+		BuildingsJSON:             string(buildingsJSON),
+	}
+}
+
+func FromCityDB(db *DatabaseCity) *City {
+	var resources map[ResourceType]int
+	var market []MarketItem
+	var dbBuildings []DatabaseBuilding
+	var buildings []Building
+
+	// deserialize from json stringsback to map etc
+	json.Unmarshal([]byte(db.ResourcesJSON), &resources)
+	json.Unmarshal([]byte(db.MarketJSON), &market)
+	json.Unmarshal([]byte(db.BuildingsJSON), &dbBuildings)
+
+	// recreate the buildings from json string (from database)
+	for _, b := range dbBuildings {
+		switch b.Name {
+		case "sawmill":
+			s := NewSawmill()
+			s.Citizens = b.Citizens
+			buildings = append(buildings, s)
+			// TODO: add more later
+		}
+	}
+
+	return &City{
+		ID:                        db.ID,
+		Username:                  db.Username,
+		ElectricityTickGeneration: db.ElectricityTickGeneration,
+		Resources:                 resources,
+		Market:                    market,
+		Buildings:                 buildings,
+	}
+}
+
+// SaveCity saves the city to the database
+func (c *City) SaveCity(db Database) error {
+	if db == nil {
+		return errors.New("database is not initialized")
+	}
+
+	databaseCity := c.ToCityDB()
+	return db.Save(databaseCity) // return the error directly
+}
+
+// LoadCity loads a city from the database by username
+func LoadCity(db Database, username string) (*City, error) {
+	var databaseCity DatabaseCity
+	if err := db.First(&databaseCity, "username = ?", username).Error; err != nil {
+		return nil, err
+	}
+	return FromCityDB(&databaseCity), nil
+}
+
+// Checks if the city can apply the changes from the buildings
+func (c *City) canApplyChanges(changes []Resource) bool {
+	for _, change := range changes {
+		// not a limitation
+		if change.Type == PollutionType {
+			continue
+		}
+
+		// Check if the city has enough resources
+		if c.Resources[change.Type]+change.Amount < 0 {
+			return false
+		}
+	}
+	return true
+}
+
+// TickCity ticks the city, updating its resources and buildings, returns new pollution
+func (c *City) TickCity() int {
+	// Generate Energy, 20* sawmill cost, perhaps a good balance
+	c.Resources[ElectricityType] += c.ElectricityTickGeneration
+
+	// Loop through the buildings
+	for _, building := range c.Buildings {
+
+		// Get the changes from the building's tick
+		changes := building.Tick()
+
+		// Check if the changes can be applied
+		if !c.canApplyChanges(changes) {
+			building.SetCitizens(0, c) // Reset citizens if the changes cannot be applied
+			continue
+		}
+
+		// Process the changes
+		for _, change := range changes {
+			c.Resources[change.Type] += change.Amount
+		}
+	}
+
+	// Calculate Pollution
+	return c.Resources[PollutionType]
+}
+
+func (c *City) SetCitizensBuilding(buildingString string, citizens int) bool {
+	// check if building exist and update it if it does
+	for _, b := range c.Buildings {
+		if b.GetName() == buildingString {
+			return b.SetCitizens(citizens, c)
+		}
+	}
+	// no building found
+	return false
+}
+
+// Constructs a building in a city, returning a bool to indicate success
+func (c *City) ConstructBuilding(buildingString string) bool {
+	// Check creation cost
+
+	// TODO: add check so you can't build multiple of any building
+	var building Building
+	switch buildingString {
+	case "sawmill":
+		building = NewSawmill()
+	default:
+		return false
+		// TODO: more buildings
+	}
+
+	cost := building.GetCost()
+
+	// Check if the city has enough resources (ignoring pollution)
+	for _, resource := range cost {
+		if resource.Type == PollutionType {
+			continue
+		}
+
+		if c.Resources[resource.Type] < resource.Amount {
+			return false
+		}
+	}
+
+	// Apply the cost
+	for _, resource := range cost {
+		if resource.Type == PollutionType {
+			c.Resources[resource.Type] += resource.Amount
+		} else {
+			c.Resources[resource.Type] -= resource.Amount
+		}
+	}
+
+	c.Buildings = append(c.Buildings, building)
+
+	return true
+}
