@@ -30,7 +30,7 @@ import waterpump from "@/assets/buildings/waterpump.png";
 import mine from "@/assets/buildings/mine.png";
 import sawmill from "@/assets/buildings/sawmill.png";
 import steelmill from "@/assets/buildings/steelmill.png";
-import windmill from "@/assets/buildings/windmill.png";
+import windmill from "@/assets/buildings/windturbine.png";
 const buildingImages: Record<string, string> = {
   coalplant,
   nuclearplant,
@@ -59,6 +59,8 @@ function openBuilding(buildingName: string) {
 
 // Handle logout
 function logout() {
+  socket!.send(JSON.stringify({ msgType: "logout", data: username }));
+  //socket!.close();
   router.push("/login");
 }
 
@@ -79,7 +81,10 @@ let socket: WebSocket | null = null;
 let username: string | null = getUsername();
 
 const status = ref<{
-  ownedBuildings: string[];
+  ownedBuildings: {
+    name: string;
+    citizens: number;
+  }[];
   notOwnedBuildings: string[];
   privateResources: Record<string, number>;
   globalResources: Record<string, number>;
@@ -90,7 +95,7 @@ onMounted(() => {
 
   socket.onopen = () => {
     if (username != null) {
-      socket!.send(JSON.stringify({ msgType: "join", data: username }));
+      socket!.send(JSON.stringify({ messageType: "join", data: username }));
     } else {
       console.log("error username not set is null in session storage");
     }
@@ -98,12 +103,11 @@ onMounted(() => {
 
   socket.onmessage = (event: MessageEvent) => {
     try {
-      console.log("trying to parse message");
       const msg = JSON.parse(event.data);
 
       if (msg.messageType === "statusInfo") {
         status.value = msg.data;
-        console.log(status.value);
+        console.log(status.value)
       }
     } catch (err) {
       console.error("Fel vid JSON-parse eller struktur:", err);
@@ -122,6 +126,16 @@ onMounted(() => {
     console.warn("Autoplay prevented:", err);
   });
 });
+
+function handleBuy(buildingName: string) {
+  socket?.send(
+    JSON.stringify({
+      messageType: "build",
+      data: buildingName,
+    })
+  );
+}
+
 
 onUnmounted(() => {
   socket?.close();
@@ -167,12 +181,12 @@ function handleGameBuildingClick(buildingId: string) {
 
               <!-- When a building is clicked, open Building Overlay -->
               <v-list-item
-                v-for="(building, index) in ownedBuildings"
+                v-for="(building, index) in status?.ownedBuildings || []"
                 :key="index"
-                :title="capitalize(building)"
+                :title="capitalize(building.name)"
                 :value="building"
                 prepend-icon="mdi-home-city"
-                @click="openBuilding(building)"
+                @click="openBuilding(building.name)"
               />
             </v-list>
 
@@ -206,7 +220,7 @@ function handleGameBuildingClick(buildingId: string) {
       </v-card>
 
       <!-- Store Overlay Component -->
-      <StoreOverlay v-model="showStore" />
+      <StoreOverlay v-model="showStore" :status="status" @buy-building="handleBuy"/>
 
       <!-- Building Overlay Component -->
       <BuildingOverlay

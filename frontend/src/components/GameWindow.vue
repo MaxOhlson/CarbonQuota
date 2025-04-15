@@ -60,7 +60,7 @@ import waterpump from "@/assets/buildings/waterpump.png";
 import mine from "@/assets/buildings/mine.png";
 import sawmill from "@/assets/buildings/sawmill.png";
 import steelmill from "@/assets/buildings/steelmill.png";
-import windmill from "@/assets/buildings/windmill.png";
+import windmill from "@/assets/buildings/windturbine.png";
 
 const buildings = [
   { id: "coal-plant", x: "31%", y: "53%", image: coalplant, w: 180, h: 180 },

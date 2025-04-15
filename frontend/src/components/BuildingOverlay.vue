@@ -33,7 +33,7 @@
 
         <v-row>
           <v-col cols="12">
-            <v-btn color="primary" block>Upgrade Building</v-btn>
+            <v-btn color="primary" block>Set Citizens</v-btn>
           </v-col>
         </v-row>
       </v-container>
