@@ -71,15 +71,19 @@ func WebsocketHandler(w http.ResponseWriter, r *http.Request) {
 			return
 
 		case "build":
+			// TODO: behöver skicka någon typ av respons om det gick bra eller inte
+			// så klienten kan skicka ut det
 			buildingType := data.Data.(string)
 			fmt.Println("building " + buildingType)
 			if client.playerCity.ConstructBuilding(buildingType) {
 				fmt.Println("kunde bygga " + buildingType)
+			}else{
+				fmt.Println("kunde inte bygga")
 			}
 			// TODO: bara för test
-			client.playerCity.SetCitizensBuilding("buildingType", 1)
+			client.playerCity.SetCitizensBuilding(buildingType, 1)
 		case "setCitizens":
-			// TODO:
+			// TODO:behöver ta in namnet på building samt antalet citizens
 
 		default:
 			fmt.Println("default")
@@ -89,6 +93,7 @@ func WebsocketHandler(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// Sends the status both private and global
 func SendPrivateStatus(username string) {
 	for _, client := range clients {
 		if client.username != username {

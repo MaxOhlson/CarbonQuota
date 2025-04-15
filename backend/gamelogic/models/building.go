@@ -5,8 +5,8 @@ import (
 )
 
 type JsonBuilding struct {
-	Name     string
-	Citizens int
+	Name     string `json:"name"`
+	Citizens int `json:"citizens"`
 }
 
 type Building interface {

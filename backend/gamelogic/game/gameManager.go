@@ -58,7 +58,7 @@ func (g *GameManager) Tick() []string {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 
-	fmt.Printf("Tick körs - %d städer, miljö: %d\n", len(g.World.Cities), g.World.Environment.Amount)
+	//fmt.Printf("Tick körs - %d städer, miljö: %d\n", len(g.World.Cities), g.World.Environment.Amount)
 	g.World.Tick()
 
 	usernames := []string{}

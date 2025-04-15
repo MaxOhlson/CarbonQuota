@@ -41,6 +41,11 @@ type JsonCity struct {
 	BuildingsJSON             string
 }
 
+// binder till detta table, så inte gorm gör det automatiskt, hade problem att det blev fel city som laddades in
+func (JsonCity) TableName() string {
+	return "database_cities"
+}
+
 // Adds an item from the city to its market, returning a bool to indicate success
 func (c *City) AddToMarket(resourceType ResourceType, quantity int, price int) bool {
 	if c.Resources[resourceType] < quantity {
@@ -228,6 +233,16 @@ func (c *City) ConstructBuilding(buildingString string) bool {
 	switch buildingString {
 	case "sawmill":
 		building = NewSawmill()
+	case "mine":
+		building = NewMine()
+	case "coalplant":
+		building = NewCoalPlant()
+	case "solarfarm":
+		building = NewSolarFarm()
+	case "windturbine":
+		building = NewWindTurbine()
+	case "nuclearplant":
+		building = NewNuclearPlant()
 	default:
 		return false
 		// TODO: more buildings
