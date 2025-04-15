@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { ref, onMounted } from "vue";
+import { ref, onMounted, onUnmounted } from "vue";
 import { useRouter } from "vue-router";
 import GameWindow from "@/components/GameWindow.vue";
 import StoreOverlay from "@/components/StoreOverlay.vue";
 import BuildingOverlay from "@/components/BuildingOverlay.vue";
-
+import { getBackendIP, getUsername } from "@/utils";
 // Import background music file
 import backgroundMusic from "@/assets/backgroundMusic.mp3"; // Background music file
 
@@ -74,8 +74,46 @@ function updateSliderValue({
 }
 
 const backgroundMusicAudio = ref<HTMLAudioElement | null>(null);
+const backendIP = getBackendIP();
+let socket: WebSocket | null = null;
+let username: string | null = getUsername();
+
+const status = ref<{
+  ownedBuildings: string[];
+  notOwnedBuildings: string[];
+  privateResources: Record<string, number>;
+  globalResources: Record<string, number>;
+} | null>(null);
 
 onMounted(() => {
+  socket = new WebSocket(`ws://${backendIP}/ws`);
+
+  socket.onopen = () => {
+    if (username != null) {
+      socket!.send(JSON.stringify({ msgType: "join", data: username }));
+    } else {
+      console.log("error username not set is null in session storage");
+    }
+  };
+
+  socket.onmessage = (event: MessageEvent) => {
+    try {
+      console.log("trying to parse message");
+      const msg = JSON.parse(event.data);
+
+      if (msg.messageType === "statusInfo") {
+        status.value = msg.data;
+        console.log(status.value);
+      }
+    } catch (err) {
+      console.error("Fel vid JSON-parse eller struktur:", err);
+    }
+  };
+
+  socket.onclose = () => {};
+
+  socket.onerror = () => {};
+
   // Start the background music when the app is loaded
   backgroundMusicAudio.value = new Audio(backgroundMusic);
   backgroundMusicAudio.value.volume = 0.4;
@@ -83,6 +121,10 @@ onMounted(() => {
   backgroundMusicAudio.value.play().catch((err) => {
     console.warn("Autoplay prevented:", err);
   });
+});
+
+onUnmounted(() => {
+  socket?.close();
 });
 
 function handleGameBuildingClick(buildingId: string) {

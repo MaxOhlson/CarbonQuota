@@ -31,20 +31,14 @@
 
         <div style="margin-top: 2rem">
           <span>Or enter the IP address provided by the host</span>
-          <input
-            v-model="connectingToIP"
-            type="text"
-            placeholder="Enter host IP address"
-          />
+          <input v-model="connectingToIP" type="text" placeholder="Enter host IP address" />
           <button @click="joinServer">Join Server</button>
         </div>
 
         <p v-if="errorMessage" style="color: red">{{ errorMessage }}</p>
         <p v-if="serverStatus" style="color: green">{{ serverStatus }}</p>
 
-        <router-link v-if="isConnectedToServer" to="/login"
-          >Go to Login</router-link
-        >
+        <router-link v-if="isConnectedToServer" to="/login">Go to Login</router-link>
       </div>
     </div>
   </div>
@@ -112,7 +106,7 @@ const startHosting = async () => {
     if (!data.ip) {
       throw new Error("No IP address found in response");
     }
-
+    console.log(data.ip);
     localIP.value = data.ip;
     serverStatus.value = `Server is running`;
     localStorage.setItem("apiUrl", `${data.ip}:8080`);
@@ -281,7 +275,8 @@ a:hover {
 }
 
 .subtle-splash-button {
-  background-color: rgba(255, 255, 255, 0.05); /* translucent soft */
+  background-color: rgba(255, 255, 255, 0.05);
+  /* translucent soft */
   color: #ccc;
   border: 1px solid rgba(255, 255, 255, 0.15);
   padding: 0.75em 1.5em;

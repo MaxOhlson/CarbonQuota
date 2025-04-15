@@ -6,7 +6,7 @@ import (
 	"time"
 
 	DBsetup "CarbonQuest/database/setup"
-	"CarbonQuest/game"
+	"CarbonQuest/gamelogic/game"
 	"CarbonQuest/handlers"
 	"CarbonQuest/middleware"
 )
@@ -15,14 +15,16 @@ type User struct {
 	Name string `json:"name"`
 }
 
+
 func main() {
+	
 	// open the database and set it to db
 	db := DBsetup.InitDatabase()
 	DBsetup.SetupMigrations(db)
 
 	game.InitGame()
 
-	StartTickLoop()
+	go StartTickLoop()
 
 	http.HandleFunc("/", middleware.WithCORS(handlers.DefaultHandler))
 	http.HandleFunc("/api/name", middleware.WithCORS(handlers.NameHandler))
@@ -37,14 +39,13 @@ func main() {
 	http.ListenAndServe("0.0.0.0:8080", nil)
 }
 
+// Starts a goroutine that ticks every 3 seconds and sends the status to each client
 func StartTickLoop() {
 	ticker := time.NewTicker(3 * time.Second)
-	go func() {
-		for range ticker.C {
-			usernames := game.Manager.Tick()
-			for _, username := range usernames {
-				handlers.SendPrivateStatus(username)
-			}
+	for range ticker.C {
+		usernames := game.Manager.Tick()
+		for _, username := range usernames {
+			handlers.SendPrivateStatus(username)
 		}
-	}()
+	}
 }

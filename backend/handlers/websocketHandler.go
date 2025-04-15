@@ -6,8 +6,8 @@ import (
 	"log"
 	"net/http"
 
-	"CarbonQuest/game"
-	"CarbonQuest/models"
+	"CarbonQuest/gamelogic/game"
+	"CarbonQuest/gamelogic/models"
 
 	"github.com/gorilla/websocket"
 )
@@ -23,12 +23,6 @@ var upgrader = websocket.Upgrader{
 }
 
 var clients = make(map[*websocket.Conn]*Client)
-
-type incomingData struct {
-	MsgType string `json:"msgType"`
-	Data    string `json:"data"`
-}
-
 
 type Message struct {
 	MessageType string      `json:"messageType"`
@@ -56,7 +50,7 @@ func WebsocketHandler(w http.ResponseWriter, r *http.Request) {
 			return // viktigt att returnera så att den här funktionen och loopen stängs
 		}
 
-		var data incomingData
+		var data Message
 
 		errJSON := json.Unmarshal(msgByte, &data)
 		if errJSON != nil {
@@ -64,9 +58,9 @@ func WebsocketHandler(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 
-		fmt.Println(data.MsgType)
+		fmt.Println(data.MessageType)
 
-		switch data.MsgType {
+		switch data.MessageType {
 		case "join":
 			// sends all data necessery for client to display its city
 			handleJoin(conn, data)
@@ -77,15 +71,19 @@ func WebsocketHandler(w http.ResponseWriter, r *http.Request) {
 			return
 
 		case "build":
-			// TODO: more then a sawmill
-			fmt.Println("building sawmill")
-			if client.playerCity.ConstructSawmill() {
-				fmt.Println("kunde bygga sawmill")
+			buildingType := data.Data.(string)
+			fmt.Println("building " + buildingType)
+			if client.playerCity.ConstructBuilding(buildingType) {
+				fmt.Println("kunde bygga " + buildingType)
 			}
+			// TODO: bara för test
+			client.playerCity.SetCitizensBuilding("buildingType", 1)
+		case "setCitizens":
+			// TODO:
 
 		default:
 			fmt.Println("default")
-			fmt.Println(data.MsgType)
+			fmt.Println(data.MessageType)
 
 		}
 	}
@@ -125,8 +123,8 @@ func SendPrivateStatus(username string) {
 	}
 }
 
-func handleJoin(conn *websocket.Conn, data incomingData) {
-	usrname := data.Data
+func handleJoin(conn *websocket.Conn, data Message) {
+	usrname := data.Data.(string)
 
 	client := clients[conn]
 	client.username = usrname

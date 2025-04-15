@@ -5,7 +5,7 @@ import (
 	"net/http"
 
 	DBsetup "CarbonQuest/database/setup"
-	"CarbonQuest/models"
+	"CarbonQuest/gamelogic/models"
 
 	"golang.org/x/crypto/bcrypt"
 )
