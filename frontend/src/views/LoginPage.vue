@@ -47,6 +47,7 @@ const router = useRouter()
 
 const login = async () => {
   try {
+    console.log("backend", backendIP)
     const response = await fetch(`http://${backendIP}/api/login`, {
       method: 'POST',
       headers: {
