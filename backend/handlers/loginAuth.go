@@ -21,6 +21,7 @@ type loginRequest struct {
 // kan låta detta vara kvar ifall vi skulle vilja ha det i framtiden
 func LoginHandler() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		fmt.Println("try login")
 		if r.Method != http.MethodPost {
 			http.Error(w, "Endast POST tillåten", http.StatusMethodNotAllowed)
 			return

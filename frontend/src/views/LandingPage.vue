@@ -110,6 +110,7 @@ const startHosting = async () => {
     localIP.value = data.ip;
     serverStatus.value = `Server is running`;
     localStorage.setItem("apiUrl", `${data.ip}:8080`);
+    console.log("addres vi la in i storage: ", localStorage.getItem("apiUrl"));
     isConnectedToServer.value = true;
   } catch (error) {
     errorMessage.value = (error as any).message || "Unknown error";
