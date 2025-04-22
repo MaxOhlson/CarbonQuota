@@ -24,7 +24,7 @@ func main() {
 
 	game.InitGame()
 
-	StartTickLoop()
+	go StartTickLoop()
 
 	http.HandleFunc("/", middleware.WithCORS(handlers.DefaultHandler))
 	http.HandleFunc("/api/name", middleware.WithCORS(handlers.NameHandler))
@@ -42,12 +42,10 @@ func main() {
 // Starts a goroutine that ticks every 3 seconds and sends the status to each client
 func StartTickLoop() {
 	ticker := time.NewTicker(3 * time.Second)
-	go func() {
-		for range ticker.C {
-			usernames := game.Manager.Tick()
-			for _, username := range usernames {
-				handlers.SendPrivateStatus(username)
-			}
+	for range ticker.C {
+		usernames := game.Manager.Tick()
+		for _, username := range usernames {
+			handlers.SendPrivateStatus(username)
 		}
-	}()
+	}
 }

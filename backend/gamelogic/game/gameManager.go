@@ -3,7 +3,6 @@ package game
 import (
 	"fmt"
 	"sync"
-	"time"
 
 	"CarbonQuest/database"
 	DBsetup "CarbonQuest/database/setup"
@@ -16,7 +15,6 @@ import (
 type GameManager struct {
 	World    *models.World
 	mu       sync.Mutex
-	Ticker   *time.Ticker
 	Database *database.GormDatabase
 }
 
@@ -26,15 +24,8 @@ var Manager *GameManager
 func InitGame() {
 	Manager = &GameManager{
 		World:    models.NewWorld(),
-		Ticker:   time.NewTicker(3 * time.Second),
 		Database: DBsetup.GetDBInstance(),
 	}
-
-	go func() {
-		for range Manager.Ticker.C {
-			Manager.Tick()
-		}
-	}()
 }
 
 // Logs in a player, if they have a city a pointer to that city is returned, otherwise 
@@ -67,7 +58,7 @@ func (g *GameManager) Tick() []string {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 
-	fmt.Printf("Tick körs - %d städer, miljö: %d\n", len(g.World.Cities), g.World.Environment.Amount)
+	//fmt.Printf("Tick körs - %d städer, miljö: %d\n", len(g.World.Cities), g.World.Environment.Amount)
 	g.World.Tick()
 
 	usernames := []string{}
