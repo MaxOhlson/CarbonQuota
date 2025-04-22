@@ -147,7 +147,7 @@ const joinServer = async () => {
     }
 
     serverStatus.value = `Connected to server at ${ip}`;
-    localStorage.setItem("apiUrl", `http://${ip}:8080`);
+    localStorage.setItem("apiUrl", `${ip}:8080`);
     isConnectedToServer.value = true;
   } catch (error) {
     errorMessage.value = (error as any).message || "Failed to connect";
