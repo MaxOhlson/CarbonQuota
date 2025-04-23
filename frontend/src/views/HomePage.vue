@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from "vue";
+import { ref, onMounted, onUnmounted, Static } from "vue";
 import { useRouter } from "vue-router";
 import GameWindow from "@/components/GameWindow.vue";
 import StoreOverlay from "@/components/StoreOverlay.vue";
@@ -31,6 +31,7 @@ import mine from "@/assets/buildings/mine.png";
 import sawmill from "@/assets/buildings/sawmill.png";
 import steelmill from "@/assets/buildings/steelmill.png";
 import windmill from "@/assets/buildings/windturbine.png";
+import StatusOverlay from "@/components/StatusOverlay.vue";
 const buildingImages: Record<string, string> = {
   coalplant,
   nuclearplant,
@@ -107,7 +108,7 @@ onMounted(() => {
 
       if (msg.messageType === "statusInfo") {
         status.value = msg.data;
-        console.log(status.value)
+        console.log(status.value);
       }
     } catch (err) {
       console.error("Fel vid JSON-parse eller struktur:", err);
@@ -135,7 +136,6 @@ function handleBuy(buildingName: string) {
     })
   );
 }
-
 
 onUnmounted(() => {
   socket?.close();
@@ -220,7 +220,14 @@ function handleGameBuildingClick(buildingId: string) {
       </v-card>
 
       <!-- Store Overlay Component -->
-      <StoreOverlay v-model="showStore" :status="status" @buy-building="handleBuy"/>
+      <StoreOverlay
+        v-model="showStore"
+        :status="status"
+        @buy-building="handleBuy"
+      />
+
+      <!-- Status -->
+      <StatusOverlay v-if="status" :status="status" />
 
       <!-- Building Overlay Component -->
       <BuildingOverlay
