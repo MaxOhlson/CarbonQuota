@@ -229,9 +229,12 @@ func (c *City) SetCitizensBuilding(buildingString string, citizens int) bool {
 
 // Constructs a building in a city, returning a bool to indicate success
 func (c *City) ConstructBuilding(buildingString string) bool {
-	// Check creation cost
-
-	// TODO: add check so you can't build multiple of any building
+	// Check if building exists
+	for _, b := range c.Buildings{
+		if (b.GetName() == buildingString) {
+			return false
+		}
+	}
 	var building Building
 	switch buildingString {
 	case "sawmill":
