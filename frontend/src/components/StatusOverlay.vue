@@ -1,10 +1,12 @@
 <template>
   <div class="status-overlay-fixed">
-    <v-card class="pa-6" max-width="500" outlined variant="flat" color="#3FA14F"
-      ><v-card-title class="text-h5 font-weight-bold"
-        >Resources Overview</v-card-title
-      >
-
+    <v-card
+      class="pa-6"
+      max-width="500"
+      outlined
+      variant="flat"
+      color="#3FA14F"
+    >
       <v-card-text>
         <div v-if="Object.keys(status.privateResources).length">
           <h3>Private Resources</h3>
