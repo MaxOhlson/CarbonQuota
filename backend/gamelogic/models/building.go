@@ -6,15 +6,17 @@ import (
 
 type JsonBuilding struct {
 	Name     string `json:"name"`
-	Citizens int `json:"citizens"`
+	Citizens int    `json:"citizens"`
 }
 
 type Building interface {
 	Tick() []Resource            // returns a change, ex; [(Tree, 10), (Electricity, -10)] //tick costed 10 electricity but produced 10 tree
 	SetCitizens(int, *City) bool // if you have 20 citizens, set(10) returns 10, set(30) returns -10
+	GetCitizens() int
 	GetJsonBuilding() JsonBuilding
 	GetCost() []Resource
 	GetName() string
+	GetTickChange() []Resource
 }
 
 var _ Building = (*BaseBuilding)(nil)
@@ -44,6 +46,10 @@ func (b *BaseBuilding) Tick() []Resource {
 	return copiedResources
 }
 
+func (b *BaseBuilding) GetCitizens() int {
+	return b.Citizens
+}
+
 func (b *BaseBuilding) SetCitizens(new int, c *City) bool {
 	var change int = new - b.Citizens
 	cityPopulation := c.Resources[CitizensType]
@@ -70,6 +76,10 @@ func (b *BaseBuilding) GetCost() []Resource {
 
 func (b *BaseBuilding) GetName() string {
 	return b.Name
+}
+
+func (b *BaseBuilding) GetTickChange() []Resource {
+	return b.TickChange
 }
 
 // TODO: kolla om detta behövs

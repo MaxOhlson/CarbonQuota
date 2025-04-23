@@ -1,11 +1,12 @@
 package models_test
 
 import (
-	"CarbonQuest/gamelogic/models"
 	"fmt"
 	"testing"
-)
 
+	"CarbonQuest/gamelogic/models"
+	"github.com/stretchr/testify/assert"
+)
 
 func TestResourceCreation(t *testing.T) {
 	r := models.Resource{Type: models.OilType, Amount: 100}
@@ -17,7 +18,6 @@ func TestResourceCreation(t *testing.T) {
 	if r.Amount != 100 {
 		t.Errorf("Expected amount 100, got %d", r.Amount)
 	}
-
 }
 
 func TestResourceTypeString(t *testing.T) {
@@ -29,60 +29,47 @@ func TestResourceTypeString(t *testing.T) {
 	}
 }
 
-
-
 func TestWorldInit(t *testing.T) {
 	// We build a World
 	world := models.NewWorld()
 
 	// We add Arne
-	var c = world.AddCity("Arne");
+	c := world.AddCity("Arne")
 	if len(world.Cities) != 1 {
 		t.Errorf("Expected Arne(User) to have been added")
 	}
-	if len(c.Resources) == 0 {
-		t.Errorf("Resources created")
-	}
+
+	assert.NotEqual(t, 0, len(c.Resources), "Starting resources was not created")
 
 	// Arne can immedietely build a sawmill
+	arneMoneyBeforeBuy := c.Resources[models.MoneyType]
 	r := c.ConstructBuilding("sawmill")
 	if r == false {
 		t.Errorf("City was not constructed right, could not build Sawmill from start")
 	}
 	arneMoney := c.Resources[models.MoneyType]
-	if arneMoney != 10000 {
-		t.Errorf("Building did not remove right amount of money, should have 10k, (20k-10k)")
-	}
 
-	world.Tick()
-	world.Tick()
-	world.Tick() // + 200 * 3  = 600
-	// c.Buildings[0].GetBuilding().SetCitizens(40, c)
+	t.Logf("GetCost: %v", c.Buildings[0].GetCost())
+	assert.Equal(t, arneMoney, arneMoneyBeforeBuy-(c.Buildings[0].GetCost()[0].Amount), "money before and after buying sawmill doens't match, should be beforeMoney-cost = afterMoney")
 
-	//check that city now has 60 citizens
-	if c.Resources[models.CitizensType] != 60 {
-		t.Errorf("Addition of citizens to sawmill did not reflect in city")
-	}
-	
+	c.Buildings[0].SetCitizens(40, c)
+
+	// check that city now has 60 citizens
+	assert.Equal(t, 60, c.Resources[models.CitizensType], "added citizens to sawmill, which wasnt reflected in the city")
+
 	fmt.Printf("before first expected decrease %d \n", c.Resources[models.ElectricityType])
 
-	world.Tick()
-	world.Tick()
-	world.Tick()
+	// Run one tick to later make sure it changes
 	world.Tick()
 
-	// if c.Buildings[0].GetBuilding().GetCitizens() != 0 {
-	// 	t.Errorf("Sawmill was not closed")
-	// }
-
+	c.Buildings[0].SetCitizens(0, c)
 	// check that turning of sawmill gave back citizens
-	if c.Resources[models.CitizensType] != 100 {
-		t.Errorf("Decrease of citizens to sawmill did not reflect in city")
-	}
+	assert.Equal(t, 0, c.Buildings[0].GetCitizens(), "Sawmill was not closed")
 
-	world.GetStatus("Arne")
+	assert.Equal(t, 100, c.Resources[models.CitizensType], "Decrease of citizens to sawmill did not reflect in city")
 
+	status := world.GetStatus("Arne")
 
-	
-
+	assert.Equal(t, 40*c.Buildings[0].GetTickChange()[0].Amount, status.PrivateResources["Tree"], world.GetStatus("Arne"))
+	// TODO: testa fler grejer i get status
 }

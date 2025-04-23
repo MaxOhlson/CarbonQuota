@@ -73,6 +73,9 @@ func NewCityStandard(username string) *City {
 	startingResources := map[ResourceType]int{
 		MoneyType:    startingMoney,
 		CitizensType: startingCitizens,
+		ElectricityType: startingElectricityGeneration,
+		TreeType:		0,
+		PollutionType:	0,
 	}
 	c := City{
 		Username:                  username,
@@ -85,7 +88,7 @@ func NewCityStandard(username string) *City {
 
 // Creates a new city, returns a pointer to the new city
 func NewCity(username string, money int, startingCitizens int, ElectrcityTickGeneration int) *City {
-	resources := map[ResourceType]int{MoneyType: money, CitizensType: startingCitizens}
+	resources := map[ResourceType]int{MoneyType: money, CitizensType: startingCitizens, ElectricityType: 0, TreeType: 0, PollutionType: 0}
 
 	c := City{
 		Username:                  username,
@@ -171,7 +174,7 @@ func LoadCity(db Database, username string) (*City, error) {
 }
 
 // Checks if the city can apply the changes from the buildings
-func (c *City) canApplyChanges(changes []Resource) bool {
+func (c *City) CanApplyChanges(changes []Resource) bool {
 	for _, change := range changes {
 		// not a limitation
 		if change.Type == PollutionType {
@@ -198,7 +201,7 @@ func (c *City) TickCity() int {
 		changes := building.Tick()
 
 		// Check if the changes can be applied
-		if !c.canApplyChanges(changes) {
+		if !c.CanApplyChanges(changes) {
 			building.SetCitizens(0, c) // Reset citizens if the changes cannot be applied
 			continue
 		}
