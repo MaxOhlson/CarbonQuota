@@ -215,7 +215,12 @@ function handleGameBuildingClick(buildingId: string) {
           </v-navigation-drawer>
 
           <!-- Game Window Component -->
-          <GameWindow @building-clicked="handleGameBuildingClick" />
+          <GameWindow
+            @building-clicked="handleGameBuildingClick"
+            :owned-buildings="
+              status?.ownedBuildings.map((b) => b.name.toLowerCase()) || []
+            "
+          />
         </v-layout>
       </v-card>
 
