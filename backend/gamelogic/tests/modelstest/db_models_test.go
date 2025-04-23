@@ -8,16 +8,12 @@ import (
 )
 
 func TestSaveAndLoadCity(t *testing.T) {
-
 	db := DBsetup.InitInMemoryDatabase()
-
 	world := models.NewWorld()
 
-	// should give city 20000 money and 100 citizens
 	city := world.AddCity("Arne")
 	assert.True(t, city.ConstructBuilding("sawmill"))
 	assert.NoError(t, city.SaveCity(db))
-
 
 	loadedCity, err := models.LoadCity(db, "Arne")
 	assert.NoError(t, err)

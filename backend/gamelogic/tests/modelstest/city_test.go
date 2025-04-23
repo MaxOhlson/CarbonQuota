@@ -15,7 +15,7 @@ func TestNewCityStandard(t *testing.T){
 }
 
 func TestNewCity(t *testing.T) {
-	c:= models.NewCity("Test name", 20000, 100, 200)
+	c := models.NewCity("Test name", 20000, 100, 200)
 	assert.Equal(t, "Test name", c.Username)
 	assert.Equal(t, 20000, c.Resources[models.MoneyType])
 	assert.Equal(t, 100, c.Resources[models.CitizensType])
@@ -24,7 +24,6 @@ func TestNewCity(t *testing.T) {
 }
 
 func TestCanApplyChanges(t *testing.T){
-
 	c := models.NewCityStandard("Test name")
 
 	bigNegativeChange := models.Resource{
@@ -59,7 +58,7 @@ func TestConstructBuilding(t *testing.T){
 	assert.Len(t, c1.Buildings, 1)
 	building := c1.Buildings[0]
 	assert.Equal(t, "sawmill", building.GetName())
-		assert.Equal(t, 10000, c1.Resources[models.MoneyType]) // kollar så att den har dragit rätt pengar (20000 - 10000)
+	assert.Equal(t, 10000, c1.Resources[models.MoneyType]) // kollar så att den har dragit rätt pengar (20000 - 10000)
 
 	c2 := models.NewCity("tester", 1, 1, 1)
 	assert.False(t, c2.ConstructBuilding("sawmill"))
