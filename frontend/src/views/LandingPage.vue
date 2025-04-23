@@ -49,7 +49,7 @@ import { ref, onMounted } from "vue";
 import { useRouter } from "vue-router";
 
 // Import splash video and audio assets
-import splashVideo from "@/assets/splashVideo.mp4";
+import splashVideo from "@/assets/SplashVideo.mp4";
 
 const router = useRouter();
 
@@ -109,7 +109,7 @@ const startHosting = async () => {
     console.log(data.ip);
     localIP.value = data.ip;
     serverStatus.value = `Server is running`;
-    localStorage.setItem("apiUrl", `${data.ip}:8080`);
+    //localStorage.setItem("apiUrl", `${data.ip}:8080`);
     isConnectedToServer.value = true;
   } catch (error) {
     errorMessage.value = (error as any).message || "Unknown error";
