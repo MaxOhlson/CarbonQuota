@@ -57,8 +57,9 @@ func TestWorldInit(t *testing.T) {
 	world.Tick()
 	world.Tick()
 	world.Tick() // + 200 * 3  = 600
-	// c.Buildings[0].GetBuilding().SetCitizens(40, c)
-
+	
+	c.Buildings[0].SetCitizens(40, c)
+	
 	//check that city now has 60 citizens
 	if c.Resources[models.CitizensType] != 60 {
 		t.Errorf("Addition of citizens to sawmill did not reflect in city")
@@ -71,11 +72,12 @@ func TestWorldInit(t *testing.T) {
 	world.Tick()
 	world.Tick()
 
-	// if c.Buildings[0].GetBuilding().GetCitizens() != 0 {
+	c.Buildings[0].SetCitizens(0, c)
+	// check that turning of sawmill gave back citizens
+	// if c.Buildings[0].GetCitizens() != 0 {
 	// 	t.Errorf("Sawmill was not closed")
 	// }
 
-	// check that turning of sawmill gave back citizens
 	if c.Resources[models.CitizensType] != 100 {
 		t.Errorf("Decrease of citizens to sawmill did not reflect in city")
 	}

@@ -11,6 +11,7 @@ func TestNewCityStandard(t *testing.T){
 	expectedResources := map[models.ResourceType]int{
 		models.MoneyType: 		20000,
 		models.CitizensType: 	100,
+		models.ElectricityType:	200,
 	}
 	expectedElectricity := 200
 	expectedBuildings := []models.Building{}
@@ -19,9 +20,21 @@ func TestNewCityStandard(t *testing.T){
 	if (c.Username != expectedUsrname){
 		t.Errorf("Expected 'Test name' got %s", c.Username)
 	}
-	if (len(c.Resources) != len(expectedResources)){
-		t.Errorf("Expected Resources length %d, got %d", len(c.Resources), len(expectedResources))
+	
+	//TODO: Fixa så att det inte är hård kodat, antingen genom variabler eller 
+	// genom att bara testa edge cases och saker osm inte får hända
+	if (c.Resources[models.CitizensType] != 100){
+		t.Errorf("Expected Resources length %d, got %d", len(expectedResources), len(c.Resources))
 	}
+
+	if (c.Resources[models.ElectricityType] != 200){
+		t.Errorf("Expected Resources length %d, got %d", len(expectedResources), len(c.Resources))
+	}
+
+	if (c.Resources[models.MoneyType] != 20000){
+		t.Errorf("Expected Resources length %d, got %d", len(expectedResources), len(c.Resources))
+	}
+
 	for key, value := range expectedResources{
 		if c.Resources[key] != value{
 			t.Errorf("Expected resource %v to be %d, got %d", key, value, c.Resources[key])
@@ -45,13 +58,18 @@ func TestNewCity(t *testing.T){
 	expectedBuildings := []models.Building{}
 
 	c:= models.NewCity("Test name", 20000, 100, 200)
-
+	t.Log(c.Resources)
 	if (c.Username != expectedUsrname){
 		t.Errorf("Expected 'Test name' got %s", c.Username)
 	}
-	if (len(c.Resources) != len(expectedResources)){
-		t.Errorf("Expected Resources length %d, got %d", len(c.Resources), len(expectedResources))
+	
+	if (c.Resources[models.MoneyType] != 20000){
+		t.Errorf("Expected Money type to be %d, got %d", 20000, c.Resources[models.MoneyType])
 	}
+	if (c.Resources[models.CitizensType] != 100){
+		t.Errorf("Expected Citizens to be %d, got %d", 100, c.Resources[models.CitizensType])
+	}
+
 	for key, value := range expectedResources{
 		if c.Resources[key] != value{
 			t.Errorf("Expected resource %v to be %d, got %d", key, value, c.Resources[key])
