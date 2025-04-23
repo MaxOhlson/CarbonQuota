@@ -2,6 +2,7 @@ package models
 
 import (
 	"slices"
+	"sync"
 
 	"CarbonQuest/database"
 )
@@ -9,12 +10,13 @@ import (
 type World struct {
 	Cities      []*City
 	Environment Resource
+	mu          sync.RWMutex
 }
 
 // A status is owned buildings, not owned buildings, private and global resources, the purpose is that it
 // has all the data that needs to show in the front end, and is sent to the front end every tick
 type Status struct {
-	OwnedBuildings    []JsonBuilding       `json:"ownedBuildings"`
+	OwnedBuildings    []JsonBuilding `json:"ownedBuildings"`
 	NotOwnedBuildings []string       `json:"notOwnedBuildings"`
 	PrivateResources  map[string]int `json:"privateResources"`
 	GlobalResources   map[string]int `json:"globalResources"`
@@ -31,7 +33,9 @@ func NewWorld() *World {
 // Adds a new city to the world with the given username
 func (w *World) AddCity(username string) *City {
 	c := NewCityStandard(username)
+	w.mu.Lock()
 	w.Cities = append(w.Cities, c)
+	w.mu.Unlock()
 	return c
 }
 
@@ -39,7 +43,9 @@ func (w *World) AddCity(username string) *City {
 func (w *World) LoadCityIntoWorld(db *database.GormDatabase, username string) (*City, error) {
 	c, err := LoadCity(db, username)
 	if c != nil {
+		w.mu.Lock()
 		w.Cities = append(w.Cities, c)
+		w.mu.Unlock()
 	}
 
 	return c, err
@@ -48,6 +54,8 @@ func (w *World) LoadCityIntoWorld(db *database.GormDatabase, username string) (*
 // Saves the city with the given username to the database
 func (w *World) SaveUserCity(db *database.GormDatabase, username string) {
 	var city *City
+	w.mu.RLock()
+	defer w.mu.RUnlock()
 	for i, c := range w.Cities {
 		if c.Username == username {
 			city = w.Cities[i]
@@ -60,23 +68,31 @@ func (w *World) SaveUserCity(db *database.GormDatabase, username string) {
 // Removes a city (by username) from the world
 func (w *World) RemoveCity(username string) {
 	newCities := make([]*City, 0, len(w.Cities))
+	w.mu.RLock()
 	for _, c := range w.Cities {
 		if c == nil || c.Username != username {
 			newCities = append(newCities, c)
 		}
 	}
+	w.mu.RUnlock()
 
+	w.mu.Lock()
 	w.Cities = newCities
+	w.mu.Unlock()
 }
 
 // Ticks all citiies
 func (w *World) Tick() {
 	var pollutionChange int
+	w.mu.RLock()
 	for _, c := range w.Cities {
 		pollutionChange += c.TickCity()
 	}
+	w.mu.RUnlock()
 
+	w.mu.Lock()
 	w.Environment.Amount += pollutionChange
+	w.mu.Unlock()
 }
 
 // Returns the user+global status
@@ -104,6 +120,7 @@ func (w *World) GetStatus(username string) Status {
 	status.NotOwnedBuildings = append(status.NotOwnedBuildings, allBuildingsAvailable...) // basically copys
 
 	var city *City
+	w.mu.RLock()
 	for i, c := range w.Cities {
 		if c.Username == username {
 			city = w.Cities[i]
@@ -133,9 +150,12 @@ func (w *World) GetStatus(username string) Status {
 	for resourceType, amount := range city.Resources {
 		status.PrivateResources[resourceType.String()] = amount
 	}
+	w.mu.RUnlock()
 
+	w.mu.Lock()
 	// Populate global resources from the World structure
 	status.GlobalResources[w.Environment.Type.String()] = w.Environment.Amount
+	w.mu.Unlock()
 
 	return status
 }

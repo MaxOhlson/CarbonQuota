@@ -2,7 +2,6 @@ package game
 
 import (
 	"fmt"
-	"sync"
 
 	"CarbonQuest/database"
 	DBsetup "CarbonQuest/database/setup"
@@ -14,7 +13,6 @@ import (
 // A Game manager is a struct that maintains metadata about a currently running game
 type GameManager struct {
 	World    *models.World
-	mu       sync.Mutex
 	Database *database.GormDatabase
 }
 
@@ -31,8 +29,6 @@ func InitGame() {
 // Logs in a player, if they have a city a pointer to that city is returned, otherwise 
 // a new city is allocated to them and a poinnter to it is returned
 func (g *GameManager) LoginPlayer(username string) *models.City {
-	g.mu.Lock()
-	defer g.mu.Unlock()
 	city, err := g.World.LoadCityIntoWorld(g.Database, username)
 	fmt.Println(city)
 	if city == nil || err != nil {
@@ -45,8 +41,6 @@ func (g *GameManager) LoginPlayer(username string) *models.City {
 
 // Saves the city to the database and removes it from the world
 func (g *GameManager) LogoutPlayer(username string) {
-	g.mu.Lock()
-	defer g.mu.Unlock()
 	g.World.SaveUserCity(g.Database, username)
 
 	// NOTE: nu uppdateras den inte om client är offline? det kanske vi vill
@@ -55,8 +49,6 @@ func (g *GameManager) LogoutPlayer(username string) {
 
 // Ticks the world, returns all logged in usernames
 func (g *GameManager) Tick() []string {
-	g.mu.Lock()
-	defer g.mu.Unlock()
 
 	//fmt.Printf("Tick körs - %d städer, miljö: %d\n", len(g.World.Cities), g.World.Environment.Amount)
 	g.World.Tick()
@@ -73,7 +65,5 @@ func (g *GameManager) Tick() []string {
 
 // Returns the users status
 func (g *GameManager) GetStatus(username string) models.Status {
-	g.mu.Lock()
-	defer g.mu.Unlock()
 	return g.World.GetStatus(username)
 }
