@@ -3,6 +3,7 @@ package models_test
 import (
 	"CarbonQuest/gamelogic/models"
 	"testing"
+
 	"github.com/stretchr/testify/assert"
 )
 
@@ -20,7 +21,7 @@ func TestNewCity(t *testing.T) {
 	assert.Equal(t, 20000, c.Resources[models.MoneyType])
 	assert.Equal(t, 100, c.Resources[models.CitizensType])
 	assert.Equal(t, 200, c.ElectricityTickGeneration)
-	assert.Equal(t, 0, len(c.Buildings))
+	assert.Len(t, c.Buildings, 0)
 }
 
 func TestCanApplyChanges(t *testing.T){
@@ -54,11 +55,12 @@ func TestCanApplyChanges(t *testing.T){
 
 func TestConstructBuilding(t *testing.T){
 	c1 := models.NewCityStandard("Test Name")
+	startingMoney := c1.Resources[models.MoneyType]
 	assert.True(t, c1.ConstructBuilding("sawmill"))
 	assert.Len(t, c1.Buildings, 1)
 	building := c1.Buildings[0]
 	assert.Equal(t, "sawmill", building.GetName())
-	assert.Equal(t, 10000, c1.Resources[models.MoneyType]) // kollar så att den har dragit rätt pengar (20000 - 10000)
+	assert.Equal(t, startingMoney - building.GetCost()[0].Amount, c1.Resources[models.MoneyType]) // kollar så att den har dragit rätt pengar 
 
 	c2 := models.NewCity("tester", 1, 1, 1)
 	assert.False(t, c2.ConstructBuilding("sawmill"))
@@ -67,13 +69,22 @@ func TestConstructBuilding(t *testing.T){
 }
 
 func TestTickCity(t *testing.T){
-	c:= models.NewCityStandard("Test Name")
-	assert.True(t, c.ConstructBuilding("sawmill"))
-	assert.True(t, c.Buildings[0].SetCitizens(15, c))
+	c1 := models.NewCityStandard("city 1")
+	assert.True(t, c1.ConstructBuilding("sawmill"))
+	assert.True(t, c1.Buildings[0].SetCitizens(15, c1))
 
-	c.TickCity()
 
-	assert.Equal(t, 150, c.Resources[models.TreeType]) // 15*10 from sawmill
-	assert.Equal(t, 10000, c.Resources[models.MoneyType]) // 20000 - 10000
-	assert.Equal(t, 250, c.Resources[models.ElectricityType]) // 400 - 150
+	c1.TickCity()
+	c2 := models.NewCityStandard("city 2")
+
+	building := c1.Buildings[0]
+	tickChange := building.GetTickChange()
+
+	for _, r := range tickChange {
+		expected := c2.Resources[r.Type] + r.Amount * 15
+		if r.Type == models.ElectricityType {
+			expected += c2.ElectricityTickGeneration
+		}
+		assert.Equal(t, expected, c1.Resources[r.Type])
+	}
 }

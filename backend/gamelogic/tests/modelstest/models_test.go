@@ -32,10 +32,11 @@ func TestWorldInit(t *testing.T) {
 	arneMoney := c.Resources[models.MoneyType]
 	assert.Equal(t, arneMoney, arneMoneyBeforeBuy-(c.Buildings[0].GetCost()[0].Amount))
 
+	startingCitizens := c.Resources[models.CitizensType]
 	assert.True(t, c.Buildings[0].SetCitizens(40, c))
 
 	// check that city now has 60 citizens
-	assert.Equal(t, 60, c.Resources[models.CitizensType], "added citizens to sawmill, which wasnt reflected in the city")
+	assert.Equal(t, startingCitizens - 40, c.Resources[models.CitizensType], "added citizens to sawmill, which wasnt reflected in the city")
 
 	// Run one tick to later make sure it changes
 	world.Tick()
@@ -45,10 +46,11 @@ func TestWorldInit(t *testing.T) {
 	// check that turning of sawmill gave back citizens
 	assert.Equal(t, 0, c.Buildings[0].GetCitizens(), "Sawmill was not closed")
 
-	assert.Equal(t, 100, c.Resources[models.CitizensType], "Decrease of citizens to sawmill did not reflect in city")
+	assert.Equal(t, startingCitizens, c.Resources[models.CitizensType], "Decrease of citizens to sawmill did not reflect in city")
 
 	status := world.GetStatus("Arne")
 
 	assert.Equal(t, 40*c.Buildings[0].GetTickChange()[0].Amount, status.PrivateResources["Tree"], world.GetStatus("Arne"))
+
 	// TODO: testa fler grejer i get status
 }
