@@ -12,7 +12,7 @@
       <!-- 🏗 BUILDINGS (overlayed on island) -->
       <div class="buildings">
         <div
-          v-for="b in buildings"
+          v-for="b in visibleBuildings"
           :key="b.id"
           class="building"
           :style="{
@@ -61,6 +61,7 @@ import mine from "@/assets/buildings/mine.png";
 import sawmill from "@/assets/buildings/sawmill.png";
 import steelmill from "@/assets/buildings/steelmill.png";
 import windmill from "@/assets/buildings/windturbine.png";
+import { computed } from "vue";
 
 const buildings = [
   { id: "coal-plant", x: "31%", y: "53%", image: coalplant, w: 180, h: 180 },
@@ -83,6 +84,17 @@ const buildings = [
 const emit = defineEmits<{
   (e: "building-clicked", buildingId: string): void;
 }>();
+
+const props = defineProps<{
+  ownedBuildings: string[];
+}>();
+
+const visibleBuildings = computed(() =>
+  buildings.filter((b) => {
+    const id = b.id.replace(/[-\s]/g, "").toLowerCase();
+    return props.ownedBuildings.includes(id);
+  })
+);
 
 function onBuildingClick(id: string) {
   const key = id.replace(/[-\s]/g, "").toLowerCase();
