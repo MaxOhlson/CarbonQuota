@@ -29,7 +29,8 @@ type City struct {
 	ElectricityTickGeneration int
 	Buildings                 []Building
 	Resources                 map[ResourceType]int
-	Market                    []MarketItem
+	Market                    map[int]MarketItem
+	MarketCount               int
 }
 
 // Made to have everything we actually wanna save in city struct
@@ -37,9 +38,9 @@ type JsonCity struct {
 	ID                        uint `gorm:"primaryKey"`
 	Username                  string
 	ElectricityTickGeneration int
+	BuildingsJSON             string
 	ResourcesJSON             string
 	MarketJSON                string
-	BuildingsJSON             string
 }
 
 // binder till detta table, så inte gorm gör det automatiskt, hade problem att det blev fel city som laddades in
@@ -52,21 +53,23 @@ func (c *City) AddToMarket(resourceType ResourceType, quantity int, price int) b
 	if c.Resources[resourceType] < quantity {
 		return false
 	}
-	c.Market = append(c.Market, MarketItem{
+	c.Market[c.MarketCount] = MarketItem{
 		ResourceType: resourceType,
 		Quantity:     quantity,
 		Price:        price,
-	})
+	}
+	c.MarketCount += 1
 	c.Resources[resourceType] -= quantity
 	return true
 }
 
 // Removes an item from the market to its city, returning a bool to indicate success
-func (c *City) RemoveFromMarket(index int) bool {
-	if index < 0 || index >= len(c.Market) {
+func (c *City) RemoveFromMarket(id int) bool {
+	if _, ok := c.Market[id]; !ok {
 		return false
 	}
-	c.Market = append(c.Market[:index], c.Market[index+1:]...) // slice by index
+	c.Resources[c.Market[id].ResourceType] += c.Market[id].Quantity
+	delete(c.Market, id)
 	return true
 }
 
@@ -125,7 +128,7 @@ func (c *City) ToJsonCity() *JsonCity {
 
 func FromJsonCity(db *JsonCity) *City {
 	var resources map[ResourceType]int
-	var market []MarketItem
+	var market map[int]MarketItem
 	var dbBuildings []JsonBuilding
 	var buildings []Building
 

@@ -1,6 +1,7 @@
 package game
 
 import (
+	"errors"
 	"fmt"
 
 	"CarbonQuest/database"
@@ -69,3 +70,24 @@ func (g *GameManager) Tick() []string {
 func (g *GameManager) GetStatus(username string) models.Status {
 	return g.World.GetStatus(username)
 }
+
+func (g *GameManager) BuyMarketItem(buyer string, seller string, marketItemId int) error {
+	sellerCity := g.World.GetCity(seller)
+	buyerCity := g.World.GetCity(buyer)
+	marketItem, ok := sellerCity.Market[marketItemId]
+
+	if !ok {
+		return errors.New("market item not found")
+	}
+	if marketItem.Price > buyerCity.Resources[models.MoneyType] {
+		return errors.New("not enough money")
+	}
+
+	buyerCity.Resources[models.MoneyType] -= marketItem.Price
+	sellerCity.Resources[models.MoneyType] += marketItem.Price
+	buyerCity.Resources[marketItem.ResourceType] += marketItem.Quantity
+	delete(sellerCity.Market, marketItemId)
+
+	return nil
+}
+
