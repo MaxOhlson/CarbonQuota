@@ -50,7 +50,10 @@ func (JsonCity) TableName() string {
 
 // Adds an item from the city to its market, returning a bool to indicate success
 func (c *City) AddToMarket(resourceType ResourceType, quantity int, price int) bool {
-	if c.Resources[resourceType] < quantity {
+	if resourceType == MoneyType || quantity <= 0 || price <= 0 {
+		return false
+	}
+	if val, ok := c.Resources[resourceType]; !ok || val < quantity {
 		return false
 	}
 	c.Market[c.MarketCount] = MarketItem{
@@ -63,7 +66,7 @@ func (c *City) AddToMarket(resourceType ResourceType, quantity int, price int) b
 	return true
 }
 
-// Removes an item from the market to its city, returning a bool to indicate success
+// Removes an item from the market by marketItemId to its city, returning a bool to indicate success
 func (c *City) RemoveFromMarket(id int) bool {
 	if _, ok := c.Market[id]; !ok {
 		return false
@@ -71,6 +74,25 @@ func (c *City) RemoveFromMarket(id int) bool {
 	c.Resources[c.Market[id].ResourceType] += c.Market[id].Quantity
 	delete(c.Market, id)
 	return true
+}
+
+func (c *City) SellMarketItem(id int, buyer *City) error {
+	if c.Username == buyer.Username {
+		return errors.New("cannot sell to yourself")
+	}
+	if _, ok := c.Market[id]; !ok {
+		return errors.New("market item not found")
+	}
+	if buyer.Resources[MoneyType] < c.Market[id].Price {
+		return errors.New("not enough money")
+	}
+
+	buyer.Resources[MoneyType] -= c.Market[id].Price
+	c.Resources[MoneyType] += c.Market[id].Price
+	buyer.Resources[c.Market[id].ResourceType] += c.Market[id].Quantity
+	delete(c.Market, id)
+
+	return nil
 }
 
 func NewCityStandard(username string) *City {
@@ -86,6 +108,7 @@ func NewCityStandard(username string) *City {
 		Buildings:                 []Building{},
 		Resources:                 startingResources,
 		ElectricityTickGeneration: startingElectricityGeneration,
+		Market:                    make(map[int]MarketItem),
 	}
 	return &c
 }
@@ -99,6 +122,7 @@ func NewCity(username string, money int, startingCitizens int, ElectrcityTickGen
 		Buildings:                 []Building{},
 		Resources:                 resources,
 		ElectricityTickGeneration: ElectrcityTickGeneration,
+		Market:                    make(map[int]MarketItem),
 	}
 
 	return &c
