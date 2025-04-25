@@ -11,4 +11,4 @@ The game is built in Go to ensure high performance and concurrency, with a respo
 # Installing & Running
 - Clone the repo
 - run `go run .` in backend to start a server
-- run `npm run dev` in frontend and click the link
+- run `npm install` and `npm run dev` in frontend and click the link
