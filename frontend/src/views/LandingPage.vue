@@ -8,12 +8,15 @@
     </div>
 
     <!-- Splash screen with video and audio -->
-    <div v-if="cookieSet && !splashComplete" class="splash-screen">
-      <video class="splash-video" autoplay playsinline @ended="onSplashEnd">
-        <source :src="splashVideo" type="video/mp4" />
-        Your browser does not support the video tag.
-      </video>
-    </div>
+<div v-if="cookieSet && !splashComplete" class="splash-screen">
+  <video ref="splashVideoRef" class="splash-video" autoplay playsinline @ended="onSplashEnd">
+    <source :src="splashVideo" type="video/mp4" />
+    Your browser does not support the video tag.
+  </video>
+
+  <!-- Skip Intro Button -->
+  <button class="skip-button" @click="skipIntro">Skip Intro</button>
+</div>
 
     <!-- Landing Page Content -->
     <div v-else-if="splashComplete" class="landing-container">
@@ -69,6 +72,18 @@ function onSplashEnd() {
     splashAudio.value.pause(); // Stop the audio after video ends
   }
 }
+const splashVideoRef = ref<HTMLVideoElement | null>(null);
+
+const skipIntro = () => {
+  splashComplete.value = true;
+  if (splashAudio.value) {
+    splashAudio.value.pause();
+  }
+  if (splashVideoRef.value) {
+    splashVideoRef.value.pause();
+    splashVideoRef.value.currentTime = splashVideoRef.value.duration; // Jump to end
+  }
+};
 
 onMounted(() => {
   // Access the audio element using ref
@@ -292,4 +307,23 @@ a:hover {
   color: #fff;
   border-color: rgba(255, 255, 255, 0.25);
 }
+.skip-button {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  background: rgba(0, 0, 0, 0.5);
+  color: white;
+  border: 1px solid white;
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  cursor: pointer;
+  z-index: 10000;
+  font-weight: bold;
+  transition: background 0.2s;
+}
+
+.skip-button:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
 </style>

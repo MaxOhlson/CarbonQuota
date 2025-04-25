@@ -20,7 +20,15 @@
           <v-col v-for="item in storeItems" :key="item" cols="12" sm="6" md="4">
             <v-card class="pa-4" hover @click="buy(item)">
               <v-img :src="getImageUrl(item)" height="150" class="mb-3" />
-              <v-card-title>{{ item }}</v-card-title>
+              <v-card-title class="text-h6 font-weight-medium text-center">
+                {{ item }}
+              </v-card-title>
+              <v-card-subtitle
+                class="text-center font-weight-bold"
+                :class="canAfford(item) ? 'text-success' : 'text-error'"
+              >
+              ¢{{ getPrice(item) }} 
+              </v-card-subtitle>
             </v-card>
           </v-col>
         </v-row>
@@ -37,6 +45,8 @@ const props = defineProps<{
   status: {
     notOwnedBuildings: string[];
   } | null;
+  prices: Record<string, number>;
+  resources: Record<string, number>;
 }>();
 
 const emits = defineEmits(["update:modelValue", "buy-building"]);
@@ -60,6 +70,19 @@ function getImageUrl(name: string): string {
     `../assets/buildings/${name.toLowerCase()}.png`,
     import.meta.url
   ).href;
+}
+
+function getPrice(item: string): number {
+  return props.prices[item.toLowerCase()] ?? 0;
+}
+
+const canAfford = (item: string): boolean => {
+  const price = getPrice(item);
+  return getMoney() >= price;
+};
+
+function getMoney(): number {
+  return props.resources.Money ?? 0;
 }
 
 function buy(item: string) {
