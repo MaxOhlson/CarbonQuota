@@ -3,6 +3,7 @@ package models
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 )
 
 // Global variables
@@ -43,7 +44,7 @@ type JsonCity struct {
 
 // binder till detta table, så inte gorm gör det automatiskt, hade problem att det blev fel city som laddades in
 func (JsonCity) TableName() string {
-	return "database_cities"
+	return "json_cities"
 }
 
 // Adds an item from the city to its market, returning a bool to indicate success
@@ -71,11 +72,11 @@ func (c *City) RemoveFromMarket(index int) bool {
 
 func NewCityStandard(username string) *City {
 	startingResources := map[ResourceType]int{
-		MoneyType:    startingMoney,
-		CitizensType: startingCitizens,
+		MoneyType:       startingMoney,
+		CitizensType:    startingCitizens,
 		ElectricityType: startingElectricityGeneration,
-		TreeType:		0,
-		PollutionType:	0,
+		TreeType:        0,
+		PollutionType:   0,
 	}
 	c := City{
 		Username:                  username,
@@ -140,7 +141,31 @@ func FromJsonCity(db *JsonCity) *City {
 			s := NewSawmill()
 			s.Citizens = b.Citizens
 			buildings = append(buildings, s)
-			// TODO: add more later
+
+		case "mine":
+			s := NewMine()
+			s.Citizens = b.Citizens
+			buildings = append(buildings, s)
+
+		case "coalplant":
+			s := NewCoalPlant()
+			s.Citizens = b.Citizens
+			buildings = append(buildings, s)
+
+		case "solarfarm":
+			s := NewSolarFarm()
+			s.Citizens = b.Citizens
+			buildings = append(buildings, s)
+
+		case "windturbine":
+			s := NewWindTurbine()
+			s.Citizens = b.Citizens
+			buildings = append(buildings, s)
+
+		case "nuclearplant":
+			s := NewNuclearPlant()
+			s.Citizens = b.Citizens
+			buildings = append(buildings, s)
 		}
 	}
 
@@ -160,7 +185,14 @@ func (c *City) SaveCity(db Database) error {
 		return errors.New("database is not initialized")
 	}
 
+	// Debug print
+	fmt.Println("saving city: ", c)
+
 	jsonCity := c.ToJsonCity()
+
+	// Debug print
+	fmt.Println("saving jsoncity: ", jsonCity)
+
 	return db.Save(jsonCity) // return the error directly
 }
 
@@ -230,8 +262,8 @@ func (c *City) SetCitizensBuilding(buildingString string, citizens int) bool {
 // Constructs a building in a city, returning a bool to indicate success
 func (c *City) ConstructBuilding(buildingString string) bool {
 	// Check if building exists
-	for _, b := range c.Buildings{
-		if (b.GetName() == buildingString) {
+	for _, b := range c.Buildings {
+		if b.GetName() == buildingString {
 			return false
 		}
 	}
@@ -277,6 +309,8 @@ func (c *City) ConstructBuilding(buildingString string) bool {
 	}
 
 	c.Buildings = append(c.Buildings, building)
+	// debug print
+	fmt.Println("buildings efter vi köpt en: ", c.Buildings)
 
 	return true
 }

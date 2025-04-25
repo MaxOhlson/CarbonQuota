@@ -26,11 +26,14 @@ func InitGame() {
 	}
 }
 
-// Logs in a player, if they have a city a pointer to that city is returned, otherwise 
+// Logs in a player, if they have a city a pointer to that city is returned, otherwise
 // a new city is allocated to them and a poinnter to it is returned
 func (g *GameManager) LoginPlayer(username string) *models.City {
 	city, err := g.World.LoadCityIntoWorld(g.Database, username)
-	fmt.Println(city)
+
+	// debug print
+	fmt.Println("loading city: ", city)
+
 	if city == nil || err != nil {
 		fmt.Println("city didnt exist")
 		city = g.World.AddCity(username)
@@ -49,8 +52,7 @@ func (g *GameManager) LogoutPlayer(username string) {
 
 // Ticks the world, returns all logged in usernames
 func (g *GameManager) Tick() []string {
-
-	//fmt.Printf("Tick körs - %d städer, miljö: %d\n", len(g.World.Cities), g.World.Environment.Amount)
+	// fmt.Printf("Tick körs - %d städer, miljö: %d\n", len(g.World.Cities), g.World.Environment.Amount)
 	g.World.Tick()
 
 	usernames := []string{}
