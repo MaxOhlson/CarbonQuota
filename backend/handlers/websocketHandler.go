@@ -35,6 +35,11 @@ type addMarketItemMSG struct {
 	Cost     int    `json:"cost"`
 }
 
+type BuyMarketItemMSG struct {
+	Seller       string `json:"seller"`
+	MarketItemID int    `json:"marketItemID"`
+}
+
 func WebsocketHandler(w http.ResponseWriter, r *http.Request) {
 	conn, errUpgrade := upgrader.Upgrade(w, r, nil)
 	if errUpgrade != nil {
@@ -92,26 +97,23 @@ func WebsocketHandler(w http.ResponseWriter, r *http.Request) {
 			// TODO:behöver ta in namnet på building samt antalet citizens
 
 		case "addMarketItem":
+			handleAddMarketItem(client, data)
+
+		case "BuyMarketItem":
 			// TODO: bryt ut till en egen funktion
-			// gör detta för att det ska bara säkrare än att typecasta
 			jsonBytes, err := json.Marshal(data.Data)
 			if err != nil {
 				log.Println("marshal error:", err)
 				break
 			}
 
-			var marketitem addMarketItemMSG
-			err = json.Unmarshal(jsonBytes, &marketitem)
+			var buymarketitem BuyMarketItemMSG
+			err = json.Unmarshal(jsonBytes, &buymarketitem)
 			if err != nil {
 				log.Println("unmarshal error:", err)
 				break
 			}
-			resType, err := models.ToResourceType(marketitem.Resource)
-			if err != nil {
-				log.Println("invalid resource:", err)
-				break
-			}
-			client.playerCity.AddToMarket(resType, marketitem.Quanity, marketitem.Cost)
+			game.Manager.BuyMarketItem(client.username, buymarketitem.Seller, buymarketitem.MarketItemID)
 
 		default:
 			fmt.Println("default, message: ", data.MessageType)
@@ -182,4 +184,37 @@ func handleJoin(conn *websocket.Conn, data Message) {
 		conn.Close()
 		delete(clients, conn)
 	}
+}
+
+func handleAddMarketItem(client *Client, data Message) {
+	// gör detta för att det ska bara säkrare än att typecasta
+	jsonBytes, err := json.Marshal(data.Data)
+	if err != nil {
+		log.Println("marshal error:", err)
+	}
+
+	var marketitem addMarketItemMSG
+	err = json.Unmarshal(jsonBytes, &marketitem)
+	if err != nil {
+		log.Println("unmarshal error:", err)
+	}
+	resType, err := models.ToResourceType(marketitem.Resource)
+	if err != nil {
+		log.Println("invalid resource:", err)
+	}
+	client.playerCity.AddToMarket(resType, marketitem.Quanity, marketitem.Cost)
+}
+
+func handleBuyMarketItem(client *Client, data Message) {
+	jsonBytes, err := json.Marshal(data.Data)
+	if err != nil {
+		log.Println("marshal error:", err)
+	}
+
+	var buymarketitem BuyMarketItemMSG
+	err = json.Unmarshal(jsonBytes, &buymarketitem)
+	if err != nil {
+		log.Println("unmarshal error:", err)
+	}
+	game.Manager.BuyMarketItem(client.username, buymarketitem.Seller, buymarketitem.MarketItemID)
 }
