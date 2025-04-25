@@ -13,7 +13,11 @@ const router = useRouter();
 const ownedBuildings = ref<string[]>(["sawmill", "waterpump", "steelmill"]);
 const showStore = ref(false);
 const showBuilding = ref(false);
-const selectedBuilding = ref<{ name: string; image: string } | null>(null);
+const selectedBuilding = ref<{
+  name: string;
+  image: string;
+  materials: { name: string; ratePerWorker: number }[];
+} | null>(null);
 
 // Store slider values per building
 const buildingSliderValues: Record<string, number> = {
@@ -32,6 +36,11 @@ import sawmill from "@/assets/buildings/sawmill.png";
 import steelmill from "@/assets/buildings/steelmill.png";
 import windmill from "@/assets/buildings/windturbine.png";
 import StatusOverlay from "@/components/StatusOverlay.vue";
+
+function capitalize(str: string): string {
+  return str.charAt(0).toUpperCase() + str.slice(1);
+}
+
 const buildingImages: Record<string, string> = {
   coalplant,
   nuclearplant,
@@ -42,18 +51,45 @@ const buildingImages: Record<string, string> = {
   steelmill,
   windmill,
 };
+const buildingMaterials: Record<
+  string,
+  { name: string; ratePerWorker: number }[]
+> = {
+  sawmill: [{ name: "Wood", ratePerWorker: 1 }],
+  waterpump: [{ name: "Water", ratePerWorker: 2 }],
+  steelmill: [{ name: "Steel", ratePerWorker: 3 }],
+  coalplant: [{ name: "Energy", ratePerWorker: 4 }],
+  nuclearplant: [{ name: "Energy", ratePerWorker: 7 }],
+  solarfarm: [{ name: "Energy", ratePerWorker: 5 }],
+  windmill: [{ name: "Energy", ratePerWorker: 5 }],
+  mine: [
+    { name: "Iron", ratePerWorker: 2 },
+    { name: "Coal", ratePerWorker: 1 },
+  ],
+};
 
-function capitalize(str: string): string {
-  return str.charAt(0).toUpperCase() + str.slice(1);
-}
+const buildingPrices: Record<string, number> = {
+  coalplant: 20000,
+  nuclearplant: 10000,
+  solarfarm: 15000,
+  waterpump: 4000,
+  mine: 80000,
+  sawmill: 12322,
+  steelmill: 12000,
+  windmill: 70000,
+};
 
 // Open Building Overlay
 function openBuilding(buildingName: string) {
   if (!showStore.value) {
+    const key = buildingName.toLowerCase();
+
     selectedBuilding.value = {
-      name: capitalize(buildingName),
-      image: buildingImages[buildingName.toLowerCase()] || "",
+      name: capitalize(key),
+      image: buildingImages[key] || "",
+      materials: buildingMaterials[key] || [],
     };
+
     showBuilding.value = true;
   }
 }
@@ -228,6 +264,8 @@ function handleGameBuildingClick(buildingId: string) {
       <StoreOverlay
         v-model="showStore"
         :status="status"
+        :prices="buildingPrices"
+        :resources="status?.privateResources || {}"
         @buy-building="handleBuy"
       />
 
