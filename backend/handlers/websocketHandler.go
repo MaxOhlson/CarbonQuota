@@ -29,6 +29,12 @@ type Message struct {
 	Data        interface{} `json:"data"`
 }
 
+type addMarketItemMSG struct {
+	Resource string `json:"resource"`
+	Quanity  int    `json:"quanity"`
+	Cost     int    `json:"cost"`
+}
+
 func WebsocketHandler(w http.ResponseWriter, r *http.Request) {
 	conn, errUpgrade := upgrader.Upgrade(w, r, nil)
 	if errUpgrade != nil {
@@ -77,7 +83,7 @@ func WebsocketHandler(w http.ResponseWriter, r *http.Request) {
 			fmt.Println("building " + buildingType)
 			if client.playerCity.ConstructBuilding(buildingType) {
 				fmt.Println("kunde bygga " + buildingType)
-			}else{
+			} else {
 				fmt.Println("kunde inte bygga")
 			}
 			// TODO: bara för test
@@ -85,10 +91,30 @@ func WebsocketHandler(w http.ResponseWriter, r *http.Request) {
 		case "setCitizens":
 			// TODO:behöver ta in namnet på building samt antalet citizens
 
-		default:
-			fmt.Println("default")
-			fmt.Println(data.MessageType)
+		case "addMarketItem":
+			// TODO: bryt ut till en egen funktion
+			// gör detta för att det ska bara säkrare än att typecasta
+			jsonBytes, err := json.Marshal(data.Data)
+			if err != nil {
+				log.Println("marshal error:", err)
+				break
+			}
 
+			var marketitem addMarketItemMSG
+			err = json.Unmarshal(jsonBytes, &marketitem)
+			if err != nil {
+				log.Println("unmarshal error:", err)
+				break
+			}
+			resType, err := models.ToResourceType(marketitem.Resource)
+			if err != nil {
+				log.Println("invalid resource:", err)
+				break
+			}
+			client.playerCity.AddToMarket(resType, marketitem.Quanity, marketitem.Cost)
+
+		default:
+			fmt.Println("default, message: ", data.MessageType)
 		}
 	}
 }
