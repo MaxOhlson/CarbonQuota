@@ -127,6 +127,11 @@ const status = ref<{
   globalResources: Record<string, number>;
 } | null>(null);
 
+// TODO: i framtiden vill vi ha lite mer info om varför det inte gick att köpa en byggnad
+// TODO: ändra till error message (om det funkar)
+const buySuccess = ref(false);
+const gotBuySuccessMSG = ref(false);
+
 onMounted(() => {
   socket = new WebSocket(`ws://${backendIP}/ws`);
 
@@ -145,15 +150,19 @@ onMounted(() => {
       if (msg.messageType === "statusInfo") {
         status.value = msg.data;
         console.log(status.value);
+      } else if (msg.messageType === "buySuccess") {
+        // TODO: detta kanske inte funkar, kolla mer på
+        buySucess.value = msg.data;
+        gotBuySuccessMSG.value = true;
       }
     } catch (err) {
       console.error("Fel vid JSON-parse eller struktur:", err);
     }
   };
 
-  socket.onclose = () => {};
+  socket.onclose = () => { };
 
-  socket.onerror = () => {};
+  socket.onerror = () => { };
 
   // Start the background music when the app is loaded
   backgroundMusicAudio.value = new Audio(backgroundMusic);
@@ -191,22 +200,14 @@ function handleGameBuildingClick(buildingId: string) {
           <!-- Sidebar Navigation -->
           <v-navigation-drawer expand-on-hover rail color="#3FA14F">
             <v-list>
-              <v-list-item
-                prepend-avatar="https://randomuser.me/api/portraits/women/85.jpg"
-                subtitle="sandra_a88@gmailcom"
-                title="Sandra Adams"
-              />
+              <v-list-item prepend-avatar="https://randomuser.me/api/portraits/women/85.jpg"
+                subtitle="sandra_a88@gmailcom" title="Sandra Adams" />
             </v-list>
 
             <v-divider />
 
             <v-list density="compact" nav>
-              <v-list-item
-                prepend-icon="mdi-store"
-                title="Store"
-                value="store"
-                @click="showStore = true"
-              />
+              <v-list-item prepend-icon="mdi-store" title="Store" value="store" @click="showStore = true" />
 
               <v-divider class="my-2" />
 
@@ -216,69 +217,51 @@ function handleGameBuildingClick(buildingId: string) {
               </v-list-subheader>
 
               <!-- When a building is clicked, open Building Overlay -->
-              <v-list-item
-                v-for="(building, index) in status?.ownedBuildings || []"
-                :key="index"
-                :title="capitalize(building.name)"
-                :value="building"
-                prepend-icon="mdi-home-city"
-                @click="openBuilding(building.name)"
-              />
+              <v-list-item v-for="(building, index) in status?.ownedBuildings || []" :key="index"
+                :title="capitalize(building.name)" :value="building" prepend-icon="mdi-home-city"
+                @click="openBuilding(building.name)" />
             </v-list>
 
             <v-divider class="my-2" />
 
             <!-- Settings Menu Item -->
-            <v-list-item
-              prepend-icon="mdi-settings"
-              title="Settings"
-              @click="
-                () => {
-                  /* Settings functionality */
-                }
-              "
-            />
+            <v-list-item prepend-icon="mdi-settings" title="Settings" @click="
+              () => {
+                /* Settings functionality */
+              }
+            " />
 
             <!-- Spacer to push logout to the bottom -->
             <v-spacer></v-spacer>
 
             <!-- Logout Button -->
-            <v-list-item
-              prepend-icon="mdi-logout"
-              title="Logout"
-              @click="logout"
-            />
+            <v-list-item prepend-icon="mdi-logout" title="Logout" @click="logout" />
           </v-navigation-drawer>
 
           <!-- Game Window Component -->
-          <GameWindow
-            @building-clicked="handleGameBuildingClick"
-            :owned-buildings="
-              status?.ownedBuildings.map((b) => b.name.toLowerCase()) || []
-            "
-          />
+          <GameWindow @building-clicked="handleGameBuildingClick" :owned-buildings="status?.ownedBuildings.map((b) => b.name.toLowerCase()) || []
+            " />
         </v-layout>
       </v-card>
 
       <!-- Store Overlay Component -->
-      <StoreOverlay
-        v-model="showStore"
-        :status="status"
-        :prices="buildingPrices"
-        :resources="status?.privateResources || {}"
-        @buy-building="handleBuy"
-      />
+      <StoreOverlay v-model="showStore" :status="status" :prices="buildingPrices"
+        :resources="status?.privateResources || {}" @buy-building="handleBuy" />
 
       <!-- Status -->
       <StatusOverlay v-if="status" :status="status" />
 
       <!-- Building Overlay Component -->
-      <BuildingOverlay
-        v-model="showBuilding"
-        :building="selectedBuilding"
-        :slider-values="buildingSliderValues"
-        @update-slider="updateSliderValue"
-      />
+      <BuildingOverlay v-model="showBuilding" :building="selectedBuilding" :slider-values="buildingSliderValues"
+        @update-slider="updateSliderValue" />
+    </div>
+    <div v-if="gotBuySuccessMSG">
+      <p v-if="buySuccess">
+        Building purchased successfully!
+      </p>
+      <p v-else>
+        Failed to purchase building.
+      </p>
     </div>
   </v-app>
 </template>

@@ -71,15 +71,34 @@ func WebsocketHandler(w http.ResponseWriter, r *http.Request) {
 			return
 
 		case "build":
-			// TODO: behöver skicka någon typ av respons om det gick bra eller inte
-			// så klienten kan skicka ut det
+			outMessage := Message{
+				MessageType: "buySuccess",
+				Data:        false,
+			}
+
 			buildingType := data.Data.(string)
 			fmt.Println("building " + buildingType)
 			if client.playerCity.ConstructBuilding(buildingType) {
 				fmt.Println("kunde bygga " + buildingType)
-			}else{
+				outMessage.Data = true
+			} else {
 				fmt.Println("kunde inte bygga")
 			}
+
+			// Send out the message if we could build or not to client
+			outMessageJSON, err := json.Marshal(outMessage)
+			if err != nil {
+				log.Println("Failed to marshal statusInfo:", err)
+				return
+			}
+
+			err = client.conn.WriteMessage(websocket.TextMessage, outMessageJSON)
+			if err != nil {
+				log.Println("Write error in tick to", client.username, ":", err)
+				client.conn.Close()
+				delete(clients, client.conn)
+			}
+
 			// TODO: bara för test
 			client.playerCity.SetCitizensBuilding(buildingType, 1)
 		case "setCitizens":
