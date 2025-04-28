@@ -151,9 +151,10 @@ onMounted(() => {
         status.value = msg.data;
         console.log(status.value);
       } else if (msg.messageType === "buySuccess") {
-        // TODO: detta kanske inte funkar, kolla mer på
-        buySucess.value = msg.data;
+        buySuccess.value = msg.data;
+        console.log("buySuccess", buySuccess.value);
         gotBuySuccessMSG.value = true;
+        console.log("gotBuySuccessMSG", gotBuySuccessMSG.value);
       }
     } catch (err) {
       console.error("Fel vid JSON-parse eller struktur:", err);
@@ -255,14 +256,19 @@ function handleGameBuildingClick(buildingId: string) {
       <BuildingOverlay v-model="showBuilding" :building="selectedBuilding" :slider-values="buildingSliderValues"
         @update-slider="updateSliderValue" />
     </div>
-    <div v-if="gotBuySuccessMSG">
-      <p v-if="buySuccess">
-        Building purchased successfully!
-      </p>
-      <p v-else>
-        Failed to purchase building.
-      </p>
-    </div>
+
+
+    <teleport to="body">
+      <div v-if="gotBuySuccessMSG"
+        style="position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background-color: white; color: black; padding: 10px; border: 1px solid black; z-index: 9999;">
+        <p v-if="buySuccess">
+          building purchased successfully!
+        </p>
+        <p v-else>
+          failed to purchase building.
+        </p>
+      </div>
+    </teleport>
   </v-app>
 </template>
 
