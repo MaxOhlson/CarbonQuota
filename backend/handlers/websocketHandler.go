@@ -24,9 +24,15 @@ var upgrader = websocket.Upgrader{
 
 var clients = make(map[*websocket.Conn]*Client)
 
+// TODO: refactoring till json.rawmessage och sedan kanske ha en egen outMessage
 type Message struct {
 	MessageType string      `json:"messageType"`
 	Data        interface{} `json:"data"`
+}
+
+type setCitizensMSG struct {
+	BuildingType string `json:"buildingType"`
+	Citizens     int    `json:"citizens"`
 }
 
 func WebsocketHandler(w http.ResponseWriter, r *http.Request) {
@@ -99,10 +105,23 @@ func WebsocketHandler(w http.ResponseWriter, r *http.Request) {
 				delete(clients, client.conn)
 			}
 
-			// TODO: bara för test
 			client.playerCity.SetCitizensBuilding(buildingType, 1)
 		case "setCitizens":
-			// TODO:behöver ta in namnet på building samt antalet citizens
+			jsonBytes, err := json.Marshal(data.Data)
+			if err != nil {
+				log.Println("marshal error:", err)
+				break
+			}
+
+			var setCitizens setCitizensMSG
+			err = json.Unmarshal(jsonBytes, &setCitizens)
+			if err != nil {
+				log.Println("unmarshal error:", err)
+				break
+			}
+			fmt.Println("building ", setCitizens.BuildingType)
+			fmt.Println("set citizens", setCitizens.Citizens)
+			client.playerCity.SetCitizensBuilding(setCitizens.BuildingType, setCitizens.Citizens)
 
 		default:
 			fmt.Println("default")

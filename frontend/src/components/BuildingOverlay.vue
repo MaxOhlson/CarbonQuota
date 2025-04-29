@@ -1,11 +1,5 @@
 <template>
-  <v-dialog
-    v-model="dialog"
-    persistent
-    width="400"
-    transition="dialog-bottom-transition"
-    @click:outside="close"
-  >
+  <v-dialog v-model="dialog" persistent width="400" transition="dialog-bottom-transition" @click:outside="close">
     <v-card>
       <v-toolbar color="#3FA14F" dark flat>
         <v-toolbar-title>{{ building?.name }}</v-toolbar-title>
@@ -33,14 +27,7 @@
         <!-- Slider for workers -->
         <v-row>
           <v-col cols="12">
-            <v-slider
-              v-model="workers"
-              :max="100"
-              step="1"
-              label="Workers"
-              thumb-label
-              @input="updateSlider"
-            />
+            <v-slider v-model="workers" :max="100" step="1" label="Workers" thumb-label @input="updateSlider" />
           </v-col>
         </v-row>
 
@@ -73,7 +60,12 @@ const props = defineProps<{
   } | null;
   sliderValues: Record<string, number>;
 }>();
-const emits = defineEmits(["update:modelValue", "update-slider"]);
+
+const emits = defineEmits<{
+  (e: 'update:modelValue', value: boolean): void
+  (e: 'update-slider', buildingName: string, value: number): void
+  (e: 'set-citizens', buildingName: string, citizens: number): void
+}>()
 
 // Dialog state
 const dialog = ref(props.modelValue);
@@ -113,7 +105,12 @@ function updateSlider(value: number) {
 
 // When "Set Citizens" is clicked
 function confirmCitizens() {
-  close();
+  if (props.building) {
+    console.log("i buildoverlay ", props.building.name.toLowerCase())
+    console.log("i buildoverlay", workers.value)
+    emits('set-citizens', props.building.name.toLowerCase(), workers.value)
+    close();
+  }
 }
 
 // Close dialog
