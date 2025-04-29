@@ -34,7 +34,7 @@ import waterpump from "@/assets/buildings/waterpump.png";
 import mine from "@/assets/buildings/mine.png";
 import sawmill from "@/assets/buildings/sawmill.png";
 import steelmill from "@/assets/buildings/steelmill.png";
-import windmill from "@/assets/buildings/windturbine.png";
+import windturbine from "@/assets/buildings/windturbine.png";
 import StatusOverlay from "@/components/StatusOverlay.vue";
 
 function capitalize(str: string): string {
@@ -49,7 +49,7 @@ const buildingImages: Record<string, string> = {
   mine,
   sawmill,
   steelmill,
-  windmill,
+  windturbine,
 };
 const buildingMaterials: Record<
   string,
@@ -61,7 +61,7 @@ const buildingMaterials: Record<
   coalplant: [{ name: "Energy", ratePerWorker: 4 }],
   nuclearplant: [{ name: "Energy", ratePerWorker: 7 }],
   solarfarm: [{ name: "Energy", ratePerWorker: 5 }],
-  windmill: [{ name: "Energy", ratePerWorker: 5 }],
+  windturbine: [{ name: "Energy", ratePerWorker: 5 }],
   mine: [
     { name: "Iron", ratePerWorker: 2 },
     { name: "Coal", ratePerWorker: 1 },
@@ -76,7 +76,7 @@ const buildingPrices: Record<string, number> = {
   mine: 80000,
   sawmill: 12322,
   steelmill: 12000,
-  windmill: 70000,
+  windturbine: 70000,
 };
 
 // Open Building Overlay
