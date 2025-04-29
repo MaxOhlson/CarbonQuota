@@ -152,8 +152,8 @@ onMounted(() => {
         console.log(status.value);
       } else if (msg.messageType === "buySuccess") {
         buySuccess.value = msg.data;
+        showBuyStatus(buySuccess.value);
         console.log("buySuccess", buySuccess.value);
-        gotBuySuccessMSG.value = true;
         console.log("gotBuySuccessMSG", gotBuySuccessMSG.value);
       }
     } catch (err) {
@@ -189,6 +189,14 @@ onUnmounted(() => {
 
 function handleGameBuildingClick(buildingId: string) {
   openBuilding(buildingId); // Reuse your open logic
+}
+
+function showBuyStatus(success: boolean) {
+  buySuccess.value = success
+  gotBuySuccessMSG.value = true
+  setTimeout(() => {
+    gotBuySuccessMSG.value = false
+  }, 3000)
 }
 </script>
 
@@ -257,18 +265,13 @@ function handleGameBuildingClick(buildingId: string) {
         @update-slider="updateSliderValue" />
     </div>
 
-
+    <!-- Error message for building purchase -->
     <teleport to="body">
-      <div v-if="gotBuySuccessMSG"
-        style="position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background-color: white; color: black; padding: 10px; border: 1px solid black; z-index: 9999;">
-        <p v-if="buySuccess">
-          building purchased successfully!
-        </p>
-        <p v-else>
-          failed to purchase building.
-        </p>
+      <div v-if="gotBuySuccessMSG" :class="['error-message', buySuccess ? 'success' : 'error']">
+        <p>{{ buySuccess ? 'Building purchased successfully!' : 'Failed to purchase building.' }}</p>
       </div>
     </teleport>
+
   </v-app>
 </template>
 
@@ -276,5 +279,28 @@ function handleGameBuildingClick(buildingId: string) {
 .custom-list-subheader {
   color: white !important;
   font-weight: bold !important;
+}
+
+.error-message {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: white;
+  padding: 12px 20px;
+  border-radius: 10px;
+  font-weight: bold;
+  z-index: 99999;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+  opacity: 1;
+  transition: opacity 0.5s ease-in-out;
+}
+
+.success {
+  background-color: #3fa14f;
+}
+
+.error {
+  background-color: #e53935;
 }
 </style>
