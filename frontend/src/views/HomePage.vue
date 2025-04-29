@@ -51,6 +51,7 @@ const buildingImages: Record<string, string> = {
   steelmill,
   windturbine,
 };
+// TODO: hardcoded values, should be fetched from backend
 const buildingMaterials: Record<
   string,
   { name: string; ratePerWorker: number }[]
@@ -102,13 +103,7 @@ function logout() {
 }
 
 // Handle slider value update
-function updateSliderValue({
-  buildingName,
-  value,
-}: {
-  buildingName: string;
-  value: number;
-}) {
+function updateSliderValue(buildingName: string, value: number) {
   buildingSliderValues[buildingName] = value;
 }
 
@@ -182,6 +177,22 @@ function handleBuy(buildingName: string) {
     })
   );
 }
+
+function handleCitizens(buildingName: string, citizens: number) {
+  console.log("sent building name: ", buildingName)
+  console.log("sent amount of citizens: ", citizens)
+
+  socket?.send(
+    JSON.stringify({
+      messageType: "setCitizens",
+      data: {
+        buildingType: buildingName,
+        citizens: citizens,
+      },
+    })
+  );
+}
+
 
 onUnmounted(() => {
   socket?.close();
@@ -262,7 +273,7 @@ function showBuyStatus(success: boolean) {
 
       <!-- Building Overlay Component -->
       <BuildingOverlay v-model="showBuilding" :building="selectedBuilding" :slider-values="buildingSliderValues"
-        @update-slider="updateSliderValue" />
+        @update-slider="updateSliderValue" @set-citizens="handleCitizens" />
     </div>
 
     <!-- Error message for building purchase -->
