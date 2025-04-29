@@ -51,6 +51,7 @@ const buildingImages: Record<string, string> = {
   steelmill,
   windturbine,
 };
+// TODO: hardcoded values, should be fetched from backend
 const buildingMaterials: Record<
   string,
   { name: string; ratePerWorker: number }[]
