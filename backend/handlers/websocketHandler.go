@@ -105,7 +105,6 @@ func WebsocketHandler(w http.ResponseWriter, r *http.Request) {
 				delete(clients, client.conn)
 			}
 
-			client.playerCity.SetCitizensBuilding(buildingType, 1)
 		case "setCitizens":
 			jsonBytes, err := json.Marshal(data.Data)
 			if err != nil {

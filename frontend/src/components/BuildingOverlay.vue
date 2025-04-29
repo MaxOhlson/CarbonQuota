@@ -96,10 +96,7 @@ function updateSlider(value: number) {
   value = Math.round(value); // Just in case!
   workers.value = value;
   if (props.building) {
-    emits("update-slider", {
-      buildingName: props.building.name.toLowerCase(),
-      value,
-    });
+    emits("update-slider", props.building.name.toLowerCase(), value)
   }
 }
 

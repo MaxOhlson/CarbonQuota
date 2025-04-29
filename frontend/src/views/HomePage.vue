@@ -102,13 +102,7 @@ function logout() {
 }
 
 // Handle slider value update
-function updateSliderValue({
-  buildingName,
-  value,
-}: {
-  buildingName: string;
-  value: number;
-}) {
+function updateSliderValue(buildingName: string, value: number) {
   buildingSliderValues[buildingName] = value;
 }
 
