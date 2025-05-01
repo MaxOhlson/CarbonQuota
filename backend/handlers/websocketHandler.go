@@ -30,6 +30,11 @@ type Message struct {
 	Data        interface{} `json:"data"`
 }
 
+type ErrorMessage struct {
+	IsSuccess bool   `json:"isSuccess"`
+	Message   string `json:"message"`
+}
+
 type setCitizensMSG struct {
 	BuildingType string `json:"buildingType"`
 	Citizens     int    `json:"citizens"`
@@ -78,15 +83,15 @@ func WebsocketHandler(w http.ResponseWriter, r *http.Request) {
 
 		case "build":
 			outMessage := Message{
-				MessageType: "buySuccess",
-				Data:        false,
+				MessageType: "errorMessage",
+				Data:        ErrorMessage{IsSuccess: false, Message: "Failed to purchase building"},
 			}
 
 			buildingType := data.Data.(string)
 			fmt.Println("building " + buildingType)
 			if client.playerCity.ConstructBuilding(buildingType) {
 				fmt.Println("kunde bygga " + buildingType)
-				outMessage.Data = true
+				outMessage.Data = ErrorMessage{IsSuccess: true, Message: "Successfully purchased building"}
 			} else {
 				fmt.Println("kunde inte bygga")
 			}
