@@ -98,6 +98,7 @@ function openBuilding(buildingName: string) {
 // Handle logout
 function logout() {
   socket!.send(JSON.stringify({ msgType: "logout", data: username }));
+  // TODO: varför stänger vi inte denna längre?
   //socket!.close();
   router.push("/login");
 }
@@ -122,10 +123,9 @@ const status = ref<{
   globalResources: Record<string, number>;
 } | null>(null);
 
-// TODO: i framtiden vill vi ha lite mer info om varför det inte gick att köpa en byggnad
-// TODO: ändra till error message (om det funkar)
-const buySuccess = ref(false);
-const gotBuySuccessMSG = ref(false);
+const errorMessage = ref("");
+const errorMessageSuccess = ref(false);
+const gotErrorMessage = ref(false);
 
 onMounted(() => {
   socket = new WebSocket(`ws://${backendIP}/ws`);
@@ -145,11 +145,14 @@ onMounted(() => {
       if (msg.messageType === "statusInfo") {
         status.value = msg.data;
         console.log(status.value);
-      } else if (msg.messageType === "buySuccess") {
-        buySuccess.value = msg.data;
-        showBuyStatus(buySuccess.value);
-        console.log("buySuccess", buySuccess.value);
-        console.log("gotBuySuccessMSG", gotBuySuccessMSG.value);
+      } else if (msg.messageType === "errorMessage") {
+        errorMessageSuccess.value = msg.data.isSuccess;
+        errorMessage.value = msg.data.message;
+        showBuyStatus();
+        // Debug print
+        console.log("errorMessageSuccess", errorMessageSuccess.value);
+        console.log("errorMessage", errorMessage.value);
+        console.log("gotErrorMessage", gotErrorMessage.value);
       }
     } catch (err) {
       console.error("Fel vid JSON-parse eller struktur:", err);
@@ -202,11 +205,10 @@ function handleGameBuildingClick(buildingId: string) {
   openBuilding(buildingId); // Reuse your open logic
 }
 
-function showBuyStatus(success: boolean) {
-  buySuccess.value = success
-  gotBuySuccessMSG.value = true
+function showBuyStatus() {
+  gotErrorMessage.value = true
   setTimeout(() => {
-    gotBuySuccessMSG.value = false
+    gotErrorMessage.value = false
   }, 3000)
 }
 </script>
@@ -276,10 +278,10 @@ function showBuyStatus(success: boolean) {
         @update-slider="updateSliderValue" @set-citizens="handleCitizens" />
     </div>
 
-    <!-- Error message for building purchase -->
+    <!-- Error message for everything -->
     <teleport to="body">
-      <div v-if="gotBuySuccessMSG" :class="['error-message', buySuccess ? 'success' : 'error']">
-        <p>{{ buySuccess ? 'Building purchased successfully!' : 'Failed to purchase building.' }}</p>
+      <div v-if="gotErrorMessage" :class="['error-message', errorMessageSuccess ? 'success' : 'error']">
+        <p>{{ errorMessage }}</p>
       </div>
     </teleport>
 
