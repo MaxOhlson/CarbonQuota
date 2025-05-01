@@ -111,6 +111,11 @@ func WebsocketHandler(w http.ResponseWriter, r *http.Request) {
 			}
 
 		case "setCitizens":
+			outMessage := Message{
+				MessageType: "errorMessage",
+				Data:        ErrorMessage{IsSuccess: false, Message: "Failed to set citizens"},
+			}
+
 			jsonBytes, err := json.Marshal(data.Data)
 			if err != nil {
 				log.Println("marshal error:", err)
@@ -125,7 +130,24 @@ func WebsocketHandler(w http.ResponseWriter, r *http.Request) {
 			}
 			fmt.Println("building ", setCitizens.BuildingType)
 			fmt.Println("set citizens", setCitizens.Citizens)
-			client.playerCity.SetCitizensBuilding(setCitizens.BuildingType, setCitizens.Citizens)
+			if client.playerCity.SetCitizensBuilding(setCitizens.BuildingType, setCitizens.Citizens) {
+				outMessage.Data = ErrorMessage{IsSuccess: true, Message: "Successfully set citizens"}
+			}
+			fmt.Println(outMessage.Data)
+
+			// TODO: this is duplicated code, should be refactored, send outMessage
+			outMessageJSON, err := json.Marshal(outMessage)
+			if err != nil {
+				log.Println("Failed to marshal statusInfo:", err)
+				return
+			}
+
+			err = client.conn.WriteMessage(websocket.TextMessage, outMessageJSON)
+			if err != nil {
+				log.Println("Write error in tick to", client.username, ":", err)
+				client.conn.Close()
+				delete(clients, client.conn)
+			}
 
 		default:
 			fmt.Println("default")
