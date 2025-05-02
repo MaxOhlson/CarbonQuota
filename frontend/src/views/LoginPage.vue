@@ -1,6 +1,10 @@
 <template>
   <div class="login-container">
-    <img src="@/assets/login_background.png" class="background-image" alt="Background" />
+    <img
+      src="@/assets/login_background.png"
+      class="background-image"
+      alt="Background"
+    />
     <img src="@/assets/island.png" class="island-image" alt="Island" />
 
     <div class="login-content">
@@ -14,7 +18,12 @@
 
         <div class="input-group">
           <span class="input-icon">🔒</span>
-          <input v-model="password" type="password" placeholder="Password" class="form-input" />
+          <input
+            v-model="password"
+            type="password"
+            placeholder="Password"
+            class="form-input"
+          />
         </div>
 
         <div class="button-wrapper">
@@ -35,57 +44,57 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
-import { useRouter } from 'vue-router'
-import { getBackendIP } from '@/utils'
+import { ref } from "vue";
+import { useRouter } from "vue-router";
+import { getBackendIP } from "@/utils";
 
-const backendIP = getBackendIP()
-const username = ref('')
-const password = ref('')
-const errorMessage = ref('')
-const router = useRouter()
+const backendIP = getBackendIP();
+const username = ref("");
+const password = ref("");
+const errorMessage = ref("");
+const router = useRouter();
 
 const login = async () => {
   try {
-    console.log("backend", backendIP)
+    console.log("backend", backendIP);
     const response = await fetch(`http://${backendIP}/api/login`, {
-      method: 'POST',
+      method: "POST",
       headers: {
-        'Content-Type': 'application/json'
+        "Content-Type": "application/json",
       },
       body: JSON.stringify({
         username: username.value,
-        password: password.value
-      })
-    })
+        password: password.value,
+      }),
+    });
 
     if (!response.ok) {
-      const errorText = await response.text()
-      errorMessage.value = errorText || 'Invalid username or password'
-      return
+      const errorText = await response.text();
+      errorMessage.value = errorText || "Invalid username or password";
+      return;
     }
 
-    const data = await response.json()
+    const data = await response.json();
     if (data.error) {
-      errorMessage.value = data.error || 'Invalid username or password'
-      return
+      errorMessage.value = data.error || "Invalid username or password";
+      return;
     }
 
-    localStorage.setItem("token", data.token)
-    sessionStorage.setItem("username", username.value)
-    router.push('/homepage')
+    localStorage.setItem("token", data.token);
+    sessionStorage.setItem("username", username.value);
+    router.push("/homepage");
   } catch (err) {
-    errorMessage.value = 'Login failed, please try again.'
-    console.error(err)
+    errorMessage.value = "Login failed, please try again.";
+    console.error(err);
   }
-}
+};
 
-const goToRegister = () => router.push('/register')
-const forgotPassword = () => router.push('/forgot-password')
+const goToRegister = () => router.push("/register");
+const forgotPassword = () => router.push("/forgot-password");
 </script>
 
 <style scoped>
-@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&display=swap');
+@import url("https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&display=swap");
 
 :global(body, html, #app) {
   margin: 0;
@@ -98,7 +107,7 @@ const forgotPassword = () => router.push('/forgot-password')
 .login-container {
   width: 100vw;
   height: 100vh;
-  font-family: 'Fredoka', sans-serif;
+  font-family: "Fredoka", sans-serif;
   display: flex;
   justify-content: center;
   align-items: center;
@@ -176,7 +185,7 @@ const forgotPassword = () => router.push('/forgot-password')
 }
 
 .login-button {
-  background-color: #60A5FA;
+  background-color: #60a5fa;
   color: white;
   font-size: 16px;
   font-weight: bold;
@@ -188,7 +197,7 @@ const forgotPassword = () => router.push('/forgot-password')
 }
 
 .login-button:hover {
-  background-color: #3B82F6;
+  background-color: #3b82f6;
 }
 
 .links {
