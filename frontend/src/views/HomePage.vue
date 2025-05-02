@@ -17,7 +17,11 @@ const showStore = ref(false);
 const showBuilding = ref(false);
 const showMarket = ref(false);
 const showSellMarketItem = ref(false);
-const selectedBuilding = ref<{ name: string; image: string } | null>(null);
+const selectedBuilding = ref<{
+  name: string;
+  image: string;
+  materials: { name: string; ratePerWorker: number }[];
+} | null>(null);
 
 // Store slider values per building
 const buildingSliderValues: Record<string, number> = {
@@ -34,8 +38,13 @@ import waterpump from "@/assets/buildings/waterpump.png";
 import mine from "@/assets/buildings/mine.png";
 import sawmill from "@/assets/buildings/sawmill.png";
 import steelmill from "@/assets/buildings/steelmill.png";
-import windmill from "@/assets/buildings/windturbine.png";
+import windturbine from "@/assets/buildings/windturbine.png";
 import StatusOverlay from "@/components/StatusOverlay.vue";
+
+function capitalize(str: string): string {
+  return str.charAt(0).toUpperCase() + str.slice(1);
+}
+
 const buildingImages: Record<string, string> = {
   coalplant,
   nuclearplant,
@@ -44,20 +53,48 @@ const buildingImages: Record<string, string> = {
   mine,
   sawmill,
   steelmill,
-  windmill,
+  windturbine,
+};
+// TODO: hardcoded values, should be fetched from backend
+const buildingMaterials: Record<
+  string,
+  { name: string; ratePerWorker: number }[]
+> = {
+  sawmill: [{ name: "Wood", ratePerWorker: 1 }],
+  waterpump: [{ name: "Water", ratePerWorker: 2 }],
+  steelmill: [{ name: "Steel", ratePerWorker: 3 }],
+  coalplant: [{ name: "Energy", ratePerWorker: 4 }],
+  nuclearplant: [{ name: "Energy", ratePerWorker: 7 }],
+  solarfarm: [{ name: "Energy", ratePerWorker: 5 }],
+  windturbine: [{ name: "Energy", ratePerWorker: 5 }],
+  mine: [
+    { name: "Iron", ratePerWorker: 2 },
+    { name: "Coal", ratePerWorker: 1 },
+  ],
 };
 
-function capitalize(str: string): string {
-  return str.charAt(0).toUpperCase() + str.slice(1);
-}
+const buildingPrices: Record<string, number> = {
+  coalplant: 20000,
+  nuclearplant: 10000,
+  solarfarm: 15000,
+  waterpump: 4000,
+  mine: 80000,
+  sawmill: 12322,
+  steelmill: 12000,
+  windturbine: 70000,
+};
 
 // Open Building Overlay
 function openBuilding(buildingName: string) {
   if (!showStore.value) {
+    const key = buildingName.toLowerCase();
+
     selectedBuilding.value = {
-      name: capitalize(buildingName),
-      image: buildingImages[buildingName.toLowerCase()] || "",
+      name: capitalize(key),
+      image: buildingImages[key] || "",
+      materials: buildingMaterials[key] || [],
     };
+
     showBuilding.value = true;
   }
 }
@@ -65,18 +102,13 @@ function openBuilding(buildingName: string) {
 // Handle logout
 function logout() {
   socket!.send(JSON.stringify({ msgType: "logout", data: username }));
+  // TODO: varför stänger vi inte denna längre?
   //socket!.close();
   router.push("/login");
 }
 
 // Handle slider value update
-function updateSliderValue({
-  buildingName,
-  value,
-}: {
-  buildingName: string;
-  value: number;
-}) {
+function updateSliderValue(buildingName: string, value: number) {
   buildingSliderValues[buildingName] = value;
 }
 
@@ -94,6 +126,10 @@ const status = ref<{
   privateResources: Record<string, number>;
   globalResources: Record<string, number>;
 } | null>(null);
+
+const errorMessage = ref("");
+const errorMessageSuccess = ref(false);
+const gotErrorMessage = ref(false);
 
 onMounted(() => {
   socket = new WebSocket(`ws://${backendIP}/ws`);
@@ -113,6 +149,14 @@ onMounted(() => {
       if (msg.messageType === "statusInfo") {
         status.value = msg.data;
         console.log(status.value);
+      } else if (msg.messageType === "errorMessage") {
+        errorMessageSuccess.value = msg.data.isSuccess;
+        errorMessage.value = msg.data.message;
+        showBuyStatus();
+        // Debug print
+        console.log("errorMessageSuccess", errorMessageSuccess.value);
+        console.log("errorMessage", errorMessage.value);
+        console.log("gotErrorMessage", gotErrorMessage.value);
       }
     } catch (err) {
       console.error("Fel vid JSON-parse eller struktur:", err);
@@ -153,12 +197,35 @@ function sellMarketItem(resource: string, quantity: number, price: number) {
     })
   );
 }
+
+function handleCitizens(buildingName: string, citizens: number) {
+  console.log("sent building name: ", buildingName)
+  console.log("sent amount of citizens: ", citizens)
+
+  socket?.send(
+    JSON.stringify({
+      messageType: "setCitizens",
+      data: {
+        buildingType: buildingName,
+        citizens: citizens,
+      },
+    })
+  );
+}
+
 onUnmounted(() => {
   socket?.close();
 });
 
 function handleGameBuildingClick(buildingId: string) {
   openBuilding(buildingId); // Reuse your open logic
+}
+
+function showBuyStatus() {
+  gotErrorMessage.value = true
+  setTimeout(() => {
+    gotErrorMessage.value = false
+  }, 3000)
 }
 </script>
 
@@ -220,13 +287,13 @@ function handleGameBuildingClick(buildingId: string) {
       </v-card>
 
       <!-- Store Overlay Component -->
-      <StoreOverlay v-model="showStore" :status="status" @buy-building="handleBuy" />
+      <StoreOverlay v-model="showStore" :status="status" :prices="buildingPrices"
+        :resources="status?.privateResources || {}" @buy-building="handleBuy" />
 
       <!-- Market Overlay Component -->
       <MarketOverlay v-model="showMarket" />
 
       <!-- Sell Resources Overlay Component -->
-
       <SellMarketitemOverlay v-model="showSellMarketItem" :status="status" @sell-marketitem="sellMarketItem" />
 
       <!-- Status -->
@@ -234,8 +301,16 @@ function handleGameBuildingClick(buildingId: string) {
 
       <!-- Building Overlay Component -->
       <BuildingOverlay v-model="showBuilding" :building="selectedBuilding" :slider-values="buildingSliderValues"
-        @update-slider="updateSliderValue" />
+        @update-slider="updateSliderValue" @set-citizens="handleCitizens" />
     </div>
+
+    <!-- Error message for everything -->
+    <teleport to="body">
+      <div v-if="gotErrorMessage" :class="['error-message', errorMessageSuccess ? 'success' : 'error']">
+        <p>{{ errorMessage }}</p>
+      </div>
+    </teleport>
+
   </v-app>
 </template>
 
@@ -243,5 +318,28 @@ function handleGameBuildingClick(buildingId: string) {
 .custom-list-subheader {
   color: white !important;
   font-weight: bold !important;
+}
+
+.error-message {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: white;
+  padding: 12px 20px;
+  border-radius: 10px;
+  font-weight: bold;
+  z-index: 99999;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+  opacity: 1;
+  transition: opacity 0.5s ease-in-out;
+}
+
+.success {
+  background-color: #3fa14f;
+}
+
+.error {
+  background-color: #e53935;
 }
 </style>

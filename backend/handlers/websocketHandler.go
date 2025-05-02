@@ -24,6 +24,7 @@ var upgrader = websocket.Upgrader{
 
 var clients = make(map[*websocket.Conn]*Client)
 
+// TODO: refactoring till json.rawmessage och sedan kanske ha en egen outMessage
 type Message struct {
 	MessageType string      `json:"messageType"`
 	Data        interface{} `json:"data"`
@@ -38,6 +39,16 @@ type addMarketItemMSG struct {
 type BuyMarketItemMSG struct {
 	Seller       string `json:"seller"`
 	MarketItemID int    `json:"marketItemID"`
+}
+
+type ErrorMessage struct {
+	IsSuccess bool   `json:"isSuccess"`
+	Message   string `json:"message"`
+}
+
+type setCitizensMSG struct {
+	BuildingType string `json:"buildingType"`
+	Citizens     int    `json:"citizens"`
 }
 
 func WebsocketHandler(w http.ResponseWriter, r *http.Request) {
@@ -82,19 +93,72 @@ func WebsocketHandler(w http.ResponseWriter, r *http.Request) {
 			return
 
 		case "build":
-			// TODO: behöver skicka någon typ av respons om det gick bra eller inte
-			// så klienten kan skicka ut det
+			outMessage := Message{
+				MessageType: "errorMessage",
+				Data:        ErrorMessage{IsSuccess: false, Message: "Failed to purchase building"},
+			}
+
 			buildingType := data.Data.(string)
 			fmt.Println("building " + buildingType)
 			if client.playerCity.ConstructBuilding(buildingType) {
 				fmt.Println("kunde bygga " + buildingType)
+				outMessage.Data = ErrorMessage{IsSuccess: true, Message: "Successfully purchased building"}
 			} else {
 				fmt.Println("kunde inte bygga")
 			}
-			// TODO: bara för test
-			client.playerCity.SetCitizensBuilding(buildingType, 1)
+
+			// Send out the message if we could build or not to client
+			outMessageJSON, err := json.Marshal(outMessage)
+			if err != nil {
+				log.Println("Failed to marshal statusInfo:", err)
+				return
+			}
+
+			err = client.conn.WriteMessage(websocket.TextMessage, outMessageJSON)
+			if err != nil {
+				log.Println("Write error in tick to", client.username, ":", err)
+				client.conn.Close()
+				delete(clients, client.conn)
+			}
+
 		case "setCitizens":
-			// TODO:behöver ta in namnet på building samt antalet citizens
+			outMessage := Message{
+				MessageType: "errorMessage",
+				Data:        ErrorMessage{IsSuccess: false, Message: "Failed to set citizens"},
+			}
+
+			jsonBytes, err := json.Marshal(data.Data)
+			if err != nil {
+				log.Println("marshal error:", err)
+				break
+			}
+
+			var setCitizens setCitizensMSG
+			err = json.Unmarshal(jsonBytes, &setCitizens)
+			if err != nil {
+				log.Println("unmarshal error:", err)
+				break
+			}
+			fmt.Println("building ", setCitizens.BuildingType)
+			fmt.Println("set citizens", setCitizens.Citizens)
+			if client.playerCity.SetCitizensBuilding(setCitizens.BuildingType, setCitizens.Citizens) {
+				outMessage.Data = ErrorMessage{IsSuccess: true, Message: "Successfully set citizens"}
+			}
+			fmt.Println(outMessage.Data)
+
+			// TODO: this is duplicated code, should be refactored, send outMessage
+			outMessageJSON, err := json.Marshal(outMessage)
+			if err != nil {
+				log.Println("Failed to marshal statusInfo:", err)
+				return
+			}
+
+			err = client.conn.WriteMessage(websocket.TextMessage, outMessageJSON)
+			if err != nil {
+				log.Println("Write error in tick to", client.username, ":", err)
+				client.conn.Close()
+				delete(clients, client.conn)
+			}
 
 		case "addMarketItem":
 			handleAddMarketItem(client, data)

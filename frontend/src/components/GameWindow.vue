@@ -11,18 +11,12 @@
 
       <!-- 🏗 BUILDINGS (overlayed on island) -->
       <div class="buildings">
-        <div
-          v-for="b in visibleBuildings"
-          :key="b.id"
-          class="building"
-          :style="{
-            top: b.y,
-            left: b.x,
-            width: b.w + 'px',
-            height: b.h + 'px',
-          }"
-          @click="onBuildingClick(b.id)"
-        >
+        <div v-for="b in visibleBuildings" :key="b.id" class="building" :style="{
+          top: b.y,
+          left: b.x,
+          width: b.w + 'px',
+          height: b.h + 'px',
+        }" @click="onBuildingClick(b.id)">
           <img :src="b.image" alt="building" class="building-img" />
         </div>
       </div>
@@ -41,7 +35,7 @@ import waterSound from "@/assets/buildings/soundFX/waterwork.mp3";
 import mineSound from "@/assets/buildings/soundFX/mine.mp3";
 import sawmillSound from "@/assets/buildings/soundFX/sawmil.mp3";
 import steelmillSound from "@/assets/buildings/soundFX/steelmil.wav";
-import windmillSound from "@/assets/buildings/soundFX/winturbine.mp3";
+import windturbineSound from "@/assets/buildings/soundFX/winturbine.mp3";
 const buildingSounds: Record<string, string> = {
   coalplant: coalSound,
   nuclearplant: nuclearSound,
@@ -50,7 +44,7 @@ const buildingSounds: Record<string, string> = {
   mine: mineSound,
   sawmill: sawmillSound,
   steelmill: steelmillSound,
-  windmill: windmillSound,
+  windturbine: windturbineSound,
 };
 
 import coalplant from "@/assets/buildings/coalplant.png";
@@ -60,7 +54,7 @@ import waterpump from "@/assets/buildings/waterpump.png";
 import mine from "@/assets/buildings/mine.png";
 import sawmill from "@/assets/buildings/sawmill.png";
 import steelmill from "@/assets/buildings/steelmill.png";
-import windmill from "@/assets/buildings/windturbine.png";
+import windturbine from "@/assets/buildings/windturbine.png";
 import { computed } from "vue";
 
 const buildings = [
@@ -78,7 +72,7 @@ const buildings = [
   { id: "mine", x: "40%", y: "41%", image: mine, w: 100, h: 100 },
   { id: "sawmill", x: "45%", y: "25%", image: sawmill, w: 125, h: 125 },
   { id: "steelmill", x: "46%", y: "38%", image: steelmill, w: 120, h: 120 },
-  { id: "windmill", x: "65%", y: "68%", image: windmill, w: 100, h: 100 },
+  { id: "windturbine", x: "65%", y: "68%", image: windturbine, w: 100, h: 100 },
 ];
 
 const emit = defineEmits<{
