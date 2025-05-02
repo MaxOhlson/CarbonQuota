@@ -1,0 +1,28 @@
+export interface RawResource {
+  Type: number;
+  Amount: number;
+}
+export interface Resource {
+  type: string;
+  amount: number;
+}
+
+export interface BootStrapBuilding {
+  citizens: number;
+  name: string;
+  description: string;
+  price: RawResource[];
+  resources: RawResource[];
+}
+
+export interface WorldStatus {
+  ownedBuildings: { name: string; citizens: number }[];
+  notOwnedBuildings: string[];
+  privateResources: Record<string, number>;
+  globalResources: Record<string, number>;
+}
+
+export interface BootStrap {
+  strapBuildings: BootStrapBuilding[];
+  worldStatus: WorldStatus; // matches `json:"worldStatus"`
+}
