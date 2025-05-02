@@ -128,32 +128,21 @@ func SendPrivateStatus(username string) {
 	}
 }
 
+// handler.go
 func handleJoin(conn *websocket.Conn, data Message) {
-	usrname := data.Data.(string)
+    username := data.Data.(string)
 
-	client := clients[conn]
-	client.username = usrname
-	client.playerCity = game.Manager.LoginPlayer(usrname)
-	clients[conn] = client
+    client := clients[conn]
+    client.username   = username
+    client.playerCity = game.Manager.LoginPlayer(username)
+    clients[conn]     = client
 
-	fmt.Printf("log in id %d\n", client.playerCity.ID)
+    payload := game.Manager.World.GetJsonBootStrap(username) // BootStrap + Status
 
-	statusStruct := game.Manager.GetStatus(usrname)
-	outMessage := Message{
-		MessageType: "statusInfo",
-		Data:        statusStruct,
-	}
+    out := Message{MessageType: "static_payload", Data: payload}
 
-	status, err := json.Marshal(outMessage)
-	if err != nil {
-		log.Println("JSON marshal error:", err)
-		return
-	}
+    raw, err := json.Marshal(out)
+    if err != nil { /* handle */ }
 
-	err = conn.WriteMessage(websocket.TextMessage, status)
-	if err != nil {
-		log.Println("Write error (update response):", err)
-		conn.Close()
-		delete(clients, conn)
-	}
+    _ = conn.WriteMessage(websocket.TextMessage, raw)
 }
