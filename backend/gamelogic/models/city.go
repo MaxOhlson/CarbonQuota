@@ -20,6 +20,7 @@ type MarketItem struct {
 	ResourceType ResourceType
 	Quantity     int
 	Price        int
+	Id           int
 }
 
 // A City and all the information in contains
@@ -49,22 +50,25 @@ func (JsonCity) TableName() string {
 }
 
 // Adds an item from the city to its market, returning a bool to indicate success
-func (c *City) AddToMarket(resourceType ResourceType, quantity int, price int) bool {
+func (c *City) AddToMarket(resourceType ResourceType, quantity int, price int) (bool, int) {
 	if resourceType == MoneyType || quantity <= 0 || price <= 0 {
-		return false
+		return false, -1
 	}
 	fmt.Println("Adding to market: ", resourceType, quantity, price)
 	if val, ok := c.Resources[resourceType]; !ok || val < quantity {
-		return false
+		return false, -1
 	}
-	c.Market[c.MarketCount] = MarketItem{
+	marketItem := MarketItem{
 		ResourceType: resourceType,
 		Quantity:     quantity,
 		Price:        price,
+		Id:           c.MarketCount,
 	}
+
+	c.Market[c.MarketCount] = marketItem
 	c.MarketCount += 1
 	c.Resources[resourceType] -= quantity
-	return true
+	return true, marketItem.Id
 }
 
 // Removes an item from the market by marketItemId to its city, returning a bool to indicate success

@@ -44,6 +44,7 @@ func (g *GameManager) LoginPlayer(username string) *models.City {
 
 // Saves the city to the database and removes it from the world
 func (g *GameManager) LogoutPlayer(username string) {
+  // TODO: denna måste ta bort sina market items innan den loggar ut från frontend iaf
 	g.World.SaveUserCity(g.Database, username)
 
 	// NOTE: nu uppdateras den inte om client är offline? det kanske vi vill

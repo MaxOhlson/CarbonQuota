@@ -32,14 +32,14 @@ type Message struct {
 
 type addMarketItemMSG struct {
 	Resource string `json:"resource"`
-	Quanity  int    `json:"quanity"`
+	Quantity int    `json:"quantity"`
 	Cost     int    `json:"cost"`
 }
 
 // Denna används för att skicka ut ett market item, all info som behövs
 type marketItemInfoMSG struct {
 	Resource string `json:"resource"`
-	Quanity  int    `json:"quanity"`
+	Quantity int    `json:"quantity"`
 	Cost     int    `json:"cost"`
 	Id       int    `json:"id"`
 	Seller   string `json:"seller"`
@@ -97,7 +97,9 @@ func WebsocketHandler(w http.ResponseWriter, r *http.Request) {
 			handleJoin(conn, data)
 
 		case "logout":
-			game.Manager.LogoutPlayer(client.username)
+      // TODO: ta bort market items från frontend iaf
+      // NOTE: eller varför då? kan ju fortfarande köpa dem? fast isånnfall så måste man hämta deras city från databasen
+	 		game.Manager.LogoutPlayer(client.username)
 			delete(clients, conn)
 			return
 
@@ -160,8 +162,11 @@ func WebsocketHandler(w http.ResponseWriter, r *http.Request) {
 			}
 			sendErrorMessage(client, errorMessage)
 
-		case "BuyMarketItem":
+		case "buyMarketItem":
 			handleBuyMarketItem(client, data)
+
+    case "removeMarketItem":
+      // TODO:
 
 		default:
 			fmt.Println("default, message: ", data.MessageType)
@@ -271,11 +276,46 @@ func handleAddMarketItem(client *Client, data Message) bool {
 	if err != nil {
 		log.Println("invalid resource:", err)
 	}
-	fmt.Println("addMarketItem", marketitem.Resource, marketitem.Quanity, marketitem.Cost)
-	// TODO: skicka ut marketitem till alla spelare, beroende på om user är en själv så lägger man det på olika ställen
-	return client.playerCity.AddToMarket(resType, marketitem.Quanity, marketitem.Cost)
+	fmt.Println("addMarketItem", marketitem.Resource, marketitem.Quantity, marketitem.Cost)
+	success, id := client.playerCity.AddToMarket(resType, marketitem.Quantity, marketitem.Cost)
+
+	marketItemInfo := marketItemInfoMSG{
+		Resource: marketitem.Resource,
+		Quantity: marketitem.Quantity,
+		Cost:     marketitem.Cost,
+		Id:       id,
+		Seller:   client.username,
+	}
+
+	outMessage := Message{
+		MessageType: "responseSellMarketItem",
+		Data:        marketItemInfo,
+	}
+
+	outMessageJSON, err := json.Marshal(outMessage)
+	if err != nil {
+		log.Println("Failed to marshal statusInfo:", err)
+		return false
+	}
+  
+  // send out to all clients
+  for _, c := range clients {
+	  err = c.conn.WriteMessage(websocket.TextMessage, outMessageJSON)
+	  if err != nil {
+		  log.Println("Write error in tick to", c.username, ":", err)
+		  c.conn.Close()
+		  delete(clients, c.conn)
+	  }
+  }
+
+	return success
 }
 
+// TODO: ser likadan ut som buyMarketItem
+type buyMarketItemResponse struct {
+  Seller string `json:"seller"`
+  MarketItemID int    `json:"marketItemID"`
+}
 func handleBuyMarketItem(client *Client, data Message) {
 	jsonBytes, err := json.Marshal(data.Data)
 	if err != nil {
@@ -287,5 +327,35 @@ func handleBuyMarketItem(client *Client, data Message) {
 	if err != nil {
 		log.Println("unmarshal error:", err)
 	}
-	game.Manager.BuyMarketItem(client.username, buymarketitem.Seller, buymarketitem.MarketItemID)
+
+  // TODO: skicka respons till alla clienter, om det funkade ta bort itemet från marknaden
+
+  error := game.Manager.BuyMarketItem(client.username, buymarketitem.Seller, buymarketitem.MarketItemID)
+  if error != nil {
+    sendErrorMessage(client, ErrorMessage{IsSuccess: false, Message: error.Error()})
+  } else {
+    // TODO: also send response to all clients so they remove the item from their market globalmarket
+    // i form av id och username
+  	outMessage := Message{
+		  MessageType: "responseBuyMarketItem",
+      Data:       buyMarketItemResponse{Seller: buymarketitem.Seller, MarketItemID: buymarketitem.MarketItemID},
+	  }
+	  
+    outMessageJSON, err := json.Marshal(outMessage)
+	  if err != nil {
+		  log.Println("Failed to marshal statusInfo:", err)
+      sendErrorMessage(client, ErrorMessage{IsSuccess: false, Message: "Failed to marshal outMessage in buyMarketItemResponse"})
+      return
+	  }
+
+    sendErrorMessage(client, ErrorMessage{IsSuccess: true, Message: "Successfully bought market item"})
+    for _, c := range clients {
+	    err = c.conn.WriteMessage(websocket.TextMessage, outMessageJSON)
+	    if err != nil {
+		    log.Println("Write error in tick to", c.username, ":", err)
+		    c.conn.Close()
+		    delete(clients, c.conn)
+	    }
+    }
+  }
 }

@@ -53,7 +53,7 @@
                 {{ offer.quantity }}
               </v-col>
               <v-col cols="4" class="text-right">
-                {{ offer.price }}
+                {{ offer.cost }}
               </v-col>
             </v-row>
           </v-list-item>
@@ -65,12 +65,14 @@
 
   <script setup lang="ts">
   import { computed, ref, defineProps, defineEmits, watch } from "vue";
+  import type { MarketItemInfo } from "@/types";
 
   const props = defineProps<{
     modelValue: boolean;
     status: {
       privateResources: Record<string, number>;
     } | null;
+    offers: MarketItemInfo[];
   }>();
 
   const emits = defineEmits<{
@@ -102,11 +104,9 @@
   function formatName(name: string): string {
     return name.charAt(0).toUpperCase() + name.slice(1).toLowerCase();
   }
-  // TODO: dummy data (byt ut med props senare)
-  const offers = ref([
-    { resource: "Wood", quantity: 18, price: 10 },
-    { resource: "Coal", quantity: 5, price: 30 },
-  ]);
+
+  const offers = computed(() => props.offers);
+
 
   function sell() {
     console.log("Selling:", selectedResource.value, quantity.value, price.value);

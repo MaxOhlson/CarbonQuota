@@ -6,6 +6,7 @@ import StoreOverlay from "@/components/StoreOverlay.vue";
 import BuildingOverlay from "@/components/BuildingOverlay.vue";
 import MarketOverlay from '@/components/MarketOverlay.vue';
 import SellMarketitemOverlay from '@/components/SellMarketitemOverlay.vue';
+import type { MarketItemInfo } from "@/types";
 import { getBackendIP, getUsername } from "@/utils";
 // Import background music file
 import backgroundMusic from "@/assets/backgroundMusic.mp3"; // Background music file
@@ -131,6 +132,60 @@ const errorMessage = ref("");
 const errorMessageSuccess = ref(false);
 const gotErrorMessage = ref(false);
 
+// denna vill vi ska skrivas ut i sina egna utlagda sälj items
+const myMarketItems = ref<MarketItemInfo[]>([]);
+const globalMarketItems = ref<MarketItemInfo[]>([]);
+// function removeMyMarketItem(seller: string, id: number) {
+//   myMarketItems.value = myMarketItems.value.filter(
+//     (item) => !(item.seller === seller && item.id === id)
+//   );
+// }
+function removeMyMarketItem(seller: string, id: number) {
+  console.log("🔍 removeMyMarketItem: trying to remove item with seller =", seller, "and id =", id);
+
+  const before = myMarketItems.value.length;
+
+  myMarketItems.value = myMarketItems.value.filter((item) => {
+    const match = item.seller === seller && item.id === id;
+
+    console.log("  Checking item:", item);
+    console.log("    item.seller === seller:", item.seller, "===", seller, "→", item.seller === seller);
+    console.log("    item.id === id:", item.id, "===", id, "→", item.id === id);
+    console.log("    Match:", match);
+
+    return !match; // behåll bara om det inte matchar
+  });
+
+  const after = myMarketItems.value.length;
+  console.log(`✅ Removed ${before - after} item(s) from myMarketItems`);
+}
+
+// function removeGlobalMarketItem(seller: string, id: number) {
+//   globalMarketItems.value = globalMarketItems.value.filter(
+//     (item) => !(item.seller === seller && item.id === id)
+//   );
+// }
+function removeGlobalMarketItem(seller: string, id: number) {
+  console.log("🔍 removeGlobalMarketItem: trying to remove item with seller =", seller, "and id =", id);
+
+  const before = globalMarketItems.value.length;
+
+  globalMarketItems.value = globalMarketItems.value.filter((item) => {
+    const match = item.seller === seller && item.id === id;
+
+    console.log("  Checking item:", item);
+    console.log("    item.seller === seller:", item.seller, "===", seller, "→", item.seller === seller);
+    console.log("    item.id === id:", item.id, "===", id, "→", item.id === id);
+    console.log("    Match:", match);
+
+    return !match;
+  });
+
+  const after = globalMarketItems.value.length;
+  console.log(`✅ Removed ${before - after} item(s) from globalMarketItems`);
+}
+
+
 onMounted(() => {
   socket = new WebSocket(`ws://${backendIP}/ws`);
 
@@ -157,7 +212,26 @@ onMounted(() => {
         console.log("errorMessageSuccess", errorMessageSuccess.value);
         console.log("errorMessage", errorMessage.value);
         console.log("gotErrorMessage", gotErrorMessage.value);
+      } else if (msg.messageType === "responseSellMarketItem")       {
+        if(msg.data.seller === username) {
+          myMarketItems.value.push(msg.data as MarketItemInfo);
+          console.log("myMarketItems: ", myMarketItems.value);
+        } else {
+          globalMarketItems.value.push(msg.data as MarketItemInfo);
+          console.log("globalMarketItems: ", globalMarketItems.value);
+        }
+      } else if (msg.messageType === "responseBuyMarketItem") {
+        const seller = msg.data.seller;
+        console.log("responseBuyMarketItem: seller: ", seller);
+        const marketItemID = msg.data.marketItemID;
+        console.log("responseBuyMarketItem: marketItemID: ", marketItemID);
+        if (msg.data.seller === username) {
+          removeMyMarketItem(seller, marketItemID);
+        } else {
+          removeGlobalMarketItem(seller, marketItemID);
+        }
       }
+
     } catch (err) {
       console.error("Fel vid JSON-parse eller struktur:", err);
     }
@@ -191,8 +265,20 @@ function sellMarketItem(resource: string, quantity: number, price: number) {
       messageType: "addMarketItem",
       data: {
         resource: resource,
-        quanity: quantity,
+        quantity: quantity,
         cost: price,
+      },
+    })
+  );
+}
+
+function buyMarketItem(item : MarketItemInfo) {
+  socket?.send(
+    JSON.stringify({
+      messageType: "buyMarketItem",
+      data: {
+        seller: item.seller,
+        marketItemID: item.id,
       },
     })
   );
@@ -291,10 +377,10 @@ function showBuyStatus() {
         :resources="status?.privateResources || {}" @buy-building="handleBuy" />
 
       <!-- Market Overlay Component -->
-      <MarketOverlay v-model="showMarket" />
+      <MarketOverlay v-model="showMarket" :items="globalMarketItems" @buy-marketitem="buyMarketItem" />
 
       <!-- Sell Resources Overlay Component -->
-      <SellMarketitemOverlay v-model="showSellMarketItem" :status="status" @sell-marketitem="sellMarketItem" />
+      <SellMarketitemOverlay v-model="showSellMarketItem" :status="status" :offers="myMarketItems" @sell-marketitem="sellMarketItem" />
 
       <!-- Status -->
       <StatusOverlay v-if="status" :status="status" />
