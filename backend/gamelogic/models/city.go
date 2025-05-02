@@ -20,7 +20,6 @@ type MarketItem struct {
 	ResourceType ResourceType
 	Quantity     int
 	Price        int
-	ID           int
 }
 
 // A City and all the information in contains
@@ -62,7 +61,6 @@ func (c *City) AddToMarket(resourceType ResourceType, quantity int, price int) b
 		ResourceType: resourceType,
 		Quantity:     quantity,
 		Price:        price,
-		ID:           c.MarketCount,
 	}
 	c.MarketCount += 1
 	c.Resources[resourceType] -= quantity

@@ -160,7 +160,6 @@ func (w *World) GetStatus(username string) Status {
 	return status
 }
 
-
 func (w *World) GetCity(username string) *City {
 	w.mu.RLock()
 	defer w.mu.RUnlock()

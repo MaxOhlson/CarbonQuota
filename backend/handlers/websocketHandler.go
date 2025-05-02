@@ -36,6 +36,15 @@ type addMarketItemMSG struct {
 	Cost     int    `json:"cost"`
 }
 
+// Denna används för att skicka ut ett market item, all info som behövs
+type marketItemInfoMSG struct {
+	Resource string `json:"resource"`
+	Quanity  int    `json:"quanity"`
+	Cost     int    `json:"cost"`
+	Id       int    `json:"id"`
+	Seller   string `json:"seller"`
+}
+
 type BuyMarketItemMSG struct {
 	Seller       string `json:"seller"`
 	MarketItemID int    `json:"marketItemID"`
@@ -122,11 +131,7 @@ func WebsocketHandler(w http.ResponseWriter, r *http.Request) {
 			}
 
 		case "setCitizens":
-			outMessage := Message{
-				MessageType: "errorMessage",
-				Data:        ErrorMessage{IsSuccess: false, Message: "Failed to set citizens"},
-			}
-
+			// TODO: kanske bryta ut till en egen funktion
 			jsonBytes, err := json.Marshal(data.Data)
 			if err != nil {
 				log.Println("marshal error:", err)
@@ -141,27 +146,19 @@ func WebsocketHandler(w http.ResponseWriter, r *http.Request) {
 			}
 			fmt.Println("building ", setCitizens.BuildingType)
 			fmt.Println("set citizens", setCitizens.Citizens)
+
+			errorMessage := ErrorMessage{IsSuccess: false, Message: "Failed to set citizens"}
 			if client.playerCity.SetCitizensBuilding(setCitizens.BuildingType, setCitizens.Citizens) {
-				outMessage.Data = ErrorMessage{IsSuccess: true, Message: "Successfully set citizens"}
+				errorMessage = ErrorMessage{IsSuccess: true, Message: "Successfully set citizens"}
 			}
-			fmt.Println(outMessage.Data)
-
-			// TODO: this is duplicated code, should be refactored, send outMessage
-			outMessageJSON, err := json.Marshal(outMessage)
-			if err != nil {
-				log.Println("Failed to marshal statusInfo:", err)
-				return
-			}
-
-			err = client.conn.WriteMessage(websocket.TextMessage, outMessageJSON)
-			if err != nil {
-				log.Println("Write error in tick to", client.username, ":", err)
-				client.conn.Close()
-				delete(clients, client.conn)
-			}
+			sendErrorMessage(client, errorMessage)
 
 		case "addMarketItem":
-			handleAddMarketItem(client, data)
+			errorMessage := ErrorMessage{IsSuccess: false, Message: "Failed to add market item"}
+			if handleAddMarketItem(client, data) {
+				errorMessage = ErrorMessage{IsSuccess: true, Message: "Successfully added market item"}
+			}
+			sendErrorMessage(client, errorMessage)
 
 		case "BuyMarketItem":
 			handleBuyMarketItem(client, data)
@@ -237,7 +234,27 @@ func handleJoin(conn *websocket.Conn, data Message) {
 	}
 }
 
-func handleAddMarketItem(client *Client, data Message) {
+func sendErrorMessage(client *Client, errorMessage ErrorMessage) {
+	outMessage := Message{
+		MessageType: "errorMessage",
+		Data:        errorMessage,
+	}
+
+	outMessageJSON, err := json.Marshal(outMessage)
+	if err != nil {
+		log.Println("Failed to marshal statusInfo:", err)
+		return
+	}
+
+	err = client.conn.WriteMessage(websocket.TextMessage, outMessageJSON)
+	if err != nil {
+		log.Println("Write error in tick to", client.username, ":", err)
+		client.conn.Close()
+		delete(clients, client.conn)
+	}
+}
+
+func handleAddMarketItem(client *Client, data Message) bool {
 	// gör detta för att det ska bara säkrare än att typecasta
 	jsonBytes, err := json.Marshal(data.Data)
 	if err != nil {
@@ -255,8 +272,8 @@ func handleAddMarketItem(client *Client, data Message) {
 		log.Println("invalid resource:", err)
 	}
 	fmt.Println("addMarketItem", marketitem.Resource, marketitem.Quanity, marketitem.Cost)
-	// TODO: skicka tillbaka om det gick bra eller inte, skicka ut marketitem till alla spelare
-	client.playerCity.AddToMarket(resType, marketitem.Quanity, marketitem.Cost)
+	// TODO: skicka ut marketitem till alla spelare, beroende på om user är en själv så lägger man det på olika ställen
+	return client.playerCity.AddToMarket(resType, marketitem.Quanity, marketitem.Cost)
 }
 
 func handleBuyMarketItem(client *Client, data Message) {
