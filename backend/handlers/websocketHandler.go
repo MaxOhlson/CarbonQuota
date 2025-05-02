@@ -100,20 +100,7 @@ func WebsocketHandler(w http.ResponseWriter, r *http.Request) {
 			handleAddMarketItem(client, data)
 
 		case "BuyMarketItem":
-			// TODO: bryt ut till en egen funktion
-			jsonBytes, err := json.Marshal(data.Data)
-			if err != nil {
-				log.Println("marshal error:", err)
-				break
-			}
-
-			var buymarketitem BuyMarketItemMSG
-			err = json.Unmarshal(jsonBytes, &buymarketitem)
-			if err != nil {
-				log.Println("unmarshal error:", err)
-				break
-			}
-			game.Manager.BuyMarketItem(client.username, buymarketitem.Seller, buymarketitem.MarketItemID)
+			handleBuyMarketItem(client, data)
 
 		default:
 			fmt.Println("default, message: ", data.MessageType)
@@ -192,6 +179,7 @@ func handleAddMarketItem(client *Client, data Message) {
 	if err != nil {
 		log.Println("marshal error:", err)
 	}
+	fmt.Println(data.Data)
 
 	var marketitem addMarketItemMSG
 	err = json.Unmarshal(jsonBytes, &marketitem)
@@ -202,6 +190,8 @@ func handleAddMarketItem(client *Client, data Message) {
 	if err != nil {
 		log.Println("invalid resource:", err)
 	}
+	fmt.Println("addMarketItem", marketitem.Resource, marketitem.Quanity, marketitem.Cost)
+	// TODO: skicka tillbaka om det gick bra eller inte, skicka ut marketitem till alla spelare
 	client.playerCity.AddToMarket(resType, marketitem.Quanity, marketitem.Cost)
 }
 

@@ -20,6 +20,7 @@ type MarketItem struct {
 	ResourceType ResourceType
 	Quantity     int
 	Price        int
+	ID           int
 }
 
 // A City and all the information in contains
@@ -53,6 +54,7 @@ func (c *City) AddToMarket(resourceType ResourceType, quantity int, price int) b
 	if resourceType == MoneyType || quantity <= 0 || price <= 0 {
 		return false
 	}
+	fmt.Println("Adding to market: ", resourceType, quantity, price)
 	if val, ok := c.Resources[resourceType]; !ok || val < quantity {
 		return false
 	}
@@ -60,6 +62,7 @@ func (c *City) AddToMarket(resourceType ResourceType, quantity int, price int) b
 		ResourceType: resourceType,
 		Quantity:     quantity,
 		Price:        price,
+		ID:           c.MarketCount,
 	}
 	c.MarketCount += 1
 	c.Resources[resourceType] -= quantity
@@ -161,6 +164,9 @@ func FromJsonCity(db *JsonCity) *City {
 	json.Unmarshal([]byte(db.MarketJSON), &market)
 	json.Unmarshal([]byte(db.BuildingsJSON), &dbBuildings)
 
+	if market == nil {
+		market = make(map[int]MarketItem)
+	}
 	// recreate the buildings from json string (from database)
 	for _, b := range dbBuildings {
 		switch b.Name {

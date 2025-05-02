@@ -1,20 +1,11 @@
 <template>
   <div class="status-overlay-fixed">
-    <v-card
-      class="pa-6"
-      max-width="500"
-      outlined
-      variant="flat"
-      color="#3FA14F"
-    >
+    <v-card class="pa-6" max-width="500" outlined variant="flat" color="#3FA14F">
       <v-card-text>
         <div v-if="Object.keys(status.privateResources).length">
           <h3>Private Resources</h3>
           <v-list density="compact">
-            <v-list-item
-              v-for="(value, key) in status.privateResources"
-              :key="'private-' + key"
-            >
+            <v-list-item v-for="(value, key) in status.privateResources" :key="'private-' + key">
               <v-list-item-title>
                 {{ formatResourceName(key) }}: {{ value }}
               </v-list-item-title>
@@ -22,16 +13,10 @@
           </v-list>
         </div>
 
-        <div
-          v-if="Object.keys(status.globalResources).length"
-          class="status-card"
-        >
+        <div v-if="Object.keys(status.globalResources).length" class="status-card">
           <h3>Global Resources</h3>
           <v-list density="compact">
-            <v-list-item
-              v-for="(value, key) in status.globalResources"
-              :key="'global-' + key"
-            >
+            <v-list-item v-for="(value, key) in status.globalResources" :key="'global-' + key">
               <v-list-item-title>
                 {{ formatResourceName(key) }}: {{ value }}
               </v-list-item-title>
@@ -56,7 +41,8 @@
 }
 
 .v-card {
-  background-color: #3fa14f !important; /* Main background */
+  background-color: #3fa14f !important;
+  /* Main background */
   border-radius: 12px;
 }
 

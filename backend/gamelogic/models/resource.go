@@ -3,6 +3,8 @@ package models
 // enums using iota
 import (
 	"errors"
+	"fmt"
+	"strings"
 )
 
 type ResourceType int
@@ -28,23 +30,25 @@ func (r ResourceType) String() string {
 }
 
 var stringToResourceType = map[string]ResourceType{
-	"Oil":         OilType,
-	"Citizens":    CitizensType,
-	"Money":       MoneyType,
-	"Tree":        TreeType,
-	"Steel":       SteelType,
-	"Electricity": ElectricityType,
-	"Water":       WaterType,
-	"Pollution":   PollutionType,
-	"Environment": EnvironmentType,
-	"Coal":        CoalType,
+	"oil":         OilType,
+	"citizens":    CitizensType,
+	"money":       MoneyType,
+	"tree":        TreeType,
+	"steel":       SteelType,
+	"electricity": ElectricityType,
+	"water":       WaterType,
+	"pollution":   PollutionType,
+	"environment": EnvironmentType,
+	"coal":        CoalType,
 }
 
 func ToResourceType(resourceString string) (ResourceType, error) {
+	resourceString = strings.ToLower(resourceString)
 	if val, ok := stringToResourceType[resourceString]; ok {
 		return val, nil
 	}
-	return -1, errors.New("not a valid resource")
+	fmt.Println("Resource string, trying to convert so resource type: ", resourceString)
+	return -1, errors.New("not a valid resource: " + resourceString)
 }
 
 type Resource struct {

@@ -4,6 +4,8 @@ import { useRouter } from "vue-router";
 import GameWindow from "@/components/GameWindow.vue";
 import StoreOverlay from "@/components/StoreOverlay.vue";
 import BuildingOverlay from "@/components/BuildingOverlay.vue";
+import MarketOverlay from '@/components/MarketOverlay.vue';
+import SellMarketitemOverlay from '@/components/SellMarketitemOverlay.vue';
 import { getBackendIP, getUsername } from "@/utils";
 // Import background music file
 import backgroundMusic from "@/assets/backgroundMusic.mp3"; // Background music file
@@ -13,6 +15,8 @@ const router = useRouter();
 const ownedBuildings = ref<string[]>(["sawmill", "waterpump", "steelmill"]);
 const showStore = ref(false);
 const showBuilding = ref(false);
+const showMarket = ref(false);
+const showSellMarketItem = ref(false);
 const selectedBuilding = ref<{ name: string; image: string } | null>(null);
 
 // Store slider values per building
@@ -115,9 +119,9 @@ onMounted(() => {
     }
   };
 
-  socket.onclose = () => {};
+  socket.onclose = () => { };
 
-  socket.onerror = () => {};
+  socket.onerror = () => { };
 
   // Start the background music when the app is loaded
   backgroundMusicAudio.value = new Audio(backgroundMusic);
@@ -137,6 +141,18 @@ function handleBuy(buildingName: string) {
   );
 }
 
+function sellMarketItem(resource: string, quantity: number, price: number) {
+  socket?.send(
+    JSON.stringify({
+      messageType: "addMarketItem",
+      data: {
+        resource: resource,
+        quanity: quantity,
+        cost: price,
+      },
+    })
+  );
+}
 onUnmounted(() => {
   socket?.close();
 });
@@ -155,22 +171,18 @@ function handleGameBuildingClick(buildingId: string) {
           <!-- Sidebar Navigation -->
           <v-navigation-drawer expand-on-hover rail color="#3FA14F">
             <v-list>
-              <v-list-item
-                prepend-avatar="https://randomuser.me/api/portraits/women/85.jpg"
-                subtitle="sandra_a88@gmailcom"
-                title="Sandra Adams"
-              />
+              <v-list-item prepend-avatar="https://randomuser.me/api/portraits/women/85.jpg"
+                subtitle="sandra_a88@gmailcom" title="Sandra Adams" />
             </v-list>
 
             <v-divider />
 
             <v-list density="compact" nav>
-              <v-list-item
-                prepend-icon="mdi-store"
-                title="Store"
-                value="store"
-                @click="showStore = true"
-              />
+              <v-list-item prepend-icon="mdi-store" title="Store" value="store" @click="showStore = true" />
+              <v-list-item prepend-icon="mdi-chart-line" title="Global Market" value="market"
+                @click="showMarket = true" />
+              <v-list-item prepend-icon="mdi-chart-line" title="Sell Resources" value="sellMarketItem"
+                @click="showSellMarketItem = true" />
 
               <v-divider class="my-2" />
 
@@ -180,67 +192,49 @@ function handleGameBuildingClick(buildingId: string) {
               </v-list-subheader>
 
               <!-- When a building is clicked, open Building Overlay -->
-              <v-list-item
-                v-for="(building, index) in status?.ownedBuildings || []"
-                :key="index"
-                :title="capitalize(building.name)"
-                :value="building"
-                prepend-icon="mdi-home-city"
-                @click="openBuilding(building.name)"
-              />
+              <v-list-item v-for="(building, index) in status?.ownedBuildings || []" :key="index"
+                :title="capitalize(building.name)" :value="building" prepend-icon="mdi-home-city"
+                @click="openBuilding(building.name)" />
             </v-list>
 
             <v-divider class="my-2" />
 
             <!-- Settings Menu Item -->
-            <v-list-item
-              prepend-icon="mdi-settings"
-              title="Settings"
-              @click="
-                () => {
-                  /* Settings functionality */
-                }
-              "
-            />
+            <v-list-item prepend-icon="mdi-settings" title="Settings" @click="
+              () => {
+                /* Settings functionality */
+              }
+            " />
 
             <!-- Spacer to push logout to the bottom -->
             <v-spacer></v-spacer>
 
             <!-- Logout Button -->
-            <v-list-item
-              prepend-icon="mdi-logout"
-              title="Logout"
-              @click="logout"
-            />
+            <v-list-item prepend-icon="mdi-logout" title="Logout" @click="logout" />
           </v-navigation-drawer>
 
           <!-- Game Window Component -->
-          <GameWindow
-            @building-clicked="handleGameBuildingClick"
-            :owned-buildings="
-              status?.ownedBuildings.map((b) => b.name.toLowerCase()) || []
-            "
-          />
+          <GameWindow @building-clicked="handleGameBuildingClick" :owned-buildings="status?.ownedBuildings.map((b) => b.name.toLowerCase()) || []
+            " />
         </v-layout>
       </v-card>
 
       <!-- Store Overlay Component -->
-      <StoreOverlay
-        v-model="showStore"
-        :status="status"
-        @buy-building="handleBuy"
-      />
+      <StoreOverlay v-model="showStore" :status="status" @buy-building="handleBuy" />
+
+      <!-- Market Overlay Component -->
+      <MarketOverlay v-model="showMarket" />
+
+      <!-- Sell Resources Overlay Component -->
+
+      <SellMarketitemOverlay v-model="showSellMarketItem" :status="status" @sell-marketitem="sellMarketItem" />
 
       <!-- Status -->
       <StatusOverlay v-if="status" :status="status" />
 
       <!-- Building Overlay Component -->
-      <BuildingOverlay
-        v-model="showBuilding"
-        :building="selectedBuilding"
-        :slider-values="buildingSliderValues"
-        @update-slider="updateSliderValue"
-      />
+      <BuildingOverlay v-model="showBuilding" :building="selectedBuilding" :slider-values="buildingSliderValues"
+        @update-slider="updateSliderValue" />
     </div>
   </v-app>
 </template>
