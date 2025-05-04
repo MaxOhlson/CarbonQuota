@@ -284,7 +284,7 @@ func handleAddMarketItem(client *Client, data Message) bool {
 		log.Println("invalid resource:", err)
 	}
 	fmt.Println("addMarketItem", marketitem.Resource, marketitem.Quantity, marketitem.Cost)
-	success, id := client.playerCity.AddToMarket(resType, marketitem.Quantity, marketitem.Cost)
+	success, id := game.Manager.World.AddToMarket(client.username, resType, marketitem.Quantity, marketitem.Cost)
 
 	marketItemInfo := marketItemInfoMSG{
 		Resource: marketitem.Resource,

@@ -1,6 +1,7 @@
 package models
 
 import (
+	"errors"
 	"fmt"
 	"slices"
 	"sort"
@@ -9,11 +10,107 @@ import (
 	"CarbonQuest/database"
 )
 
-// TODO: någonting för att spara alla marketitems, alternativt en funktion som hämtar alla marketitems när man loggar in
 type World struct {
 	Cities      []*City
 	Environment Resource
 	mu          sync.RWMutex
+	MarketCount int
+	Market      map[int]MarketItem
+}
+
+// An item for sale
+type MarketItem struct {
+	ResourceType ResourceType
+	Quantity     int
+	Price        int
+	Id           int
+	Seller       string
+}
+
+// A message to send to the client with information about the market item
+type marketItemInfoMSG struct {
+	Resource string `json:"resource"`
+	Quantity int    `json:"quantity"`
+	Cost     int    `json:"cost"`
+	Id       int    `json:"id"`
+	Seller   string `json:"seller"`
+}
+
+// Adds an item from the city to its market, returning a bool to indicate success
+func (w *World) AddToMarket(seller string, resourceType ResourceType, quantity int, price int) (bool, int) {
+	if resourceType == MoneyType || quantity <= 0 || price <= 0 {
+		return false, -1
+	}
+	c := w.GetCity(seller)
+
+	fmt.Println("Adding to market: ", resourceType, quantity, price)
+	if val, ok := c.Resources[resourceType]; !ok || val < quantity {
+		return false, -1
+	}
+	marketItem := MarketItem{
+		ResourceType: resourceType,
+		Quantity:     quantity,
+		Price:        price,
+		Id:           w.MarketCount,
+		Seller:       seller,
+	}
+
+	w.Market[w.MarketCount] = marketItem
+	w.MarketCount += 1
+	c.Resources[resourceType] -= quantity
+	return true, marketItem.Id
+}
+
+// Removes an item from the market by marketItemId to its city, returning a bool to indicate success
+func (w *World) RemoveFromMarket(id int) bool {
+	if _, ok := w.Market[id]; !ok {
+		return false
+	}
+	c := w.GetCity(w.Market[id].Seller)
+	c.Resources[w.Market[id].ResourceType] += w.Market[id].Quantity
+	delete(w.Market, id)
+	return true
+}
+
+func (w *World) SellMarketItem(id int, buyer *City, seller *City) error {
+	if seller.Username == buyer.Username {
+		return errors.New("cannot sell to yourself")
+	}
+	if _, ok := w.Market[id]; !ok {
+		return errors.New("market item not found")
+	}
+	if buyer.Resources[MoneyType] < w.Market[id].Price {
+		return errors.New("not enough money")
+	}
+
+	buyer.Resources[MoneyType] -= w.Market[id].Price
+	seller.Resources[MoneyType] += w.Market[id].Price
+	buyer.Resources[w.Market[id].ResourceType] += w.Market[id].Quantity
+	delete(w.Market, id)
+
+	return nil
+}
+
+func (world *World) GetAllMarketItems(username string) ([]marketItemInfoMSG, []marketItemInfoMSG) {
+	var myMarketItems []marketItemInfoMSG
+	var globalMarketItems []marketItemInfoMSG
+
+	for _, m := range world.Market {
+		item := marketItemInfoMSG{
+			Resource: m.ResourceType.String(),
+			Quantity: m.Quantity,
+			Cost:     m.Price,
+			Id:       m.Id,
+			Seller:   m.Seller,
+		}
+		if m.Seller == username {
+			myMarketItems = append(myMarketItems, item)
+		} else {
+			globalMarketItems = append(globalMarketItems, item)
+		}
+	}
+
+	return myMarketItems, globalMarketItems
 }
 
 // A status is owned buildings, not owned buildings, private and global resources, the purpose is that it
@@ -57,6 +154,8 @@ func NewWorld() *World {
 	return &World{
 		Cities:      []*City{},
 		Environment: Resource{Type: EnvironmentType, Amount: 0},
+		MarketCount: 0,
+		Market:      make(map[int]MarketItem),
 	}
 }
 
