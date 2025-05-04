@@ -208,9 +208,14 @@ onMounted(() => {
           removeGlobalMarketItem(seller, marketItemID);
         }
       } else if (msg.messageType === "static_payload") {
+        // This is the join
         const boot = msg.data as BootStrap;
         bootstrap.value = boot;
         status.value = boot.worldStatus;
+        globalMarketItems.value = boot.globalMarketItems;
+        // NOTE: Struntar i att spara items i databasen så vill inte anävnda detta
+        //  myMarketItems.value = boot.myMarketItems;
+        console.log("marketItems: ", globalMarketItems.value);
         console.log("Recieved static payload");
       }
     } catch (err) {
