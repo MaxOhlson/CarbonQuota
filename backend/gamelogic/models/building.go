@@ -17,6 +17,7 @@ type Building interface {
 	GetCost() []Resource
 	GetName() string
 	GetTickChange() []Resource
+	GetFootprint() int
 }
 
 var _ Building = (*BaseBuilding)(nil)
@@ -82,6 +83,9 @@ func (b *BaseBuilding) GetTickChange() []Resource {
 	return b.TickChange
 }
 
+func (b *BaseBuilding) GetFootprint() int {
+	return b.Footprint
+}
 // TODO: kolla om detta behövs
 
 // type BuildingType int

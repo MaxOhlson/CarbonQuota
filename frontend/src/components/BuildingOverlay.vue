@@ -1,5 +1,11 @@
 <template>
-  <v-dialog v-model="dialog" persistent max-width="480" transition="dialog-bottom-transition" @click:outside="close">
+  <v-dialog
+    v-model="dialog"
+    persistent
+    max-width="480"
+    transition="dialog-bottom-transition"
+    @click:outside="close"
+  >
     <v-card elevation="4">
       <v-toolbar color="#3FA14F" dark flat>
         <v-toolbar-title>{{ building?.name }}</v-toolbar-title>
@@ -8,18 +14,29 @@
       </v-toolbar>
 
       <v-container>
-        <v-img :src="building?.image" height="160" class="mb-4 rounded-lg elevation-2" v-if="building?.image" />
+        <v-img
+          :src="building?.image"
+          height="160"
+          class="mb-4 rounded-lg elevation-2"
+          v-if="building?.image"
+        />
 
         <p class="text-body-2 mb-4">{{ building?.description }}</p>
 
         <v-alert type="info" dense v-if="building">
-          Needs {{ building.citizens }} citizens to run at 100 %.
+          Will contribute to climate with
+          {{ building.footprint * workers }} co2.
         </v-alert>
 
         <v-divider class="my-4" v-if="building?.price?.length" />
         <h4 v-if="building?.price?.length" class="mb-2">Build Cost</h4>
         <v-chip-group v-if="building?.price?.length" column class="mb-4">
-          <v-chip v-for="(r, i) in building?.price" :key="'price' + i" class="ma-1" label>
+          <v-chip
+            v-for="(r, i) in building?.price"
+            :key="'price' + i"
+            class="ma-1"
+            label
+          >
             {{ r.amount }} × {{ capitalize(r.type) }}
           </v-chip>
         </v-chip-group>
@@ -27,14 +44,25 @@
         <v-divider class="my-4" v-if="building?.tick?.length" />
         <h4 v-if="building?.tick?.length" class="mb-2">Tick Δ</h4>
         <v-chip-group v-if="building?.tick?.length" column class="mb-4">
-          <v-chip v-for="(r, i) in building?.tick" :key="'tick' + i" :color="r.amount >= 0 ? 'green' : 'red'"
-            class="ma-1" label>
+          <v-chip
+            v-for="(r, i) in building?.tick"
+            :key="'tick' + i"
+            :color="r.amount >= 0 ? 'green' : 'red'"
+            class="ma-1"
+            label
+          >
             {{ signed(r.amount) }} {{ capitalize(r.type) }}/tick
           </v-chip>
         </v-chip-group>
 
         <h4 class="mb-2">Assign Citizens</h4>
-        <v-slider v-model="workers" :max="building?.citizens || 100" step="1" thumb-label @input="updateSlider" />
+        <v-slider
+          v-model="workers"
+          :max="building?.citizens || 100"
+          step="1"
+          thumb-label
+          @input="updateSlider"
+        />
 
         <v-btn color="primary" block @click="confirmCitizens">
           Set {{ workers }} Citizens
@@ -59,6 +87,7 @@ interface OverlayBuilding {
   price: Resource[];
   tick: Resource[];
   citizens: number;
+  footprint: number;
 }
 
 const props = defineProps<{
@@ -81,13 +110,20 @@ const workers = ref(
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const signed = (n: number) => (n > 0 ? "+" + n : n.toString());
 
-watch(() => props.modelValue, (v) => (dialog.value = v));
+watch(
+  () => props.modelValue,
+  (v) => (dialog.value = v)
+);
 watch(dialog, (val) => emits("update:modelValue", val));
 
-watch(() => props.building, (b) => {
-  if (!b) return;
-  workers.value = props.sliderValues[b.name.toLowerCase()] ?? (b.citizens % 10) * 10;
-});
+watch(
+  () => props.building,
+  (b) => {
+    if (!b) return;
+    workers.value =
+      props.sliderValues[b.name.toLowerCase()] ?? (b.citizens % 10) * 10;
+  }
+);
 
 function updateSlider(value: number) {
   value = Math.round(value);
