@@ -4,13 +4,13 @@ import { useRouter } from "vue-router";
 import GameWindow from "@/components/GameWindow.vue";
 import StoreOverlay from "@/components/StoreOverlay.vue";
 import BuildingOverlay from "@/components/BuildingOverlay.vue";
-import MarketOverlay from '@/components/MarketOverlay.vue';
-import SellMarketItemOverlay from '@/components/SellMarketItemOverlay.vue';
-import type { MarketItemInfo } from "@/types";
+import MarketOverlay from "@/components/MarketOverlay.vue";
+import SellMarketItemOverlay from "@/components/SellMarketItemOverlay.vue";
 import StatusOverlay from "@/components/StatusOverlay.vue";
 import { getBackendIP, getUsername } from "@/utils";
 import { normalise } from "@/utils/resources";
 import type {
+  MarketItemInfo,
   RawResource,
   Resource,
   BootStrapBuilding,
@@ -25,6 +25,7 @@ interface OverlayBuilding {
   price: Resource[];
   tick: Resource[];
   citizens: number;
+  footprint: number;
 }
 
 const bootstrap = ref<BootStrap | null>(null);
@@ -52,6 +53,7 @@ import mine from "@/assets/buildings/mine.png";
 import sawmillPng from "@/assets/buildings/sawmill.png";
 import steelmill from "@/assets/buildings/steelmill.png";
 import windturbine from "@/assets/buildings/windturbine.png";
+import profile from "@/assets/ProfilePicture.png";
 import router from "@/router";
 
 const buildingImages: Record<string, string> = {
@@ -81,6 +83,7 @@ function openBuilding(buildingName: string) {
       price: normalise(meta.price),
       tick: normalise(meta.resources),
       citizens: meta.citizens,
+      footprint: meta.footprint,
     };
 
     showBuilding.value = true;
@@ -104,12 +107,24 @@ const myMarketItems = ref<MarketItemInfo[]>([]);
 const globalMarketItems = ref<MarketItemInfo[]>([]);
 
 function removeMyMarketItem(seller: string, id: number) {
-  console.log("🔍 removeMyMarketItem: trying to remove item with seller =", seller, "and id =", id);
+  console.log(
+    "🔍 removeMyMarketItem: trying to remove item with seller =",
+    seller,
+    "and id =",
+    id
+  );
   const before = myMarketItems.value.length;
   myMarketItems.value = myMarketItems.value.filter((item) => {
     const match = item.seller === seller && item.id === id;
     console.log("  Checking item:", item);
-    console.log("    item.seller === seller:", item.seller, "===", seller, "→", item.seller === seller);
+    console.log(
+      "    item.seller === seller:",
+      item.seller,
+      "===",
+      seller,
+      "→",
+      item.seller === seller
+    );
     console.log("    item.id === id:", item.id, "===", id, "→", item.id === id);
     console.log("    Match:", match);
     return !match;
@@ -119,12 +134,24 @@ function removeMyMarketItem(seller: string, id: number) {
 }
 
 function removeGlobalMarketItem(seller: string, id: number) {
-  console.log("🔍 removeGlobalMarketItem: trying to remove item with seller =", seller, "and id =", id);
+  console.log(
+    "🔍 removeGlobalMarketItem: trying to remove item with seller =",
+    seller,
+    "and id =",
+    id
+  );
   const before = globalMarketItems.value.length;
   globalMarketItems.value = globalMarketItems.value.filter((item) => {
     const match = item.seller === seller && item.id === id;
     console.log("  Checking item:", item);
-    console.log("    item.seller === seller:", item.seller, "===", seller, "→", item.seller === seller);
+    console.log(
+      "    item.seller === seller:",
+      item.seller,
+      "===",
+      seller,
+      "→",
+      item.seller === seller
+    );
     console.log("    item.id === id:", item.id, "===", id, "→", item.id === id);
     console.log("    Match:", match);
     return !match;
@@ -186,20 +213,19 @@ onMounted(() => {
         status.value = boot.worldStatus;
         console.log("Recieved static payload");
       }
-
     } catch (err) {
       console.error("Fel vid JSON-parse eller struktur:", err);
     }
   };
 
-  socket.onclose = () => { };
+  socket.onclose = () => {};
 
-  socket.onerror = () => { };
+  socket.onerror = () => {};
 
   const music = new Audio(backgroundMusic);
   music.volume = 0.4;
   music.loop = true;
-  music.play().catch(() => { });
+  music.play().catch(() => {});
 
   onUnmounted(() => {
     socket?.close();
@@ -210,24 +236,30 @@ onMounted(() => {
 function handleCitizens(buildingName: string, citizens: number) {
   console.log("sent building name: ", buildingName);
   console.log("sent amount of citizens: ", citizens);
-  socket?.send(JSON.stringify({
-    messageType: "setCitizens",
-    data: { buildingType: buildingName, citizens }
-  }));
+  socket?.send(
+    JSON.stringify({
+      messageType: "setCitizens",
+      data: { buildingType: buildingName, citizens },
+    })
+  );
 }
 
 function sellMarketItem(resource: string, quantity: number, price: number) {
-  socket?.send(JSON.stringify({
-    messageType: "addMarketItem",
-    data: { resource, quantity, cost: price }
-  }));
+  socket?.send(
+    JSON.stringify({
+      messageType: "addMarketItem",
+      data: { resource, quantity, cost: price },
+    })
+  );
 }
 
 function buyMarketItem(item: MarketItemInfo) {
-  socket?.send(JSON.stringify({
-    messageType: "buyMarketItem",
-    data: { seller: item.seller, marketItemID: item.id }
-  }));
+  socket?.send(
+    JSON.stringify({
+      messageType: "buyMarketItem",
+      data: { seller: item.seller, marketItemID: item.id },
+    })
+  );
 }
 
 function handleBuy(buildingName: string) {
@@ -236,7 +268,7 @@ function handleBuy(buildingName: string) {
 
 function showBuyStatus() {
   gotErrorMessage.value = true;
-  setTimeout(() => gotErrorMessage.value = false, 3000);
+  setTimeout(() => (gotErrorMessage.value = false), 3000);
 }
 
 function handleGameBuildingClick(id: string) {
@@ -249,43 +281,129 @@ function handleGameBuildingClick(id: string) {
     <div>
       <v-card flat>
         <v-layout>
-          <v-navigation-drawer expand-on-hover rail color="#3FA14F">
-            <v-list>
-              <v-list-item prepend-avatar="https://randomuser.me/api/portraits/women/85.jpg"
-                subtitle="sandra_a88@gmailcom" title="Sandra Adams" />
+          <v-navigation-drawer
+            app
+            permanent
+            width="165"
+            color="#3FA14F"
+            elevation="4"
+            clipped
+            class="sidebar"
+          >
+            <!-- User Info -->
+            <v-list dense nav class="pa-2">
+              <v-list-item
+                :prepend-avatar="profile"
+                :title="username ?? 'Guest'"
+                class="pl-0 text-subtitle-1"
+              />
             </v-list>
-            <v-divider />
-            <v-list density="compact" nav>
-              <v-list-item prepend-icon="mdi-store" title="Store" @click="showStore = true" />
-              <v-list-item prepend-icon="mdi-chart-line" title="Global Market" @click="showMarket = true" />
-              <v-list-item prepend-icon="mdi-chart-line" title="Sell Resources" @click="showSellMarketItem = true" />
-              <v-divider class="my-2" />
-              <v-list-subheader class="custom-list-subheader">Buildings</v-list-subheader>
-              <v-list-item v-for="b in status?.ownedBuildings || []" :key="b.name" :title="capitalize(b.name)"
-                prepend-icon="mdi-home-city" @click="openBuilding(b.name)" />
-              <v-divider class="my-2" />
-              <v-list-item prepend-icon="mdi-settings" title="Settings" />
-              <v-spacer />
-              <v-list-item prepend-icon="mdi-logout" title="Logout" @click="logout" />
-            </v-list>
-          </v-navigation-drawer>
 
-          <GameWindow :owned-buildings="status?.ownedBuildings.map((b) => b.name.toLowerCase()) || []"
-            @building-clicked="handleGameBuildingClick" />
+            <v-divider />
+
+            <!-- Main Menu Items -->
+            <v-list dense nav class="pa-2 flex-grow-1">
+              <v-list-subheader
+                class="custom-list-subheader pl-0"
+                style="font-size: 1rem; margin-left: 10px"
+              >
+                Market Place
+              </v-list-subheader>
+              <v-list-item
+                style="margin-left: 20px"
+                title="Store"
+                @click="showStore = true"
+                class="pl-0"
+                justify-start
+              />
+              <v-list-item
+                style="margin-left: 20px"
+                title="Global Market"
+                @click="showMarket = true"
+                class="pl-0"
+                justify-start
+              />
+              <v-list-item
+                style="margin-left: 20px"
+                title="Sell Resources"
+                @click="showSellMarketItem = true"
+                class="pl-0"
+                justify-start
+              />
+
+              <v-divider class="my-2" />
+
+              <v-list-subheader
+                class="custom-list-subheader pl-0"
+                style="font-size: 1rem; margin-left: 10px"
+              >
+                Buildings
+              </v-list-subheader>
+
+              <v-list-item
+                style="margin-left: 20px"
+                v-for="b in status?.ownedBuildings || []"
+                :key="b.name"
+                :title="capitalize(b.name)"
+                @click="openBuilding(b.name)"
+                class="pl-0"
+                justify-start
+              />
+            </v-list>
+
+            <template v-slot:append>
+              <div class="pa-2" style="color: white">
+                <v-btn
+                  block
+                  @click="logout"
+                  style="background-color: green; font-size: 1rem; pl-0"
+                >
+                  Logout
+                </v-btn>
+              </div>
+            </template>
+          </v-navigation-drawer>
+          <GameWindow
+            :owned-buildings="
+              status?.ownedBuildings.map((b) => b.name.toLowerCase()) || []
+            "
+            @building-clicked="handleGameBuildingClick"
+          />
         </v-layout>
       </v-card>
 
-      <MarketOverlay v-model="showMarket" :items="globalMarketItems" @buy-marketitem="buyMarketItem" />
-      <SellMarketItemOverlay v-model="showSellMarketItem" :status="status" :offers="myMarketItems"
-        @sell-marketitem="sellMarketItem" />
-      <StoreOverlay v-model="showStore" :status="status" :strap-by-name="strapByName" @buy-building="handleBuy" />
+      <MarketOverlay
+        v-model="showMarket"
+        :items="globalMarketItems"
+        @buy-marketitem="buyMarketItem"
+      />
+      <SellMarketItemOverlay
+        v-model="showSellMarketItem"
+        :status="status"
+        :offers="myMarketItems"
+        @sell-marketitem="sellMarketItem"
+      />
+      <StoreOverlay
+        v-model="showStore"
+        :status="status"
+        :strap-by-name="strapByName"
+        @buy-building="handleBuy"
+      />
       <StatusOverlay v-if="status" :status="status" />
-      <BuildingOverlay v-model="showBuilding" :building="selectedBuilding" :slider-values="buildingSliderValues"
-        @update-slider="updateSliderValue" @set-citizens="handleCitizens" />
+      <BuildingOverlay
+        v-model="showBuilding"
+        :building="selectedBuilding"
+        :slider-values="buildingSliderValues"
+        @update-slider="updateSliderValue"
+        @set-citizens="handleCitizens"
+      />
     </div>
 
     <teleport to="body">
-      <div v-if="gotErrorMessage" :class="['error-message', errorMessageSuccess ? 'success' : 'error']">
+      <div
+        v-if="gotErrorMessage"
+        :class="['error-message', errorMessageSuccess ? 'success' : 'error']"
+      >
         <p>{{ errorMessage }}</p>
       </div>
     </teleport>
