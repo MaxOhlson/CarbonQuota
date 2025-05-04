@@ -10,41 +10,6 @@ import StatusOverlay from "@/components/StatusOverlay.vue";
 import LeaderboardOverlay from "@/components/LeaderboardOverlay.vue";
 import { getBackendIP, getUsername } from "@/utils";
 import { normalise } from "@/utils/resources";
-import type {
-  MarketItemInfo,
-  RawResource,
-  Resource,
-  BootStrapBuilding,
-  WorldStatus,
-  BootStrap,
-} from "@/types.ts";
-
-interface OverlayBuilding {
-  name: string;
-  image: string;
-  description: string;
-  price: Resource[];
-  tick: Resource[];
-  citizens: number;
-  footprint: number;
-}
-
-const bootstrap = ref<BootStrap | null>(null);
-const strapByName = computed<Record<string, BootStrapBuilding>>(() =>
-  Object.fromEntries(
-    bootstrap.value?.strapBuildings.map((b) => [b.name.toLowerCase(), b]) ?? []
-  )
-);
-
-const status = ref<WorldStatus | null>(null);
-const showStore = ref(false);
-const showBuilding = ref(false);
-const showLeaderboard = ref(false);
-const showMarket = ref(false);
-const showSellMarketItem = ref(false);
-const selectedBuilding = ref<OverlayBuilding | null>(null);
-
-const buildingSliderValues: Record<string, number> = {};
 
 import backgroundMusic from "@/assets/backgroundMusic.mp3";
 import coalplant from "@/assets/buildings/coalplant.png";
@@ -59,6 +24,16 @@ import profile from "@/assets/ProfilePicture.png";
 import router from "@/router";
 import { RefSymbol } from "@vue/reactivity";
 
+import type {
+  MarketItemInfo,
+  RawResource,
+  Resource,
+  BootStrapBuilding,
+  WorldStatus,
+  BootStrap,
+  OverlayBuilding,
+} from "@/types.ts";
+
 const buildingImages: Record<string, string> = {
   coalplant,
   nuclearplant,
@@ -70,7 +45,34 @@ const buildingImages: Record<string, string> = {
   windturbine,
 };
 
+/// Bootstrap data is the initial data sent from the server, only once at join ///
+const bootstrap = ref<BootStrap | null>(null);
+const strapByName = computed<Record<string, BootStrapBuilding>>(() =>
+  Object.fromEntries(
+    bootstrap.value?.strapBuildings.map((b) => [b.name.toLowerCase(), b]) ?? []
+  )
+);
+
+const status = ref<WorldStatus | null>(null);
+
+/// Boolean values for showing overlays ///
+const showStore = ref(false);
+const showBuilding = ref(false);
+const showLeaderboard = ref(false);
+const showMarket = ref(false);
+const showSellMarketItem = ref(false);
+
+
+/// Helper function ///
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/// Handles building click/view ///
+const buildingSliderValues: Record<string, number> = {};
+const selectedBuilding = ref<OverlayBuilding | null>(null);
+
+function handleGameBuildingClick(id: string) {
+  openBuilding(id);
+}
 
 function openBuilding(buildingName: string) {
   const key = buildingName.toLowerCase();
@@ -93,76 +95,86 @@ function openBuilding(buildingName: string) {
   }
 }
 
+function updateSliderValue(buildingName: string, value: number) {
+  buildingSliderValues[buildingName] = value;
+}
+/// Showing error message ///
+const errorMessage = ref("");
+const errorMessageSuccess = ref(false);
+const gotErrorMessage = ref(false);
+
+function ShowErrorMessage() {
+  gotErrorMessage.value = true;
+  setTimeout(() => (gotErrorMessage.value = false), 3000);
+}
+
+/// Handling Market ///
+const myMarketItems = ref<MarketItemInfo[]>([]);
+const globalMarketItems = ref<MarketItemInfo[]>([]);
+
+function removeMyMarketItem(seller: string, id: number) {
+  const before = myMarketItems.value.length;
+  myMarketItems.value = myMarketItems.value.filter((item) => {
+    const match = item.seller === seller && item.id === id;
+    return !match;
+  });
+  const after = myMarketItems.value.length;
+}
+
+function removeGlobalMarketItem(seller: string, id: number) {
+  const before = globalMarketItems.value.length;
+  globalMarketItems.value = globalMarketItems.value.filter((item) => {
+    const match = item.seller === seller && item.id === id;
+    return !match;
+  });
+  const after = globalMarketItems.value.length;
+}
+
+function sellMarketItem(resource: string, quantity: number, price: number) {
+  socket?.send(
+    JSON.stringify({
+      messageType: "addMarketItem",
+      data: { resource, quantity, cost: price },
+    })
+  );
+}
+
+function buyMarketItem(item: MarketItemInfo) {
+  socket?.send(
+    JSON.stringify({
+      messageType: "buyMarketItem",
+      data: { seller: item.seller, marketItemID: item.id },
+    })
+  );
+}
+
+/// Send out buy and set citizens to backend ///
+function handleCitizens(buildingName: string, citizens: number) {
+  console.log("sent building name: ", buildingName);
+  console.log("sent amount of citizens: ", citizens);
+  if (selectedBuilding.value) {
+    selectedBuilding.value.citizens = citizens;
+  }
+  socket?.send(
+    JSON.stringify({
+      messageType: "setCitizens",
+      data: { buildingType: buildingName, citizens },
+    })
+  );
+}
+
+function handleBuy(buildingName: string) {
+  socket?.send(JSON.stringify({ messageType: "build", data: buildingName }));
+}
+
+/// Send logout message ///
 function logout() {
   socket!.send(JSON.stringify({ msgType: "logout", data: username }));
   router.push("/login");
 }
 
-function updateSliderValue(buildingName: string, value: number) {
-  buildingSliderValues[buildingName] = value;
-}
 
-const errorMessage = ref("");
-const errorMessageSuccess = ref(false);
-const gotErrorMessage = ref(false);
-
-const myMarketItems = ref<MarketItemInfo[]>([]);
-const globalMarketItems = ref<MarketItemInfo[]>([]);
-
-function removeMyMarketItem(seller: string, id: number) {
-  console.log(
-    "🔍 removeMyMarketItem: trying to remove item with seller =",
-    seller,
-    "and id =",
-    id
-  );
-  const before = myMarketItems.value.length;
-  myMarketItems.value = myMarketItems.value.filter((item) => {
-    const match = item.seller === seller && item.id === id;
-    console.log("  Checking item:", item);
-    console.log(
-      "    item.seller === seller:",
-      item.seller,
-      "===",
-      seller,
-      "→",
-      item.seller === seller
-    );
-    console.log("    item.id === id:", item.id, "===", id, "→", item.id === id);
-    console.log("    Match:", match);
-    return !match;
-  });
-  const after = myMarketItems.value.length;
-  console.log(`✅ Removed ${before - after} item(s) from myMarketItems`);
-}
-
-function removeGlobalMarketItem(seller: string, id: number) {
-  console.log(
-    "🔍 removeGlobalMarketItem: trying to remove item with seller =",
-    seller,
-    "and id =",
-    id
-  );
-  const before = globalMarketItems.value.length;
-  globalMarketItems.value = globalMarketItems.value.filter((item) => {
-    const match = item.seller === seller && item.id === id;
-    console.log("  Checking item:", item);
-    console.log(
-      "    item.seller === seller:",
-      item.seller,
-      "===",
-      seller,
-      "→",
-      item.seller === seller
-    );
-    console.log("    item.id === id:", item.id, "===", id, "→", item.id === id);
-    console.log("    Match:", match);
-    return !match;
-  });
-  const after = globalMarketItems.value.length;
-  console.log(`✅ Removed ${before - after} item(s) from globalMarketItems`);
-}
-
+/// Handling WebSocket ///
 const backendIP = getBackendIP();
 let socket: WebSocket | null = null;
 const username = getUsername();
@@ -189,7 +201,7 @@ onMounted(() => {
       } else if (msg.messageType === "errorMessage") {
         errorMessageSuccess.value = msg.data.isSuccess;
         errorMessage.value = msg.data.message;
-        showBuyStatus();
+        ShowErrorMessage();
         console.log("errorMessageSuccess", errorMessageSuccess.value);
         console.log("errorMessage", errorMessage.value);
         console.log("gotErrorMessage", gotErrorMessage.value);
@@ -243,50 +255,6 @@ onMounted(() => {
   });
 });
 
-function handleCitizens(buildingName: string, citizens: number) {
-  console.log("sent building name: ", buildingName);
-  console.log("sent amount of citizens: ", citizens);
-  if (selectedBuilding.value) {
-    selectedBuilding.value.citizens = citizens;
-  }
-  socket?.send(
-    JSON.stringify({
-      messageType: "setCitizens",
-      data: { buildingType: buildingName, citizens },
-    })
-  );
-}
-
-function sellMarketItem(resource: string, quantity: number, price: number) {
-  socket?.send(
-    JSON.stringify({
-      messageType: "addMarketItem",
-      data: { resource, quantity, cost: price },
-    })
-  );
-}
-
-function buyMarketItem(item: MarketItemInfo) {
-  socket?.send(
-    JSON.stringify({
-      messageType: "buyMarketItem",
-      data: { seller: item.seller, marketItemID: item.id },
-    })
-  );
-}
-
-function handleBuy(buildingName: string) {
-  socket?.send(JSON.stringify({ messageType: "build", data: buildingName }));
-}
-
-function showBuyStatus() {
-  gotErrorMessage.value = true;
-  setTimeout(() => (gotErrorMessage.value = false), 3000);
-}
-
-function handleGameBuildingClick(id: string) {
-  openBuilding(id);
-}
 </script>
 
 <template>

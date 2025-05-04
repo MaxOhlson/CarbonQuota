@@ -74,7 +74,7 @@ func (g *GameManager) BuyMarketItem(buyer string, seller string, marketItemId in
 	wasLoggedOut := false
 	sellerCity := g.World.GetCity(seller)
 	if sellerCity == nil {
-		// read in seller city, make the sell and then remove the city
+		// read in seller city, make the sell and then save and remove the city again
 		wasLoggedOut = true
 		sellerCity, _ = g.World.LoadCityIntoWorld(g.Database, seller)
 	}
