@@ -17,14 +17,6 @@ var (
 	carbonHalfLifeTicksLeft       = 10
 )
 
-// An item for sale
-type MarketItem struct {
-	ResourceType ResourceType
-	Quantity     int
-	Price        int
-	Id           int
-}
-
 // A City and all the information in contains
 type City struct {
 	ID                        uint
@@ -32,8 +24,6 @@ type City struct {
 	ElectricityTickGeneration int
 	Buildings                 []Building
 	Resources                 map[ResourceType]int
-	Market                    map[int]MarketItem
-	MarketCount               int
 }
 
 // Made to have everything we actually wanna save in city struct
@@ -49,57 +39,6 @@ type JsonCity struct {
 // binder till detta table, så inte gorm gör det automatiskt, hade problem att det blev fel city som laddades in
 func (JsonCity) TableName() string {
 	return "json_cities"
-}
-
-// Adds an item from the city to its market, returning a bool to indicate success
-func (c *City) AddToMarket(resourceType ResourceType, quantity int, price int) (bool, int) {
-	if resourceType == MoneyType || quantity <= 0 || price <= 0 {
-		return false, -1
-	}
-	fmt.Println("Adding to market: ", resourceType, quantity, price)
-	if val, ok := c.Resources[resourceType]; !ok || val < quantity {
-		return false, -1
-	}
-	marketItem := MarketItem{
-		ResourceType: resourceType,
-		Quantity:     quantity,
-		Price:        price,
-		Id:           c.MarketCount,
-	}
-
-	c.Market[c.MarketCount] = marketItem
-	c.MarketCount += 1
-	c.Resources[resourceType] -= quantity
-	return true, marketItem.Id
-}
-
-// Removes an item from the market by marketItemId to its city, returning a bool to indicate success
-func (c *City) RemoveFromMarket(id int) bool {
-	if _, ok := c.Market[id]; !ok {
-		return false
-	}
-	c.Resources[c.Market[id].ResourceType] += c.Market[id].Quantity
-	delete(c.Market, id)
-	return true
-}
-
-func (c *City) SellMarketItem(id int, buyer *City) error {
-	if c.Username == buyer.Username {
-		return errors.New("cannot sell to yourself")
-	}
-	if _, ok := c.Market[id]; !ok {
-		return errors.New("market item not found")
-	}
-	if buyer.Resources[MoneyType] < c.Market[id].Price {
-		return errors.New("not enough money")
-	}
-
-	buyer.Resources[MoneyType] -= c.Market[id].Price
-	c.Resources[MoneyType] += c.Market[id].Price
-	buyer.Resources[c.Market[id].ResourceType] += c.Market[id].Quantity
-	delete(c.Market, id)
-
-	return nil
 }
 
 func (c *City) GetScore() int {
@@ -124,7 +63,6 @@ func NewCityStandard(username string) *City {
 		Buildings:                 []Building{},
 		Resources:                 startingResources,
 		ElectricityTickGeneration: startingElectricityGeneration,
-		Market:                    make(map[int]MarketItem),
 	}
 	return &c
 }
@@ -138,7 +76,6 @@ func NewCity(username string, money int, startingCitizens int, ElectrcityTickGen
 		Buildings:                 []Building{},
 		Resources:                 resources,
 		ElectricityTickGeneration: ElectrcityTickGeneration,
-		Market:                    make(map[int]MarketItem),
 	}
 
 	return &c
@@ -153,7 +90,6 @@ func (c *City) ToJsonCity() *JsonCity {
 
 	// serialize the advanced struct to json strings
 	resourcesJSON, _ := json.Marshal(c.Resources)
-	marketJSON, _ := json.Marshal(c.Market)
 	buildingsJSON, _ := json.Marshal(jsonBuildings)
 
 	return &JsonCity{
@@ -161,7 +97,6 @@ func (c *City) ToJsonCity() *JsonCity {
 		Username:                  c.Username,
 		ElectricityTickGeneration: c.ElectricityTickGeneration,
 		ResourcesJSON:             string(resourcesJSON),
-		MarketJSON:                string(marketJSON),
 		BuildingsJSON:             string(buildingsJSON),
 	}
 }
@@ -221,7 +156,6 @@ func FromJsonCity(db *JsonCity) *City {
 		Username:                  db.Username,
 		ElectricityTickGeneration: db.ElectricityTickGeneration,
 		Resources:                 resources,
-		Market:                    market,
 		Buildings:                 buildings,
 	}
 }

@@ -194,8 +194,10 @@ onMounted(() => {
         console.log("errorMessage", errorMessage.value);
         console.log("gotErrorMessage", gotErrorMessage.value);
       } else if (msg.messageType === "responseSellMarketItem") {
+        console.log("responseSellMarketItem: ", msg.data);
         if (msg.data.seller === username) {
           myMarketItems.value.push(msg.data as MarketItemInfo);
+          console.log("responseSellMarketItem: ", msg.data);
           console.log("myMarketItems: ", myMarketItems.value);
         } else {
           globalMarketItems.value.push(msg.data as MarketItemInfo);
@@ -216,9 +218,8 @@ onMounted(() => {
         const boot = msg.data as BootStrap;
         bootstrap.value = boot;
         status.value = boot.worldStatus;
-        globalMarketItems.value = boot.globalMarketItems;
-        // NOTE: Struntar i att spara items i databasen så vill inte anävnda detta, bara jag som får dessa nu
-        myMarketItems.value = boot.myMarketItems;
+        globalMarketItems.value = boot.globalMarketItems ?? [];
+        myMarketItems.value = boot.myMarketItems ?? [];
         console.log("marketItems: ", globalMarketItems.value);
         console.log("Recieved static payload");
       }

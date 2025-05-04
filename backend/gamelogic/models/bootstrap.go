@@ -21,38 +21,6 @@ type BootStrap struct {
 	GlobalMarketItems []marketItemInfoMSG `json:"globalMarketItems"`
 }
 
-type marketItemInfoMSG struct {
-	Resource string `json:"resource"`
-	Quantity int    `json:"quantity"`
-	Cost     int    `json:"cost"`
-	Id       int    `json:"id"`
-	Seller   string `json:"seller"`
-}
-
-func (world *World) getAllMarketItems(username string) ([]marketItemInfoMSG, []marketItemInfoMSG) {
-	var myMarketItems []marketItemInfoMSG
-	var globalMarketItems []marketItemInfoMSG
-
-	for _, city := range world.Cities {
-		for _, m := range city.Market {
-			item := marketItemInfoMSG{
-				Resource: m.ResourceType.String(),
-				Quantity: m.Quantity,
-				Cost:     m.Price,
-				Id:       m.Id,
-				Seller:   city.Username,
-			}
-			if city.Username == username {
-				myMarketItems = append(myMarketItems, item)
-			} else {
-				globalMarketItems = append(globalMarketItems, item)
-			}
-		}
-	}
-
-	return myMarketItems, globalMarketItems
-}
-
 var DescMap = map[string]string{
 	"sawmill":      "Feeds on trees and burps out planks. Warning: may harm beavers.",
 	"mine":         "Automated drills extract deep-earth minerals, destabilizing crust layers and risking toxic exposure.",
@@ -85,7 +53,7 @@ func (world *World) GetJsonBootStrap(username string) BootStrap {
 			Footprint:   b.GetFootprint(),
 		})
 	}
-	myMarketItems, globalMarketItems := world.getAllMarketItems(username)
+	myMarketItems, globalMarketItems := world.GetAllMarketItems(username)
 	return BootStrap{
 		StrapBuildings:    strapBuildings,
 		Status:            world.GetStatus(username),
