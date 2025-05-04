@@ -228,6 +228,22 @@ func handleJoin(conn *websocket.Conn, data Message) {
 	}
 
 	_ = conn.WriteMessage(websocket.TextMessage, raw)
+
+	// send out all the market items that was stored in database to all clients
+	outMarketItems := Message{MessageType: "sendDatabaseMarketItems", Data: payload.MyMarketItems}
+	outMarketItemsJSON, err := json.Marshal(outMarketItems)
+	if err != nil {
+		log.Println("Failed to marshal statusInfo:", err)
+		return
+	}
+	for _, c := range clients {
+		err = c.conn.WriteMessage(websocket.TextMessage, outMarketItemsJSON)
+		if err != nil {
+			log.Println("Write error in error message", c.username, ":", err)
+			c.conn.Close()
+			delete(clients, c.conn)
+		}
+	}
 }
 
 func sendErrorMessage(client *Client, errorMessage ErrorMessage) {
@@ -244,7 +260,7 @@ func sendErrorMessage(client *Client, errorMessage ErrorMessage) {
 
 	err = client.conn.WriteMessage(websocket.TextMessage, outMessageJSON)
 	if err != nil {
-		log.Println("Write error in tick to", client.username, ":", err)
+		log.Println("Write error in error message", client.username, ":", err)
 		client.conn.Close()
 		delete(clients, client.conn)
 	}
