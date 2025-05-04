@@ -39,7 +39,7 @@ const strapByName = computed<Record<string, BootStrapBuilding>>(() =>
 const status = ref<WorldStatus | null>(null);
 const showStore = ref(false);
 const showBuilding = ref(false);
-const showLeaderboard = ref(true);
+const showLeaderboard = ref(false);
 const showMarket = ref(false);
 const showSellMarketItem = ref(false);
 const selectedBuilding = ref<OverlayBuilding | null>(null);
