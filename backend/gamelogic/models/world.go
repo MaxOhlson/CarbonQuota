@@ -7,6 +7,7 @@ import (
 	"CarbonQuest/database"
 )
 
+// TODO: någonting för att spara alla marketitems, alternativt en funktion som hämtar alla marketitems när man loggar in
 type World struct {
 	Cities      []*City
 	Environment Resource
@@ -82,15 +83,15 @@ func (w *World) RemoveCity(username string) {
 }
 
 func (w *World) GetCityByUsername(username string) *City {
-    w.mu.RLock()
-    defer w.mu.RUnlock()
+	w.mu.RLock()
+	defer w.mu.RUnlock()
 
-    for _, c := range w.Cities {
-        if c.Username == username {
-            return c
-        }
-    }
-    return nil
+	for _, c := range w.Cities {
+		if c.Username == username {
+			return c
+		}
+	}
+	return nil
 }
 
 // Ticks all citiies

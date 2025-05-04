@@ -34,4 +34,7 @@ export interface WorldStatus {
 export interface BootStrap {
   strapBuildings: BootStrapBuilding[];
   worldStatus: WorldStatus; // matches `json:"worldStatus"`
+  myMarketItems: MarketItemInfo[]; // matches `json:"myMarketItems"`
+  globalMarketItems: MarketItemInfo[]; // matches `json:"globalMarketItems"`
 }
+

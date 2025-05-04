@@ -3,19 +3,53 @@ package models
 /// Bootstrap module
 /// passed at beginning to connecting client to inform about prices etc.
 
-/// Boostrap information about building
+// / Boostrap information about building
 type BootStrapBuilding struct {
-	Citizens    int              `json:"citizens"`
-	Name        string           `json:"name"`
-	Description string           `json:"description"`
-	Price       []Resource       `json:"price"`
-	Resources   []Resource       `json:"resources"`
+	Citizens    int        `json:"citizens"`
+	Name        string     `json:"name"`
+	Description string     `json:"description"`
+	Price       []Resource `json:"price"`
+	Resources   []Resource `json:"resources"`
 }
 
-/// Top level information
+// / Top level information
 type BootStrap struct {
-	StrapBuildings []BootStrapBuilding `json:"strapBuildings"`
-	Status Status `json:"worldStatus"`
+	StrapBuildings    []BootStrapBuilding `json:"strapBuildings"`
+	Status            Status              `json:"worldStatus"`
+	MyMarketItems     []marketItemInfoMSG `json:"myMarketItems"`
+	GlobalMarketItems []marketItemInfoMSG `json:"globalMarketItems"`
+}
+
+type marketItemInfoMSG struct {
+	Resource string `json:"resource"`
+	Quantity int    `json:"quantity"`
+	Cost     int    `json:"cost"`
+	Id       int    `json:"id"`
+	Seller   string `json:"seller"`
+}
+
+func (world *World) getAllMarketItems(username string) ([]marketItemInfoMSG, []marketItemInfoMSG) {
+	var myMarketItems []marketItemInfoMSG
+	var globalMarketItems []marketItemInfoMSG
+
+	for _, city := range world.Cities {
+		for _, m := range city.Market {
+			item := marketItemInfoMSG{
+				Resource: m.ResourceType.String(),
+				Quantity: m.Quantity,
+				Cost:     m.Price,
+				Id:       m.Id,
+				Seller:   city.Username,
+			}
+			if city.Username == username {
+				myMarketItems = append(myMarketItems, item)
+			} else {
+				globalMarketItems = append(globalMarketItems, item)
+			}
+		}
+	}
+
+	return myMarketItems, globalMarketItems
 }
 
 var DescMap = map[string]string{
@@ -27,9 +61,8 @@ var DescMap = map[string]string{
 	"nuclearplant": "Splits atoms to power your island, but watch out for the nuclear meltdown!",
 }
 
-/// Serializes world into JSON object 'BootStrap'
+// / Serializes world into JSON object 'BootStrap'
 func (world *World) GetJsonBootStrap(username string) BootStrap {
-
 	buildings := []Building{
 		NewSawmill(),
 		NewMine(),
@@ -50,9 +83,11 @@ func (world *World) GetJsonBootStrap(username string) BootStrap {
 			Resources:   b.GetTickChange(),
 		})
 	}
-	
+	myMarketItems, globalMarketItems := world.getAllMarketItems(username)
 	return BootStrap{
-		StrapBuildings: strapBuildings,
-		Status: world.GetStatus(username),
+		StrapBuildings:    strapBuildings,
+		Status:            world.GetStatus(username),
+		MyMarketItems:     myMarketItems,
+		GlobalMarketItems: globalMarketItems,
 	}
 }

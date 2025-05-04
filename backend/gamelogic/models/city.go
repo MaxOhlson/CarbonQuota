@@ -166,6 +166,7 @@ func FromJsonCity(db *JsonCity) *City {
 	json.Unmarshal([]byte(db.MarketJSON), &market)
 	json.Unmarshal([]byte(db.BuildingsJSON), &dbBuildings)
 
+	fmt.Println("kallade på FromJsonCity, detta blev market", market)
 	if market == nil {
 		market = make(map[int]MarketItem)
 	}
