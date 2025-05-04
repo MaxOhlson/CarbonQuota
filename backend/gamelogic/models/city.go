@@ -11,6 +11,7 @@ import (
 
 var (
 	startingElectricityGeneration = 200
+	startingMoneyGeneration       = 200
 	startingMoney                 = 20000
 	startingCitizens              = 100
 )
@@ -28,6 +29,7 @@ type City struct {
 	ID                        uint
 	Username                  string
 	ElectricityTickGeneration int
+	MoneyTickGeneration       int
 	Buildings                 []Building
 	Resources                 map[ResourceType]int
 	Market                    map[int]MarketItem
@@ -39,6 +41,7 @@ type JsonCity struct {
 	ID                        uint `gorm:"primaryKey"`
 	Username                  string
 	ElectricityTickGeneration int
+	MoneyTickGeneration       int
 	BuildingsJSON             string
 	ResourcesJSON             string
 	MarketJSON                string
@@ -58,13 +61,13 @@ func (c *City) AddToMarket(resourceType ResourceType, quantity int, price int) (
 	if val, ok := c.Resources[resourceType]; !ok || val < quantity {
 		return false, -1
 	}
+
 	marketItem := MarketItem{
 		ResourceType: resourceType,
 		Quantity:     quantity,
 		Price:        price,
 		Id:           c.MarketCount,
 	}
-
 	c.Market[c.MarketCount] = marketItem
 	c.MarketCount += 1
 	c.Resources[resourceType] -= quantity
@@ -113,6 +116,7 @@ func NewCityStandard(username string) *City {
 		Buildings:                 []Building{},
 		Resources:                 startingResources,
 		ElectricityTickGeneration: startingElectricityGeneration,
+		MoneyTickGeneration:       startingMoneyGeneration,
 		Market:                    make(map[int]MarketItem),
 	}
 	return &c
@@ -127,6 +131,7 @@ func NewCity(username string, money int, startingCitizens int, ElectrcityTickGen
 		Buildings:                 []Building{},
 		Resources:                 resources,
 		ElectricityTickGeneration: ElectrcityTickGeneration,
+		MoneyTickGeneration:       startingMoneyGeneration,
 		Market:                    make(map[int]MarketItem),
 	}
 
@@ -149,6 +154,7 @@ func (c *City) ToJsonCity() *JsonCity {
 		ID:                        c.ID,
 		Username:                  c.Username,
 		ElectricityTickGeneration: c.ElectricityTickGeneration,
+		MoneyTickGeneration:       c.MoneyTickGeneration,
 		ResourcesJSON:             string(resourcesJSON),
 		MarketJSON:                string(marketJSON),
 		BuildingsJSON:             string(buildingsJSON),
@@ -208,6 +214,7 @@ func FromJsonCity(db *JsonCity) *City {
 		ID:                        db.ID,
 		Username:                  db.Username,
 		ElectricityTickGeneration: db.ElectricityTickGeneration,
+		MoneyTickGeneration:       db.MoneyTickGeneration,
 		Resources:                 resources,
 		Market:                    market,
 		Buildings:                 buildings,
@@ -260,6 +267,8 @@ func (c *City) CanApplyChanges(changes []Resource) bool {
 func (c *City) TickCity() int {
 	// Generate Energy, 20* sawmill cost, perhaps a good balance
 	c.Resources[ElectricityType] += c.ElectricityTickGeneration
+	// Generate money, 20 per tick CAN BE CHANGED
+	c.Resources[MoneyType] += c.MoneyTickGeneration
 
 	// Loop through the buildings
 	for _, building := range c.Buildings {
