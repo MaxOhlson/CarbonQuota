@@ -18,6 +18,7 @@ const (
 	ElectricityType
 	WaterType
 	PollutionType
+	CarbonFootprintType
 	EnvironmentType
 	CoalType
 )
@@ -25,7 +26,7 @@ const (
 func (r ResourceType) String() string {
 	return [...]string{
 		"Oil", "Citizens", "Money", "Tree", "Steel", "Electricity",
-		"Water", "Pollution", "Environment", "Coal",
+		"Water", "Pollution", "CarbonFootprint","Environment", "Coal",
 	}[r]
 }
 
