@@ -57,6 +57,7 @@ import steelmill from "@/assets/buildings/steelmill.png";
 import windturbine from "@/assets/buildings/windturbine.png";
 import profile from "@/assets/ProfilePicture.png";
 import router from "@/router";
+import { RefSymbol } from "@vue/reactivity";
 
 const buildingImages: Record<string, string> = {
   coalplant,
@@ -244,6 +245,9 @@ onMounted(() => {
 function handleCitizens(buildingName: string, citizens: number) {
   console.log("sent building name: ", buildingName);
   console.log("sent amount of citizens: ", citizens);
+  if (selectedBuilding.value) {
+    selectedBuilding.value.citizens = citizens;
+  }
   socket?.send(
     JSON.stringify({
       messageType: "setCitizens",
