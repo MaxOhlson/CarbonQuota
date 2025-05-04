@@ -30,6 +30,12 @@ export interface WorldStatus {
   notOwnedBuildings: string[];
   privateResources: Record<string, number>;
   globalResources: Record<string, number>;
+  leaderboard: LeaderboardUser[];
+}
+
+export interface LeaderboardUser {
+  name: string;
+  score: number;
 }
 
 export interface BootStrap {

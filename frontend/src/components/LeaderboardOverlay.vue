@@ -1,0 +1,75 @@
+<template>
+  <teleport to="body">
+    <div v-if="dialog" class="overlay-background" @click.self="close">
+      <div class="overlay-card">
+        <h2>Topplista</h2>
+        <ul>
+          <li v-for="(user, index) in leaderboard" :key="user.username">
+            <strong>{{ index + 1 }}. {{ user.username }}</strong> – Poäng: {{ user.score }}
+          </li>
+        </ul>
+      </div>
+    </div>
+  </teleport>
+</template>
+
+<script setup lang="ts">
+import { ref, watch } from 'vue'
+import type { LeaderboardUser } from '@/types.ts'
+
+const props = defineProps<{
+  modelValue: boolean
+  leaderboard: LeaderboardUser[]
+}>()
+
+const emit = defineEmits<{
+  (e: 'update:modelValue', value: boolean): void
+}>()
+
+const dialog = ref(props.modelValue)
+
+watch(() => props.modelValue, (v) => (dialog.value = v))
+watch(dialog, (v) => emit('update:modelValue', v))
+
+function close() {
+  dialog.value = false
+}
+</script>
+
+<style scoped>
+.overlay-background {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+}
+
+.overlay-card {
+  background-color: white;
+  padding: 24px;
+  border-radius: 12px;
+  width: 90%;
+  max-width: 400px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+}
+
+.overlay-card h2 {
+  margin-top: 0;
+}
+
+.overlay-card ul {
+  list-style-type: none;
+  padding: 0;
+  margin: 16px 0;
+}
+
+.overlay-card li {
+  margin-bottom: 10px;
+}
+</style>

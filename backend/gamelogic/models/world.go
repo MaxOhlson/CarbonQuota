@@ -1,7 +1,9 @@
 package models
 
 import (
+	"fmt"
 	"slices"
+	"sort"
 	"sync"
 
 	"CarbonQuest/database"
@@ -17,10 +19,37 @@ type World struct {
 // A status is owned buildings, not owned buildings, private and global resources, the purpose is that it
 // has all the data that needs to show in the front end, and is sent to the front end every tick
 type Status struct {
-	OwnedBuildings    []JsonBuilding `json:"ownedBuildings"`
-	NotOwnedBuildings []string       `json:"notOwnedBuildings"`
-	PrivateResources  map[string]int `json:"privateResources"`
-	GlobalResources   map[string]int `json:"globalResources"`
+	OwnedBuildings    []JsonBuilding    `json:"ownedBuildings"`
+	NotOwnedBuildings []string          `json:"notOwnedBuildings"`
+	PrivateResources  map[string]int    `json:"privateResources"`
+	GlobalResources   map[string]int    `json:"globalResources"`
+	Leaderboard       []LeaderboardUser `json:"leaderboard"`
+}
+
+// Send a sorted list of users and their scores
+type LeaderboardUser struct {
+	Username string `json:"username"`
+	Score    int    `json:"score"`
+}
+
+func (w *World) GetLeaderboard() []LeaderboardUser {
+	w.mu.RLock()
+	leaderboard := make([]LeaderboardUser, len(w.Cities))
+	for i, c := range w.Cities {
+		leaderboard[i] = LeaderboardUser{
+			Username: c.Username,
+			Score:    c.GetScore(),
+		}
+	}
+	w.mu.RUnlock()
+
+	// Sort the leaderboard by score in descending order
+	sort.Slice(leaderboard, func(city1, city2 int) bool {
+		return leaderboard[city1].Score > leaderboard[city2].Score
+	})
+
+	fmt.Println("leaderboard: ", leaderboard)
+	return leaderboard
 }
 
 // Initializes a new world with an empty list of cities and a default environment
@@ -116,6 +145,7 @@ func (w *World) GetStatus(username string) Status {
 		NotOwnedBuildings: []string{},
 		PrivateResources:  make(map[string]int),
 		GlobalResources:   make(map[string]int),
+		Leaderboard:       w.GetLeaderboard(),
 	}
 
 	// NOTE: dont forget to add buildings here aswell
