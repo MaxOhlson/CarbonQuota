@@ -9,11 +9,12 @@ import (
 // Global variables
 // TODO: Some of these should be in world or server, it just makes more sense
 const carbonHalfLifeTicks = 10
+
 var (
 	startingElectricityGeneration = 200
 	startingMoney                 = 20000
 	startingCitizens              = 100
-	carbonHalfLifeTicksLeft = 10
+	carbonHalfLifeTicksLeft       = 10
 )
 
 // An item for sale
@@ -101,14 +102,22 @@ func (c *City) SellMarketItem(id int, buyer *City) error {
 	return nil
 }
 
+func (c *City) GetScore() int {
+	money := c.Resources[MoneyType]
+	citizens := c.Resources[CitizensType]
+	carbonFootprint := c.Resources[CarbonFootprintType]
+
+	return (money + citizens) - carbonFootprint
+}
+
 func NewCityStandard(username string) *City {
 	startingResources := map[ResourceType]int{
-		MoneyType:       startingMoney,
-		CitizensType:    startingCitizens,
-		ElectricityType: startingElectricityGeneration,
-		TreeType:        0,
-		PollutionType:   0,
-		CarbonFootprintType:   0,
+		MoneyType:           startingMoney,
+		CitizensType:        startingCitizens,
+		ElectricityType:     startingElectricityGeneration,
+		TreeType:            0,
+		PollutionType:       0,
+		CarbonFootprintType: 0,
 	}
 	c := City{
 		Username:                  username,
@@ -285,13 +294,13 @@ func (c *City) TickCity() int {
 	// CarbonFootprintType += c.Resources[PollutionType]
 	c.Resources[CarbonFootprintType] += c.Resources[PollutionType]
 
-	//id it tie to half the CarbonFootprint
-	carbonHalfLifeTicksLeft -= 1;
+	// id it tie to half the CarbonFootprint
+	carbonHalfLifeTicksLeft -= 1
 	if carbonHalfLifeTicksLeft <= 0 {
-		var oldCF = c.Resources[CarbonFootprintType];
-		c.Resources[CarbonFootprintType] = int(float64(oldCF)/1.2);
-		//reset counter for half
-		carbonHalfLifeTicksLeft = carbonHalfLifeTicks;
+		oldCF := c.Resources[CarbonFootprintType]
+		c.Resources[CarbonFootprintType] = int(float64(oldCF) / 1.2)
+		// reset counter for half
+		carbonHalfLifeTicksLeft = carbonHalfLifeTicks
 	}
 
 	// Calculate Pollution
