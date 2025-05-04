@@ -10,6 +10,7 @@ type BootStrapBuilding struct {
 	Description string     `json:"description"`
 	Price       []Resource `json:"price"`
 	Resources   []Resource `json:"resources"`
+	Footprint   int        `json:"footprint"`
 }
 
 // / Top level information
@@ -81,6 +82,7 @@ func (world *World) GetJsonBootStrap(username string) BootStrap {
 			Citizens:    b.GetCitizens(),
 			Description: DescMap[b.GetName()],
 			Resources:   b.GetTickChange(),
+			Footprint:   b.GetFootprint(),
 		})
 	}
 	myMarketItems, globalMarketItems := world.getAllMarketItems(username)

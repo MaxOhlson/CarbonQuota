@@ -22,6 +22,7 @@ export interface BootStrapBuilding {
   description: string;
   price: RawResource[];
   resources: RawResource[];
+  footprint: number;
 }
 
 export interface WorldStatus {
@@ -37,4 +38,3 @@ export interface BootStrap {
   myMarketItems: MarketItemInfo[]; // matches `json:"myMarketItems"`
   globalMarketItems: MarketItemInfo[]; // matches `json:"globalMarketItems"`
 }
-
