@@ -12,7 +12,7 @@ func NewMine() *Mine {
 			Citizens:  0,
 			Footprint: 50,
 			Name:      "mine",
-			Cost:      []Resource{{Type: MoneyType, Amount: 50000}},
+			Cost:      []Resource{{Type: MoneyType, Amount: 15000}},
 			TickChange: []Resource{
 				{Type: TreeType, Amount: -10},
 				{Type: SteelType, Amount: 10},

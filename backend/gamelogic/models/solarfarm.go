@@ -13,11 +13,11 @@ func NewSolarFarm() *SolarFarm {
 			Footprint: 0,
 			Name:      "solarfarm",
 			Cost: []Resource{
-				{Type: MoneyType, Amount: 200000},
+				{Type: MoneyType, Amount: 20000},
 				{Type: SteelType, Amount: 10000},
 			},
 			TickChange: []Resource{
-				{Type: ElectricityType, Amount: 100},
+				{Type: ElectricityType, Amount: 150},
 			},
 		},
 	}

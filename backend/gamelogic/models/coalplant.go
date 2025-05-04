@@ -12,7 +12,7 @@ func NewCoalPlant() *CoalPlant {
 			Citizens:  0,
 			Footprint: 500,
 			Name:      "coalplant",
-			Cost:      []Resource{{Type: MoneyType, Amount: 100000}},
+			Cost:      []Resource{{Type: MoneyType, Amount: 10000}},
 			TickChange: []Resource{
 				{Type: CoalType, Amount: -10},
 				{Type: ElectricityType, Amount: 200},
