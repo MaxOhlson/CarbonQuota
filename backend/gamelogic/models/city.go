@@ -20,6 +20,7 @@ type MarketItem struct {
 	ResourceType ResourceType
 	Quantity     int
 	Price        int
+	Id           int
 }
 
 // A City and all the information in contains
@@ -29,7 +30,8 @@ type City struct {
 	ElectricityTickGeneration int
 	Buildings                 []Building
 	Resources                 map[ResourceType]int
-	Market                    []MarketItem
+	Market                    map[int]MarketItem
+	MarketCount               int
 }
 
 // Made to have everything we actually wanna save in city struct
@@ -37,9 +39,9 @@ type JsonCity struct {
 	ID                        uint `gorm:"primaryKey"`
 	Username                  string
 	ElectricityTickGeneration int
+	BuildingsJSON             string
 	ResourcesJSON             string
 	MarketJSON                string
-	BuildingsJSON             string
 }
 
 // binder till detta table, så inte gorm gör det automatiskt, hade problem att det blev fel city som laddades in
@@ -48,26 +50,54 @@ func (JsonCity) TableName() string {
 }
 
 // Adds an item from the city to its market, returning a bool to indicate success
-func (c *City) AddToMarket(resourceType ResourceType, quantity int, price int) bool {
-	if c.Resources[resourceType] < quantity {
-		return false
+func (c *City) AddToMarket(resourceType ResourceType, quantity int, price int) (bool, int) {
+	if resourceType == MoneyType || quantity <= 0 || price <= 0 {
+		return false, -1
 	}
-	c.Market = append(c.Market, MarketItem{
+	fmt.Println("Adding to market: ", resourceType, quantity, price)
+	if val, ok := c.Resources[resourceType]; !ok || val < quantity {
+		return false, -1
+	}
+	marketItem := MarketItem{
 		ResourceType: resourceType,
 		Quantity:     quantity,
 		Price:        price,
-	})
+		Id:           c.MarketCount,
+	}
+
+	c.Market[c.MarketCount] = marketItem
+	c.MarketCount += 1
 	c.Resources[resourceType] -= quantity
+	return true, marketItem.Id
+}
+
+// Removes an item from the market by marketItemId to its city, returning a bool to indicate success
+func (c *City) RemoveFromMarket(id int) bool {
+	if _, ok := c.Market[id]; !ok {
+		return false
+	}
+	c.Resources[c.Market[id].ResourceType] += c.Market[id].Quantity
+	delete(c.Market, id)
 	return true
 }
 
-// Removes an item from the market to its city, returning a bool to indicate success
-func (c *City) RemoveFromMarket(index int) bool {
-	if index < 0 || index >= len(c.Market) {
-		return false
+func (c *City) SellMarketItem(id int, buyer *City) error {
+	if c.Username == buyer.Username {
+		return errors.New("cannot sell to yourself")
 	}
-	c.Market = append(c.Market[:index], c.Market[index+1:]...) // slice by index
-	return true
+	if _, ok := c.Market[id]; !ok {
+		return errors.New("market item not found")
+	}
+	if buyer.Resources[MoneyType] < c.Market[id].Price {
+		return errors.New("not enough money")
+	}
+
+	buyer.Resources[MoneyType] -= c.Market[id].Price
+	c.Resources[MoneyType] += c.Market[id].Price
+	buyer.Resources[c.Market[id].ResourceType] += c.Market[id].Quantity
+	delete(c.Market, id)
+
+	return nil
 }
 
 func NewCityStandard(username string) *City {
@@ -83,6 +113,7 @@ func NewCityStandard(username string) *City {
 		Buildings:                 []Building{},
 		Resources:                 startingResources,
 		ElectricityTickGeneration: startingElectricityGeneration,
+		Market:                    make(map[int]MarketItem),
 	}
 	return &c
 }
@@ -96,6 +127,7 @@ func NewCity(username string, money int, startingCitizens int, ElectrcityTickGen
 		Buildings:                 []Building{},
 		Resources:                 resources,
 		ElectricityTickGeneration: ElectrcityTickGeneration,
+		Market:                    make(map[int]MarketItem),
 	}
 
 	return &c
@@ -125,7 +157,7 @@ func (c *City) ToJsonCity() *JsonCity {
 
 func FromJsonCity(db *JsonCity) *City {
 	var resources map[ResourceType]int
-	var market []MarketItem
+	var market map[int]MarketItem
 	var dbBuildings []JsonBuilding
 	var buildings []Building
 
@@ -134,6 +166,9 @@ func FromJsonCity(db *JsonCity) *City {
 	json.Unmarshal([]byte(db.MarketJSON), &market)
 	json.Unmarshal([]byte(db.BuildingsJSON), &dbBuildings)
 
+	if market == nil {
+		market = make(map[int]MarketItem)
+	}
 	// recreate the buildings from json string (from database)
 	for _, b := range dbBuildings {
 		switch b.Name {

@@ -81,6 +81,18 @@ func (w *World) RemoveCity(username string) {
 	w.mu.Unlock()
 }
 
+func (w *World) GetCityByUsername(username string) *City {
+    w.mu.RLock()
+    defer w.mu.RUnlock()
+
+    for _, c := range w.Cities {
+        if c.Username == username {
+            return c
+        }
+    }
+    return nil
+}
+
 // Ticks all citiies
 func (w *World) Tick() {
 	var pollutionChange int
@@ -158,4 +170,15 @@ func (w *World) GetStatus(username string) Status {
 	w.mu.Unlock()
 
 	return status
+}
+
+func (w *World) GetCity(username string) *City {
+	w.mu.RLock()
+	defer w.mu.RUnlock()
+	for _, c := range w.Cities {
+		if c.Username == username {
+			return c
+		}
+	}
+	return nil
 }

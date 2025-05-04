@@ -1,45 +1,58 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, Static } from "vue";
+import { ref, onMounted, onUnmounted, computed } from "vue";
 import { useRouter } from "vue-router";
 import GameWindow from "@/components/GameWindow.vue";
 import StoreOverlay from "@/components/StoreOverlay.vue";
 import BuildingOverlay from "@/components/BuildingOverlay.vue";
+import MarketOverlay from '@/components/MarketOverlay.vue';
+import SellMarketItemOverlay from '@/components/SellMarketItemOverlay.vue';
+import type { MarketItemInfo } from "@/types";
+import StatusOverlay from "@/components/StatusOverlay.vue";
 import { getBackendIP, getUsername } from "@/utils";
-// Import background music file
-import backgroundMusic from "@/assets/backgroundMusic.mp3"; // Background music file
+import { normalise } from "@/utils/resources";
+import type {
+  RawResource,
+  Resource,
+  BootStrapBuilding,
+  WorldStatus,
+  BootStrap,
+} from "@/types.ts";
 
-const router = useRouter();
-
-const ownedBuildings = ref<string[]>(["sawmill", "waterpump", "steelmill"]);
-const showStore = ref(false);
-const showBuilding = ref(false);
-const selectedBuilding = ref<{
+interface OverlayBuilding {
   name: string;
   image: string;
-  materials: { name: string; ratePerWorker: number }[];
-} | null>(null);
+  description: string;
+  price: Resource[];
+  tick: Resource[];
+  citizens: number;
+}
 
-// Store slider values per building
-const buildingSliderValues: Record<string, number> = {
-  sawmill: 50,
-  elephant: 50,
-  steelmill: 50,
-};
+const bootstrap = ref<BootStrap | null>(null);
+const strapByName = computed<Record<string, BootStrapBuilding>>(() =>
+  Object.fromEntries(
+    bootstrap.value?.strapBuildings.map((b) => [b.name.toLowerCase(), b]) ?? []
+  )
+);
 
-// Building images mapping
+const status = ref<WorldStatus | null>(null);
+const showStore = ref(false);
+const showBuilding = ref(false);
+const showMarket = ref(false);
+const showSellMarketItem = ref(false);
+const selectedBuilding = ref<OverlayBuilding | null>(null);
+
+const buildingSliderValues: Record<string, number> = {};
+
+import backgroundMusic from "@/assets/backgroundMusic.mp3";
 import coalplant from "@/assets/buildings/coalplant.png";
 import nuclearplant from "@/assets/buildings/nuclearplant.png";
 import solarfarm from "@/assets/buildings/solarfarm.png";
 import waterpump from "@/assets/buildings/waterpump.png";
 import mine from "@/assets/buildings/mine.png";
-import sawmill from "@/assets/buildings/sawmill.png";
+import sawmillPng from "@/assets/buildings/sawmill.png";
 import steelmill from "@/assets/buildings/steelmill.png";
 import windturbine from "@/assets/buildings/windturbine.png";
-import StatusOverlay from "@/components/StatusOverlay.vue";
-
-function capitalize(str: string): string {
-  return str.charAt(0).toUpperCase() + str.slice(1);
-}
+import router from "@/router";
 
 const buildingImages: Record<string, string> = {
   coalplant,
@@ -47,85 +60,82 @@ const buildingImages: Record<string, string> = {
   solarfarm,
   waterpump,
   mine,
-  sawmill,
+  sawmill: sawmillPng,
   steelmill,
   windturbine,
 };
-// TODO: hardcoded values, should be fetched from backend
-const buildingMaterials: Record<
-  string,
-  { name: string; ratePerWorker: number }[]
-> = {
-  sawmill: [{ name: "Wood", ratePerWorker: 1 }],
-  waterpump: [{ name: "Water", ratePerWorker: 2 }],
-  steelmill: [{ name: "Steel", ratePerWorker: 3 }],
-  coalplant: [{ name: "Energy", ratePerWorker: 4 }],
-  nuclearplant: [{ name: "Energy", ratePerWorker: 7 }],
-  solarfarm: [{ name: "Energy", ratePerWorker: 5 }],
-  windturbine: [{ name: "Energy", ratePerWorker: 5 }],
-  mine: [
-    { name: "Iron", ratePerWorker: 2 },
-    { name: "Coal", ratePerWorker: 1 },
-  ],
-};
 
-const buildingPrices: Record<string, number> = {
-  coalplant: 20000,
-  nuclearplant: 10000,
-  solarfarm: 15000,
-  waterpump: 4000,
-  mine: 80000,
-  sawmill: 12322,
-  steelmill: 12000,
-  windturbine: 70000,
-};
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-// Open Building Overlay
 function openBuilding(buildingName: string) {
-  if (!showStore.value) {
-    const key = buildingName.toLowerCase();
+  const key = buildingName.toLowerCase();
+  const meta = strapByName.value[key];
+  console.log("building key" + key);
+  console.log(meta);
 
+  if (!showStore.value && meta) {
     selectedBuilding.value = {
-      name: capitalize(key),
-      image: buildingImages[key] || "",
-      materials: buildingMaterials[key] || [],
+      name: capitalize(meta.name),
+      image: buildingImages[key] ?? "",
+      description: meta.description,
+      price: normalise(meta.price),
+      tick: normalise(meta.resources),
+      citizens: meta.citizens,
     };
 
     showBuilding.value = true;
   }
 }
 
-// Handle logout
 function logout() {
   socket!.send(JSON.stringify({ msgType: "logout", data: username }));
-  // TODO: varför stänger vi inte denna längre?
-  //socket!.close();
   router.push("/login");
 }
 
-// Handle slider value update
 function updateSliderValue(buildingName: string, value: number) {
   buildingSliderValues[buildingName] = value;
 }
 
-const backgroundMusicAudio = ref<HTMLAudioElement | null>(null);
-const backendIP = getBackendIP();
-let socket: WebSocket | null = null;
-let username: string | null = getUsername();
-
-const status = ref<{
-  ownedBuildings: {
-    name: string;
-    citizens: number;
-  }[];
-  notOwnedBuildings: string[];
-  privateResources: Record<string, number>;
-  globalResources: Record<string, number>;
-} | null>(null);
-
 const errorMessage = ref("");
 const errorMessageSuccess = ref(false);
 const gotErrorMessage = ref(false);
+
+const myMarketItems = ref<MarketItemInfo[]>([]);
+const globalMarketItems = ref<MarketItemInfo[]>([]);
+
+function removeMyMarketItem(seller: string, id: number) {
+  console.log("🔍 removeMyMarketItem: trying to remove item with seller =", seller, "and id =", id);
+  const before = myMarketItems.value.length;
+  myMarketItems.value = myMarketItems.value.filter((item) => {
+    const match = item.seller === seller && item.id === id;
+    console.log("  Checking item:", item);
+    console.log("    item.seller === seller:", item.seller, "===", seller, "→", item.seller === seller);
+    console.log("    item.id === id:", item.id, "===", id, "→", item.id === id);
+    console.log("    Match:", match);
+    return !match;
+  });
+  const after = myMarketItems.value.length;
+  console.log(`✅ Removed ${before - after} item(s) from myMarketItems`);
+}
+
+function removeGlobalMarketItem(seller: string, id: number) {
+  console.log("🔍 removeGlobalMarketItem: trying to remove item with seller =", seller, "and id =", id);
+  const before = globalMarketItems.value.length;
+  globalMarketItems.value = globalMarketItems.value.filter((item) => {
+    const match = item.seller === seller && item.id === id;
+    console.log("  Checking item:", item);
+    console.log("    item.seller === seller:", item.seller, "===", seller, "→", item.seller === seller);
+    console.log("    item.id === id:", item.id, "===", id, "→", item.id === id);
+    console.log("    Match:", match);
+    return !match;
+  });
+  const after = globalMarketItems.value.length;
+  console.log(`✅ Removed ${before - after} item(s) from globalMarketItems`);
+}
+
+const backendIP = getBackendIP();
+let socket: WebSocket | null = null;
+const username = getUsername();
 
 onMounted(() => {
   socket = new WebSocket(`ws://${backendIP}/ws`);
@@ -143,17 +153,40 @@ onMounted(() => {
       const msg = JSON.parse(event.data);
 
       if (msg.messageType === "statusInfo") {
-        status.value = msg.data;
+        status.value = msg.data as WorldStatus;
         console.log(status.value);
       } else if (msg.messageType === "errorMessage") {
         errorMessageSuccess.value = msg.data.isSuccess;
         errorMessage.value = msg.data.message;
         showBuyStatus();
-        // Debug print
         console.log("errorMessageSuccess", errorMessageSuccess.value);
         console.log("errorMessage", errorMessage.value);
         console.log("gotErrorMessage", gotErrorMessage.value);
+      } else if (msg.messageType === "responseSellMarketItem") {
+        if (msg.data.seller === username) {
+          myMarketItems.value.push(msg.data as MarketItemInfo);
+          console.log("myMarketItems: ", myMarketItems.value);
+        } else {
+          globalMarketItems.value.push(msg.data as MarketItemInfo);
+          console.log("globalMarketItems: ", globalMarketItems.value);
+        }
+      } else if (msg.messageType === "responseBuyMarketItem") {
+        const seller = msg.data.seller;
+        const marketItemID = msg.data.marketItemID;
+        console.log("responseBuyMarketItem: seller: ", seller);
+        console.log("responseBuyMarketItem: marketItemID: ", marketItemID);
+        if (seller === username) {
+          removeMyMarketItem(seller, marketItemID);
+        } else {
+          removeGlobalMarketItem(seller, marketItemID);
+        }
+      } else if (msg.messageType === "static_payload") {
+        const boot = msg.data as BootStrap;
+        bootstrap.value = boot;
+        status.value = boot.worldStatus;
+        console.log("Recieved static payload");
       }
+
     } catch (err) {
       console.error("Fel vid JSON-parse eller struktur:", err);
     }
@@ -163,128 +196,99 @@ onMounted(() => {
 
   socket.onerror = () => { };
 
-  // Start the background music when the app is loaded
-  backgroundMusicAudio.value = new Audio(backgroundMusic);
-  backgroundMusicAudio.value.volume = 0.4;
-  backgroundMusicAudio.value.loop = true; // Loop the music
-  backgroundMusicAudio.value.play().catch((err) => {
-    console.warn("Autoplay prevented:", err);
+  const music = new Audio(backgroundMusic);
+  music.volume = 0.4;
+  music.loop = true;
+  music.play().catch(() => { });
+
+  onUnmounted(() => {
+    socket?.close();
+    music.pause();
   });
 });
 
-function handleBuy(buildingName: string) {
-  socket?.send(
-    JSON.stringify({
-      messageType: "build",
-      data: buildingName,
-    })
-  );
-}
-
 function handleCitizens(buildingName: string, citizens: number) {
-  console.log("sent building name: ", buildingName)
-  console.log("sent amount of citizens: ", citizens)
-
-  socket?.send(
-    JSON.stringify({
-      messageType: "setCitizens",
-      data: {
-        buildingType: buildingName,
-        citizens: citizens,
-      },
-    })
-  );
+  console.log("sent building name: ", buildingName);
+  console.log("sent amount of citizens: ", citizens);
+  socket?.send(JSON.stringify({
+    messageType: "setCitizens",
+    data: { buildingType: buildingName, citizens }
+  }));
 }
 
+function sellMarketItem(resource: string, quantity: number, price: number) {
+  socket?.send(JSON.stringify({
+    messageType: "addMarketItem",
+    data: { resource, quantity, cost: price }
+  }));
+}
 
-onUnmounted(() => {
-  socket?.close();
-});
+function buyMarketItem(item: MarketItemInfo) {
+  socket?.send(JSON.stringify({
+    messageType: "buyMarketItem",
+    data: { seller: item.seller, marketItemID: item.id }
+  }));
+}
 
-function handleGameBuildingClick(buildingId: string) {
-  openBuilding(buildingId); // Reuse your open logic
+function handleBuy(buildingName: string) {
+  socket?.send(JSON.stringify({ messageType: "build", data: buildingName }));
 }
 
 function showBuyStatus() {
-  gotErrorMessage.value = true
-  setTimeout(() => {
-    gotErrorMessage.value = false
-  }, 3000)
+  gotErrorMessage.value = true;
+  setTimeout(() => gotErrorMessage.value = false, 3000);
+}
+
+function handleGameBuildingClick(id: string) {
+  openBuilding(id);
 }
 </script>
 
 <template>
   <v-app>
-    <!-- Main app content -->
     <div>
       <v-card flat>
         <v-layout>
-          <!-- Sidebar Navigation -->
           <v-navigation-drawer expand-on-hover rail color="#3FA14F">
             <v-list>
               <v-list-item prepend-avatar="https://randomuser.me/api/portraits/women/85.jpg"
                 subtitle="sandra_a88@gmailcom" title="Sandra Adams" />
             </v-list>
-
             <v-divider />
-
             <v-list density="compact" nav>
-              <v-list-item prepend-icon="mdi-store" title="Store" value="store" @click="showStore = true" />
-
+              <v-list-item prepend-icon="mdi-store" title="Store" @click="showStore = true" />
+              <v-list-item prepend-icon="mdi-chart-line" title="Global Market" @click="showMarket = true" />
+              <v-list-item prepend-icon="mdi-chart-line" title="Sell Resources" @click="showSellMarketItem = true" />
               <v-divider class="my-2" />
-
-              <!-- Custom style for Buildings header -->
-              <v-list-subheader class="custom-list-subheader">
-                Buildings
-              </v-list-subheader>
-
-              <!-- When a building is clicked, open Building Overlay -->
-              <v-list-item v-for="(building, index) in status?.ownedBuildings || []" :key="index"
-                :title="capitalize(building.name)" :value="building" prepend-icon="mdi-home-city"
-                @click="openBuilding(building.name)" />
+              <v-list-subheader class="custom-list-subheader">Buildings</v-list-subheader>
+              <v-list-item v-for="b in status?.ownedBuildings || []" :key="b.name" :title="capitalize(b.name)"
+                prepend-icon="mdi-home-city" @click="openBuilding(b.name)" />
+              <v-divider class="my-2" />
+              <v-list-item prepend-icon="mdi-settings" title="Settings" />
+              <v-spacer />
+              <v-list-item prepend-icon="mdi-logout" title="Logout" @click="logout" />
             </v-list>
-
-            <v-divider class="my-2" />
-
-            <!-- Settings Menu Item -->
-            <v-list-item prepend-icon="mdi-settings" title="Settings" @click="
-              () => {
-                /* Settings functionality */
-              }
-            " />
-
-            <!-- Spacer to push logout to the bottom -->
-            <v-spacer></v-spacer>
-
-            <!-- Logout Button -->
-            <v-list-item prepend-icon="mdi-logout" title="Logout" @click="logout" />
           </v-navigation-drawer>
 
-          <!-- Game Window Component -->
-          <GameWindow @building-clicked="handleGameBuildingClick" :owned-buildings="status?.ownedBuildings.map((b) => b.name.toLowerCase()) || []
-            " />
+          <GameWindow :owned-buildings="status?.ownedBuildings.map((b) => b.name.toLowerCase()) || []"
+            @building-clicked="handleGameBuildingClick" />
         </v-layout>
       </v-card>
 
-      <!-- Store Overlay Component -->
-      <StoreOverlay v-model="showStore" :status="status" :prices="buildingPrices"
-        :resources="status?.privateResources || {}" @buy-building="handleBuy" />
-
-      <!-- Status -->
+      <MarketOverlay v-model="showMarket" :items="globalMarketItems" @buy-marketitem="buyMarketItem" />
+      <SellMarketItemOverlay v-model="showSellMarketItem" :status="status" :offers="myMarketItems"
+        @sell-marketitem="sellMarketItem" />
+      <StoreOverlay v-model="showStore" :status="status" :strap-by-name="strapByName" @buy-building="handleBuy" />
       <StatusOverlay v-if="status" :status="status" />
-
-      <!-- Building Overlay Component -->
       <BuildingOverlay v-model="showBuilding" :building="selectedBuilding" :slider-values="buildingSliderValues"
         @update-slider="updateSliderValue" @set-citizens="handleCitizens" />
     </div>
 
-    <!-- Error message for everything -->
     <teleport to="body">
       <div v-if="gotErrorMessage" :class="['error-message', errorMessageSuccess ? 'success' : 'error']">
         <p>{{ errorMessage }}</p>
       </div>
     </teleport>
-
   </v-app>
 </template>
 
