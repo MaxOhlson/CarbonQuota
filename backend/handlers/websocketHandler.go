@@ -318,12 +318,6 @@ func handleAddMarketItem(client *Client, data Message) bool {
 	return success
 }
 
-// TODO: ser likadan ut som buyMarketItem
-type buyMarketItemResponse struct {
-	Seller       string `json:"seller"`
-	MarketItemID int    `json:"marketItemID"`
-}
-
 func handleBuyMarketItem(client *Client, data Message) {
 	jsonBytes, err := json.Marshal(data.Data)
 	if err != nil {
@@ -336,23 +330,19 @@ func handleBuyMarketItem(client *Client, data Message) {
 		log.Println("unmarshal error:", err)
 	}
 
-	// TODO: skicka respons till alla clienter, om det funkade ta bort itemet från marknaden
-
 	error := game.Manager.BuyMarketItem(client.username, buymarketitem.Seller, buymarketitem.MarketItemID)
 	if error != nil {
 		sendErrorMessage(client, ErrorMessage{IsSuccess: false, Message: error.Error()})
 	} else {
-		// TODO: also send response to all clients so they remove the item from their market globalmarket
-		// i form av id och username
 		outMessage := Message{
 			MessageType: "responseBuyMarketItem",
-			Data:        buyMarketItemResponse{Seller: buymarketitem.Seller, MarketItemID: buymarketitem.MarketItemID},
+			Data:        buymarketitem,
 		}
 
 		outMessageJSON, err := json.Marshal(outMessage)
 		if err != nil {
 			log.Println("Failed to marshal statusInfo:", err)
-			sendErrorMessage(client, ErrorMessage{IsSuccess: false, Message: "Failed to marshal outMessage in buyMarketItemResponse"})
+			sendErrorMessage(client, ErrorMessage{IsSuccess: false, Message: "Failed to marshal outMessage in responseBuyMarketItem"})
 			return
 		}
 

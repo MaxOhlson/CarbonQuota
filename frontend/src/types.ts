@@ -44,3 +44,13 @@ export interface BootStrap {
   myMarketItems: MarketItemInfo[];
   globalMarketItems: MarketItemInfo[];
 }
+
+export interface OverlayBuilding {
+  name: string;
+  image: string;
+  description: string;
+  price: Resource[];
+  tick: Resource[];
+  citizens: number;
+  footprint: number;
+}
