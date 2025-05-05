@@ -8,6 +8,7 @@ import MarketOverlay from "@/components/MarketOverlay.vue";
 import SellMarketItemOverlay from "@/components/SellMarketItemOverlay.vue";
 import StatusOverlay from "@/components/StatusOverlay.vue";
 import LeaderboardOverlay from "@/components/LeaderboardOverlay.vue";
+import SellToSystemOverlay from "@/components/SellToSystemOverlay.vue";
 import { getBackendIP, getUsername } from "@/utils";
 import { normalise } from "@/utils/resources";
 
@@ -61,6 +62,7 @@ const showBuilding = ref(false);
 const showLeaderboard = ref(false);
 const showMarket = ref(false);
 const showSellMarketItem = ref(false);
+const showSellToSystem = ref(true);
 
 
 /// Helper function ///
@@ -281,6 +283,8 @@ onMounted(() => {
                 justify-start />
               <v-list-item style="margin-left: 20px" title="Sell Resources" @click="showSellMarketItem = true"
                 class="pl-0" justify-start />
+              <v-list-item style="margin-left: 20px" title="Sell To System" @click="showSellToSystem = true"
+                class="pl-0" justify-start />
 
               <v-divider class="my-2" />
 
@@ -316,6 +320,7 @@ onMounted(() => {
 
       <LeaderboardOverlay v-model="showLeaderboard" :leaderboard="status?.leaderboard || []" />
 
+      <SellToSystemOverlay v-model="showSellToSystem" :status="status" @sell-marketitem="sellMarketItem" />
       <MarketOverlay v-model="showMarket" :items="globalMarketItems" @buy-marketitem="buyMarketItem" />
       <SellMarketItemOverlay v-model="showSellMarketItem" :status="status" :offers="myMarketItems"
         @sell-marketitem="sellMarketItem" />
