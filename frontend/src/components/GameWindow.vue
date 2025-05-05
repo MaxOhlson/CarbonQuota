@@ -9,6 +9,21 @@
       <!-- 🏝 ISLAND (overlayed on water) -->
       <img :src="bg" alt="Background" class="background-img" />
 
+      <!-- ☁️ CLOUDS (slowly traverse) -->
+      <div class="clouds">
+        <img
+          v-for="(c, i) in clouds"
+          :key="i"
+          :src="cloud"
+          class="cloud"
+          :style="{
+            top: c.top,
+            animationDuration: c.duration + 's',
+            animationDelay: c.delay + 's',
+          }"
+        />
+      </div>
+
       <!-- 🏗 BUILDINGS (overlayed on island) -->
       <div class="buildings">
         <div
@@ -33,6 +48,7 @@
 <script setup lang="ts">
 import bg from "@/assets/island.png";
 import backgroundWater from "@/assets/backgroundWater.png";
+import cloud from "@/assets/Cloud.png";
 
 import coalSound from "@/assets/buildings/soundFX/coalplant.mp3";
 import nuclearSound from "@/assets/buildings/soundFX/nuclear.mp3";
@@ -65,7 +81,7 @@ import steelmill from "@/assets/buildings/steelmill.png";
 import windturbine from "@/assets/buildings/windturbine.png";
 import recyclecenter from "@/assets/buildings/recyclecenter.png";
 import forestdome from "@/assets/buildings/forestdome.png";
-import { computed } from "vue";
+import { computed, ref } from "vue";
 
 const buildings = [
   { id: "coal-plant", x: "31%", y: "53%", image: coalplant, w: 180, h: 180 },
@@ -100,6 +116,16 @@ const buildings = [
     h: 120,
   },
 ];
+
+// CLOUDS CONFIGURATION
+const clouds = ref([
+  { top: "3%", duration: 80, delay: 0 },
+  { top: "8%", duration: 100, delay: 20 },
+  { top: "13%", duration: 90, delay: 40 },
+  { top: "18%", duration: 110, delay: 60 },
+  { top: "23%", duration: 120, delay: 80 },
+  { top: "28%", duration: 85, delay: 100 },
+]);
 
 const emit = defineEmits<{
   (e: "building-clicked", buildingId: string): void;
@@ -180,5 +206,34 @@ function onBuildingClick(id: string) {
   object-fit: cover;
   z-index: 0;
   pointer-events: none;
+}
+
+/* 🌥 Clouds overlay */
+.clouds {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 4;
+}
+.cloud {
+  position: absolute;
+  left: -250px;
+  width: 250px;
+  opacity: 0.7;
+  animation-name: moveCloud;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+@keyframes moveCloud {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(120vw);
+  }
 }
 </style>
