@@ -30,6 +30,12 @@ type Message struct {
 	Data        interface{} `json:"data"`
 }
 
+// Add new chat message type
+type ChatMessage struct {
+	Sender  string `json:"sender"`
+	Content string `json:"content"`
+}
+
 type addMarketItemMSG struct {
 	Resource string `json:"resource"`
 	Quantity int    `json:"quantity"`
@@ -96,6 +102,43 @@ func WebsocketHandler(w http.ResponseWriter, r *http.Request) {
 		case "join":
 			// sends all data necessery for client to display its city
 			handleJoin(conn, data)
+
+		case "chatMessage":
+			// Handle chat messages
+			jsonBytes, err := json.Marshal(data.Data)
+			if err != nil {
+				log.Println("marshal error:", err)
+				break
+			}
+
+			var chatMsg ChatMessage
+			err = json.Unmarshal(jsonBytes, &chatMsg)
+			if err != nil {
+				log.Println("unmarshal error:", err)
+				break
+			}
+
+			// Broadcast the message to all clients
+			outMessage := Message{
+				MessageType: "chatMessage",
+				Data:        chatMsg,
+			}
+
+			outMessageJSON, err := json.Marshal(outMessage)
+			if err != nil {
+				log.Println("Failed to marshal chat message:", err)
+				break
+			}
+
+			// Send to all connected clients
+			for _, c := range clients {
+				err = c.conn.WriteMessage(websocket.TextMessage, outMessageJSON)
+				if err != nil {
+					log.Println("Write error in chat message to", c.username, ":", err)
+					c.conn.Close()
+					delete(clients, c.conn)
+				}
+			}
 
 		case "logout":
 			// TODO: ta bort market items från frontend iaf

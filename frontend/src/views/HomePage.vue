@@ -8,6 +8,7 @@ import MarketOverlay from "@/components/MarketOverlay.vue";
 import SellMarketItemOverlay from "@/components/SellMarketItemOverlay.vue";
 import StatusOverlay from "@/components/StatusOverlay.vue";
 import LeaderboardOverlay from "@/components/LeaderboardOverlay.vue";
+import ChatOverlay from "@/components/ChatOverlay.vue";
 import { getBackendIP, getUsername } from "@/utils";
 import { normalise } from "@/utils/resources";
 
@@ -61,7 +62,8 @@ const showBuilding = ref(false);
 const showLeaderboard = ref(false);
 const showMarket = ref(false);
 const showSellMarketItem = ref(false);
-
+const showChat = ref(false);
+const chatOverlayRef = ref();
 
 /// Helper function ///
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -173,7 +175,6 @@ function logout() {
   router.push("/login");
 }
 
-
 /// Handling WebSocket ///
 const backendIP = getBackendIP();
 let socket: WebSocket | null = null;
@@ -205,6 +206,10 @@ onMounted(() => {
         console.log("errorMessageSuccess", errorMessageSuccess.value);
         console.log("errorMessage", errorMessage.value);
         console.log("gotErrorMessage", gotErrorMessage.value);
+      } else if (msg.messageType === "chatMessage") {
+        // Handle incoming chat messages
+        const { sender, content } = msg.data;
+        chatOverlayRef.value?.addMessage(sender, content);
       } else if (msg.messageType === "responseSellMarketItem") {
         console.log("responseSellMarketItem: ", msg.data);
         if (msg.data.seller === username) {
@@ -323,6 +328,17 @@ onMounted(() => {
       <StatusOverlay v-if="status" :status="status" />
       <BuildingOverlay v-model="showBuilding" :building="selectedBuilding" :slider-values="buildingSliderValues"
         @update-slider="updateSliderValue" @set-citizens="handleCitizens" />
+      <ChatOverlay 
+        ref="chatOverlayRef"
+        v-model="showChat" 
+        @send-message="(msg) => socket?.send(JSON.stringify({
+          messageType: 'chatMessage',
+          data: { 
+            sender: username ?? 'Guest',
+            content: msg 
+          }
+        }))"
+      />
     </div>
 
     <teleport to="body">
