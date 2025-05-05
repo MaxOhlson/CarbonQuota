@@ -5,9 +5,30 @@
       <source src="@/assets/backgroundWater.mp4" type="video/mp4" />
       Your browser does not support the video tag.
     </video>
+
+    <!-- 🔍 Status Overlay (debugging resource values) -->
+    <StatusOverlay v-if="status" :status="status" />
+
     <div class="game-content">
       <!-- 🏝 ISLAND (overlayed on water) -->
       <img :src="bg" alt="Background" class="background-img" />
+
+      <!-- ☁️ CLOUDS (traverse sky) -->
+      <div class="clouds">
+        <img
+          v-for="(c, i) in clouds"
+          :key="i"
+          :src="cloudSrc"
+          class="cloud"
+          :style="{
+            top: c.top,
+            animationDuration: c.duration + 's',
+            animationDelay: c.delay + 's',
+            width: c.size + '%',
+            filter: cloudFilter,
+          }"
+        />
+      </div>
 
       <!-- 🏗 BUILDINGS (overlayed on island) -->
       <div class="buildings">
@@ -31,9 +52,13 @@
 </template>
 
 <script setup lang="ts">
+import { ref, computed, watchEffect } from "vue";
+import StatusOverlay from "./StatusOverlay.vue";
 import bg from "@/assets/island.png";
-import backgroundWater from "@/assets/backgroundWater.png";
+import cloud from "@/assets/Cloud.png";
+import cloudtoxic from "@/assets/cloudtoxic.png";
 
+// building sounds
 import coalSound from "@/assets/buildings/soundFX/coalplant.mp3";
 import nuclearSound from "@/assets/buildings/soundFX/nuclear.mp3";
 import solarSound from "@/assets/buildings/soundFX/solar.mp3";
@@ -42,6 +67,19 @@ import mineSound from "@/assets/buildings/soundFX/mine.mp3";
 import sawmillSound from "@/assets/buildings/soundFX/sawmil.mp3";
 import steelmillSound from "@/assets/buildings/soundFX/steelmil.wav";
 import windturbineSound from "@/assets/buildings/soundFX/winturbine.mp3";
+
+// building images
+import coalplant from "@/assets/buildings/coalplant.png";
+import nuclearplant from "@/assets/buildings/nuclearplant.png";
+import solarfarm from "@/assets/buildings/solarfarm.png";
+import waterpump from "@/assets/buildings/waterpump.png";
+import mine from "@/assets/buildings/mine.png";
+import sawmill from "@/assets/buildings/sawmill.png";
+import steelmill from "@/assets/buildings/steelmill.png";
+import windturbine from "@/assets/buildings/windturbine.png";
+import recyclecenter from "@/assets/buildings/recyclecenter.png";
+import forestdome from "@/assets/buildings/forestdome.png";
+
 const buildingSounds: Record<string, string> = {
   coalplant: coalSound,
   nuclearplant: nuclearSound,
@@ -54,18 +92,6 @@ const buildingSounds: Record<string, string> = {
   recyclecenter: steelmillSound,
   forestdome: windturbineSound,
 };
-
-import coalplant from "@/assets/buildings/coalplant.png";
-import nuclearplant from "@/assets/buildings/nuclearplant.png";
-import solarfarm from "@/assets/buildings/solarfarm.png";
-import waterpump from "@/assets/buildings/waterpump.png";
-import mine from "@/assets/buildings/mine.png";
-import sawmill from "@/assets/buildings/sawmill.png";
-import steelmill from "@/assets/buildings/steelmill.png";
-import windturbine from "@/assets/buildings/windturbine.png";
-import recyclecenter from "@/assets/buildings/recyclecenter.png";
-import forestdome from "@/assets/buildings/forestdome.png";
-import { computed } from "vue";
 
 const buildings = [
   { id: "coal-plant", x: "31%", y: "53%", image: coalplant, w: 180, h: 180 },
@@ -91,41 +117,60 @@ const buildings = [
     w: 140,
     h: 140,
   },
-  {
-    id: "forestdome",
-    x: "52%",
-    y: "28%",
-    image: forestdome,
-    w: 120,
-    h: 120,
-  },
+  { id: "forestdome", x: "52%", y: "28%", image: forestdome, w: 120, h: 120 },
 ];
 
+const clouds = ref([
+  { top: "1%", duration: 80, delay: 0, size: 30 },
+  { top: "2%", duration: 100, delay: 10, size: 22 },
+  { top: "1%", duration: 90, delay: 35, size: 29 },
+  { top: "2%", duration: 110, delay: 50, size: 24 },
+  { top: "1%", duration: 120, delay: 70, size: 21 },
+  { top: "2%", duration: 85, delay: 85, size: 23 },
+]);
+
+const props = defineProps<{
+  ownedBuildings: string[];
+  status: {
+    privateResources: Record<string, number>;
+    globalResources: Record<string, number>;
+  } | null;
+}>();
 const emit = defineEmits<{
   (e: "building-clicked", buildingId: string): void;
 }>();
 
-const props = defineProps<{
-  ownedBuildings: string[];
-}>();
+const carbon = computed(() => {
+  const res = props.status?.privateResources;
+  if (!res) return 0;
+  // try lowercase key first, then capitalized
+  return res["carbonfootprint"] ?? res["CarbonFootprint"] ?? 0;
+});
+watchEffect(() => console.log("🔷 carbonfootprint =", carbon.value));
 
-const visibleBuildings = computed(() =>
-  buildings.filter((b) => {
-    const id = b.id.replace(/[-\s]/g, "").toLowerCase();
-    return props.ownedBuildings.includes(id);
-  })
-);
+const cloudSrc = computed(() => (carbon.value >= 300000 ? cloudtoxic : cloud));
+const cloudFilter = computed(() => {
+  if (carbon.value < 300000) {
+    const pct = carbon.value / 300000;
+    const hue = pct * 90;
+    const sat = 1 + pct * 4;
+    return `hue-rotate(${hue}deg) saturate(${sat})`;
+  }
+  return "none";
+});
+
+const visibleBuildings = computed(() => {
+  const owned = props.ownedBuildings ?? [];
+  return buildings.filter((b) =>
+    owned.includes(b.id.replace(/[-\s]/g, "").toLowerCase())
+  );
+});
 
 function onBuildingClick(id: string) {
   const key = id.replace(/[-\s]/g, "").toLowerCase();
-  const soundPath = buildingSounds[key];
-  if (soundPath) {
-    const audio = new Audio(soundPath);
-    audio.volume = 0.5;
-    audio.play();
-  }
-
-  emit("building-clicked", key); // 👈 Emit normalized building id
+  const sound = buildingSounds[key];
+  if (sound) new Audio(sound).play();
+  emit("building-clicked", key);
 }
 </script>
 
@@ -137,40 +182,6 @@ function onBuildingClick(id: string) {
   align-items: center;
   justify-content: center;
 }
-
-.game-content {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-}
-
-.background-img {
-  max-width: 69%;
-  max-height: 69%;
-  object-fit: contain;
-  margin-bottom: 2rem;
-  pointer-events: none;
-  position: relative;
-}
-
-.building {
-  position: absolute;
-  width: 50px;
-  height: 50px;
-  cursor: pointer;
-  pointer-events: auto;
-  z-index: 3;
-  transform: translate(-50%, -50%);
-}
-
-.building-img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
 .water-background {
   position: absolute;
   top: 0;
@@ -180,5 +191,61 @@ function onBuildingClick(id: string) {
   object-fit: cover;
   z-index: 0;
   pointer-events: none;
+}
+
+.game-content {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.background-img {
+  max-width: 69%;
+  max-height: 69%;
+  object-fit: contain;
+  margin-bottom: 2rem;
+  pointer-events: none;
+  position: relative;
+  z-index: 1;
+}
+
+/* Clouds container now shows full clouds, no cropping */
+.clouds {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: auto; /* auto height to fit full image */
+  overflow: visible; /* show outside image */
+  pointer-events: none;
+  z-index: 4;
+}
+.cloud {
+  position: absolute;
+  left: -150%;
+  opacity: 0.7;
+  animation: moveCloud linear infinite;
+}
+@keyframes moveCloud {
+  from {
+    left: -150%;
+  }
+  to {
+    left: 125%;
+  }
+}
+
+.building {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+  pointer-events: auto;
+  z-index: 3;
+}
+.building-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 </style>

@@ -54,12 +54,16 @@ func (c *City) GetScore() int {
 
 func NewCityStandard(username string) *City {
 	startingResources := map[ResourceType]int{
-		MoneyType:           startingMoney,
 		CitizensType:        startingCitizens,
-		ElectricityType:     startingElectricityGeneration,
+		MoneyType:           startingMoney,
 		TreeType:            0,
+		SteelType: 	         0,
+		ElectricityType:     startingElectricityGeneration,
+		WaterType:           0,
 		PollutionType:       0,
 		CarbonFootprintType: 0,
+		EnvironmentType: 	 0,
+		CoalType: 			 0,
 	}
 	c := City{
 		Username:                  username,

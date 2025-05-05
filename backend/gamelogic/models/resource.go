@@ -39,6 +39,7 @@ var stringToResourceType = map[string]ResourceType{
 	"electricity": ElectricityType,
 	"water":       WaterType,
 	"pollution":   PollutionType,
+	"carbonfootprint": CarbonFootprintType,
 	"environment": EnvironmentType,
 	"coal":        CoalType,
 }
