@@ -8,7 +8,11 @@ import MarketOverlay from "@/components/MarketOverlay.vue";
 import SellMarketItemOverlay from "@/components/SellMarketItemOverlay.vue";
 import StatusOverlay from "@/components/StatusOverlay.vue";
 import LeaderboardOverlay from "@/components/LeaderboardOverlay.vue";
+<<<<<<< HEAD
 import SellToSystemOverlay from "@/components/SellToSystemOverlay.vue";
+=======
+import ChatOverlay from "@/components/ChatOverlay.vue";
+>>>>>>> chat
 import { getBackendIP, getUsername } from "@/utils";
 import { normalise } from "@/utils/resources";
 
@@ -68,6 +72,8 @@ const showLeaderboard = ref(false);
 const showMarket = ref(false);
 const showSellMarketItem = ref(false);
 const showSellToSystem = ref(false);
+const showChat = ref(false);
+const chatOverlayRef = ref();
 
 /// Helper function ///
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -231,6 +237,10 @@ onMounted(() => {
         console.log("errorMessageSuccess", errorMessageSuccess.value);
         console.log("errorMessage", errorMessage.value);
         console.log("gotErrorMessage", gotErrorMessage.value);
+      } else if (msg.messageType === "chatMessage") {
+        // Handle incoming chat messages
+        const { sender, content } = msg.data;
+        chatOverlayRef.value?.addMessage(sender, content);
       } else if (msg.messageType === "responseSellMarketItem") {
         console.log("responseSellMarketItem: ", msg.data);
         if (msg.data.seller === username) {
@@ -355,11 +365,19 @@ onMounted(() => {
       <SellToSystemOverlay v-model="showSellToSystem" :status="status" @sell-tosystem="sellToSystem"
         :resourceValues="resourceValues" />
       <MarketOverlay v-model="showMarket" :items="globalMarketItems" @buy-marketitem="buyMarketItem" />
-      <SellMarketItemOverlay v-model="showSellMarketItem" :status="status" :offers="myMarketItems" @sell-marketitem="sellMarketItem" @remove-marketitem="removeMarketItem" />
+      <SellMarketItemOverlay v-model="showSellMarketItem" :status="status" :offers="myMarketItems"
+        @sell-marketitem="sellMarketItem" @remove-marketitem="removeMarketItem" />
       <StoreOverlay v-model="showStore" :status="status" :strap-by-name="strapByName" @buy-building="handleBuy" />
       <StatusOverlay v-if="status" :status="status" />
       <BuildingOverlay v-model="showBuilding" :building="selectedBuilding" :slider-values="buildingSliderValues"
         @update-slider="updateSliderValue" @set-citizens="handleCitizens" />
+      <ChatOverlay ref="chatOverlayRef" v-model="showChat" @send-message="(msg) => socket?.send(JSON.stringify({
+        messageType: 'chatMessage',
+        data: {
+          sender: username ?? 'Guest',
+          content: msg
+        }
+      }))" />
     </div>
 
     <teleport to="body">
