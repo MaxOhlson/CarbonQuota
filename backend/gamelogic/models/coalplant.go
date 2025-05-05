@@ -9,17 +9,14 @@ type CoalPlant struct {
 func NewCoalPlant() *CoalPlant {
 	return &CoalPlant{
 		BaseBuilding: BaseBuilding{
-			Citizens: 0,
+			Citizens:  0,
 			Footprint: 500,
-			Name: "coalplant",
-			Cost: []Resource{ {Type: MoneyType, Amount: 100000} },
+			Name:      "coalplant",
+			Cost:      []Resource{{Type: MoneyType, Amount: 10000}},
 			TickChange: []Resource{
 				{Type: CoalType, Amount: -10},
-				{Type: ElectricityType, Amount: 100},
+				{Type: ElectricityType, Amount: 200},
 			},
 		},
 	}
 }
-   
-
-

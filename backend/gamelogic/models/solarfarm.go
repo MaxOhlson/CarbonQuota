@@ -1,6 +1,5 @@
 package models
 
-
 var _ Building = (*SolarFarm)(nil)
 
 type SolarFarm struct {
@@ -10,17 +9,16 @@ type SolarFarm struct {
 func NewSolarFarm() *SolarFarm {
 	return &SolarFarm{
 		BaseBuilding: BaseBuilding{
-			Citizens: 0,
+			Citizens:  0,
 			Footprint: 0,
-			Name: "solarfarm",
+			Name:      "solarfarm",
 			Cost: []Resource{
-				{Type: MoneyType, Amount: 200000},
+				{Type: MoneyType, Amount: 20000},
 				{Type: SteelType, Amount: 10000},
 			},
 			TickChange: []Resource{
-				{Type: ElectricityType, Amount: 200},
+				{Type: ElectricityType, Amount: 150},
 			},
 		},
 	}
 }
-

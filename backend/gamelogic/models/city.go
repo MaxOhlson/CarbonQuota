@@ -12,6 +12,7 @@ const carbonHalfLifeTicks = 10
 
 var (
 	startingElectricityGeneration = 200
+	startingMoneyGeneration       = 200
 	startingMoney                 = 20000
 	startingCitizens              = 100
 	carbonHalfLifeTicksLeft       = 10
@@ -22,6 +23,7 @@ type City struct {
 	ID                        uint
 	Username                  string
 	ElectricityTickGeneration int
+	MoneyTickGeneration       int
 	Buildings                 []Building
 	Resources                 map[ResourceType]int
 }
@@ -31,6 +33,7 @@ type JsonCity struct {
 	ID                        uint `gorm:"primaryKey"`
 	Username                  string
 	ElectricityTickGeneration int
+	MoneyTickGeneration       int
 	BuildingsJSON             string
 	ResourcesJSON             string
 	MarketJSON                string
@@ -63,6 +66,7 @@ func NewCityStandard(username string) *City {
 		Buildings:                 []Building{},
 		Resources:                 startingResources,
 		ElectricityTickGeneration: startingElectricityGeneration,
+		MoneyTickGeneration:       startingMoneyGeneration,
 	}
 	return &c
 }
@@ -76,6 +80,7 @@ func NewCity(username string, money int, startingCitizens int, ElectrcityTickGen
 		Buildings:                 []Building{},
 		Resources:                 resources,
 		ElectricityTickGeneration: ElectrcityTickGeneration,
+		MoneyTickGeneration:       startingMoneyGeneration,
 	}
 
 	return &c
@@ -96,6 +101,7 @@ func (c *City) ToJsonCity() *JsonCity {
 		ID:                        c.ID,
 		Username:                  c.Username,
 		ElectricityTickGeneration: c.ElectricityTickGeneration,
+		MoneyTickGeneration:       c.MoneyTickGeneration,
 		ResourcesJSON:             string(resourcesJSON),
 		BuildingsJSON:             string(buildingsJSON),
 	}
@@ -155,6 +161,7 @@ func FromJsonCity(db *JsonCity) *City {
 		ID:                        db.ID,
 		Username:                  db.Username,
 		ElectricityTickGeneration: db.ElectricityTickGeneration,
+		MoneyTickGeneration:       db.MoneyTickGeneration,
 		Resources:                 resources,
 		Buildings:                 buildings,
 	}
@@ -206,6 +213,8 @@ func (c *City) CanApplyChanges(changes []Resource) bool {
 func (c *City) TickCity() int {
 	// Generate Energy, 20* sawmill cost, perhaps a good balance
 	c.Resources[ElectricityType] += c.ElectricityTickGeneration
+	// Generate money, 20 per tick CAN BE CHANGED
+	c.Resources[MoneyType] += c.MoneyTickGeneration
 
 	// Loop through the buildings
 	for _, building := range c.Buildings {
