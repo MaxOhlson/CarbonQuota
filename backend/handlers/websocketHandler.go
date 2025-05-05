@@ -169,6 +169,9 @@ func WebsocketHandler(w http.ResponseWriter, r *http.Request) {
 		case "removeMarketItem":
 			// TODO:
 
+		case "sellToSystem":
+			handleSellToSystem(client, data)
+
 		default:
 			fmt.Println("default, message: ", data.MessageType)
 		}
@@ -243,6 +246,31 @@ func handleJoin(conn *websocket.Conn, data Message) {
 			c.conn.Close()
 			delete(clients, c.conn)
 		}
+	}
+}
+
+type sellToSystemMSG struct {
+	Resource string `json:"resource"`
+	Quantity int    `json:"quantity"`
+}
+
+func handleSellToSystem(client *Client, data Message) {
+	jsonBytes, err := json.Marshal(data.Data)
+	if err != nil {
+		log.Println("marshal error:", err)
+	}
+
+	var sellToSystemMSG sellToSystemMSG
+	err = json.Unmarshal(jsonBytes, &sellToSystemMSG)
+	if err != nil {
+		log.Println("unmarshal error:", err)
+	}
+
+	error := game.Manager.World.SellToSystem(sellToSystemMSG.Resource, sellToSystemMSG.Quantity, client.playerCity)
+	if error != nil {
+		sendErrorMessage(client, ErrorMessage{IsSuccess: false, Message: error.Error()})
+	} else {
+		sendErrorMessage(client, ErrorMessage{IsSuccess: true, Message: "Successfully sold to system"})
 	}
 }
 

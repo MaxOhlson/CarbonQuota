@@ -62,7 +62,7 @@ const showBuilding = ref(false);
 const showLeaderboard = ref(false);
 const showMarket = ref(false);
 const showSellMarketItem = ref(false);
-const showSellToSystem = ref(true);
+const showSellToSystem = ref(false);
 
 
 /// Helper function ///
@@ -150,6 +150,18 @@ function buyMarketItem(item: MarketItemInfo) {
   );
 }
 
+/// handle sell to system ///
+function sellToSystem(resource: string, quantity: number) {
+  socket?.send(
+    JSON.stringify({
+      messageType: "sellToSystem",
+      data: { resource: resource, quantity: quantity },
+    })
+  );
+}
+
+const resourceValues = ref<Record<string, number>>({});
+
 /// Send out buy and set citizens to backend ///
 function handleCitizens(buildingName: string, citizens: number) {
   console.log("sent building name: ", buildingName);
@@ -234,7 +246,8 @@ onMounted(() => {
         status.value = boot.worldStatus;
         globalMarketItems.value = boot.globalMarketItems ?? [];
         myMarketItems.value = boot.myMarketItems ?? [];
-        console.log("marketItems: ", globalMarketItems.value);
+        resourceValues.value = boot.resourceValues;
+        console.log("resource values: ", resourceValues.value);
         console.log("Recieved static payload");
       }
     } catch (err) {
@@ -320,7 +333,8 @@ onMounted(() => {
 
       <LeaderboardOverlay v-model="showLeaderboard" :leaderboard="status?.leaderboard || []" />
 
-      <SellToSystemOverlay v-model="showSellToSystem" :status="status" @sell-marketitem="sellMarketItem" />
+      <SellToSystemOverlay v-model="showSellToSystem" :status="status" @sell-tosystem="sellToSystem"
+        :resourceValues="resourceValues" />
       <MarketOverlay v-model="showMarket" :items="globalMarketItems" @buy-marketitem="buyMarketItem" />
       <SellMarketItemOverlay v-model="showSellMarketItem" :status="status" :offers="myMarketItems"
         @sell-marketitem="sellMarketItem" />

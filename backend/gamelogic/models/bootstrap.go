@@ -19,6 +19,7 @@ type BootStrap struct {
 	Status            Status              `json:"worldStatus"`
 	MyMarketItems     []marketItemInfoMSG `json:"myMarketItems"`
 	GlobalMarketItems []marketItemInfoMSG `json:"globalMarketItems"`
+	ResourceValues    map[string]int      `json:"resourceValues"`
 }
 
 var DescMap = map[string]string{
@@ -59,5 +60,6 @@ func (world *World) GetJsonBootStrap(username string) BootStrap {
 		Status:            world.GetStatus(username),
 		MyMarketItems:     myMarketItems,
 		GlobalMarketItems: globalMarketItems,
+		ResourceValues:    world.GetResourceValues(),
 	}
 }
