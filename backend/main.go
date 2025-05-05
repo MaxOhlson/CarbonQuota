@@ -8,6 +8,7 @@ import (
 	DBsetup "CarbonQuest/database/setup"
 	"CarbonQuest/gamelogic/game"
 	"CarbonQuest/handlers"
+	"CarbonQuest/handlers/websocket"
 	"CarbonQuest/middleware"
 )
 
@@ -15,9 +16,7 @@ type User struct {
 	Name string `json:"name"`
 }
 
-
 func main() {
-	
 	// open the database and set it to db
 	db := DBsetup.InitDatabase()
 	DBsetup.SetupMigrations(db)
@@ -33,7 +32,7 @@ func main() {
 	http.HandleFunc("/local-ip", middleware.WithCORS(handlers.LocalIPHandler))
 	http.HandleFunc("/health", middleware.WithCORS(handlers.HealthHandler))
 
-	http.HandleFunc("/ws", handlers.WebsocketHandler)
+	http.HandleFunc("/ws", websocket.WebsocketHandler)
 
 	fmt.Println("Servern körs på http://localhost:8080")
 	http.ListenAndServe("0.0.0.0:8080", nil)
@@ -45,7 +44,7 @@ func StartTickLoop() {
 	for range ticker.C {
 		usernames := game.Manager.Tick()
 		for _, username := range usernames {
-			handlers.SendPrivateStatus(username)
+			websocket.SendPrivateStatus(username)
 		}
 	}
 }
