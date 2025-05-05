@@ -51,7 +51,8 @@ func NewNuclearPlant() *NuclearPlant {
 				{Type: SteelType, Amount: 100000},
 			},
 			TickChange: []Resource{
-				{Type: ElectricityType, Amount: 500},
+				{Type: ElectricityType, Amount: 250},
+				{Type: CoalType, Amount: 300},
 			},
 		},
 	}

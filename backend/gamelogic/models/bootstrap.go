@@ -28,6 +28,8 @@ var DescMap = map[string]string{
 	"solarfarm":    "Harnesses the endless power of the sun to generate clean energy—no fuel, no noise, no regrets.",
 	"windturbine":  "Spinning blades of destiny channel wind spirits into your toaster. Beware of falling birds!",
 	"nuclearplant": "Splits atoms to power your island, but watch out for the nuclear meltdown!",
+	"forestdome":   "Blow away all your guilt by planting some beutiful trees in your city!",
+	"recyclecenter":"Recycle all your left over materials to improve your environment one recycle at a time!",
 }
 
 // / Serializes world into JSON object 'BootStrap'
@@ -39,6 +41,8 @@ func (world *World) GetJsonBootStrap(username string) BootStrap {
 		NewSolarFarm(),
 		NewWindTurbine(),
 		NewNuclearPlant(),
+		NewForestDome(),
+		NewRecycleCenter(),
 	}
 
 	var strapBuildings []BootStrapBuilding

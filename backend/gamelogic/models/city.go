@@ -154,7 +154,21 @@ func FromJsonCity(db *JsonCity) *City {
 			s := NewNuclearPlant()
 			s.Citizens = b.Citizens
 			buildings = append(buildings, s)
+
+		
+		case "recyclecenter":
+			s := NewRecycleCenter()
+			s.Citizens = b.Citizens
+			buildings = append(buildings, s)
+		
+
+		case "forestdome":
+			s := NewRecycleCenter()
+			s.Citizens = b.Citizens
+			buildings = append(buildings, s)
 		}
+
+
 	}
 
 	return &City{
@@ -283,6 +297,10 @@ func (c *City) ConstructBuilding(buildingString string) bool {
 		building = NewWindTurbine()
 	case "nuclearplant":
 		building = NewNuclearPlant()
+	case "recyclecenter":
+		building = NewRecycleCenter()
+	case "forestdome":
+		building = NewForestDome()
 	default:
 		return false
 		// TODO: more buildings
