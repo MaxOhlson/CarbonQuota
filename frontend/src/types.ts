@@ -43,6 +43,7 @@ export interface BootStrap {
   worldStatus: WorldStatus;
   myMarketItems: MarketItemInfo[];
   globalMarketItems: MarketItemInfo[];
+  resourceValues: Record<string, number>;
 }
 
 export interface OverlayBuilding {

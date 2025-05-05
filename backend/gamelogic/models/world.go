@@ -36,6 +36,17 @@ type marketItemInfoMSG struct {
 	Seller   string `json:"seller"`
 }
 
+func (w *World) GetResourceValues() map[string]int {
+	// NOTE: case sensitive, should be fixed
+	ResourceValue := map[string]int{
+		"Tree":        2,
+		"Steel":       7,
+		"Electricity": 1,
+		"Coal":        4,
+	}
+	return ResourceValue
+}
+
 // Adds an item from the city to its market, returning a bool to indicate success
 func (w *World) AddToMarket(seller string, resourceType ResourceType, quantity int, price int) (bool, int) {
 	if resourceType == MoneyType || quantity <= 0 || price <= 0 {
@@ -62,14 +73,36 @@ func (w *World) AddToMarket(seller string, resourceType ResourceType, quantity i
 }
 
 // Removes an item from the market by marketItemId to its city, returning a bool to indicate success
-func (w *World) RemoveFromMarket(id int) bool {
+func (w *World) RemoveMarketItem(id int) error {
 	if _, ok := w.Market[id]; !ok {
-		return false
+		return errors.New("market item not found")
 	}
 	c := w.GetCity(w.Market[id].Seller)
 	c.Resources[w.Market[id].ResourceType] += w.Market[id].Quantity
 	delete(w.Market, id)
-	return true
+	return nil
+}
+
+func (w *World) SellToSystem(resource string, quantity int, seller *City) error {
+	resourceType, err := ToResourceType(resource)
+	if err != nil {
+		return err
+	}
+
+	if seller.Resources[resourceType] < quantity {
+		return errors.New("not enough resources")
+	}
+
+	if quantity <= 0 {
+		return errors.New("quantity must be greater than 0")
+	}
+
+	// NOTE: case sensitive, should be fixed
+	seller.Resources[MoneyType] += quantity * w.GetResourceValues()[resource]
+
+	seller.Resources[resourceType] -= quantity
+
+	return nil
 }
 
 func (w *World) SellMarketItem(id int, buyer *City, seller *City) error {
