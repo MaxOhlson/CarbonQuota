@@ -362,8 +362,9 @@ onMounted(() => {
           </v-navigation-drawer>
           <GameWindow
             :owned-buildings="
-              status?.ownedBuildings.map((b) => b.name.toLowerCase()) || []
+              (status?.ownedBuildings || []).map((b) => b.name.toLowerCase())
             "
+            :status="status"
             @building-clicked="handleGameBuildingClick"
           />
         </v-layout>
