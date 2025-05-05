@@ -139,6 +139,15 @@ function sellMarketItem(resource: string, quantity: number, price: number) {
   );
 }
 
+function removeMarketItem(offer: MarketItemInfo) {
+  socket?.send(
+    JSON.stringify({
+      messageType: "removeMarketItem",
+      data: { seller: offer.seller, marketItemID: offer.id },
+    })
+  );
+}
+
 function buyMarketItem(item: MarketItemInfo) {
   socket?.send(
     JSON.stringify({
@@ -234,6 +243,16 @@ onMounted(() => {
         myMarketItems.value = boot.myMarketItems ?? [];
         console.log("marketItems: ", globalMarketItems.value);
         console.log("Recieved static payload");
+      } else if (msg.messageType === "responseRemoveMarketItem") {
+        const seller = msg.data.seller;
+        const marketItemID = msg.data.marketItemID;
+        console.log("responseRemoveMarketItem: seller: ", seller);
+        console.log("responseRemoveMarketItem: marketItemID: ", marketItemID);
+        if (seller === username) {
+          removeMyMarketItem(seller, marketItemID);
+        } else {
+          removeGlobalMarketItem(seller, marketItemID);
+        }
       }
     } catch (err) {
       console.error("Fel vid JSON-parse eller struktur:", err);
@@ -317,8 +336,7 @@ onMounted(() => {
       <LeaderboardOverlay v-model="showLeaderboard" :leaderboard="status?.leaderboard || []" />
 
       <MarketOverlay v-model="showMarket" :items="globalMarketItems" @buy-marketitem="buyMarketItem" />
-      <SellMarketItemOverlay v-model="showSellMarketItem" :status="status" :offers="myMarketItems"
-        @sell-marketitem="sellMarketItem" />
+      <SellMarketItemOverlay v-model="showSellMarketItem" :status="status" :offers="myMarketItems" @sell-marketitem="sellMarketItem" @remove-marketitem="removeMarketItem" />
       <StoreOverlay v-model="showStore" :status="status" :strap-by-name="strapByName" @buy-building="handleBuy" />
       <StatusOverlay v-if="status" :status="status" />
       <BuildingOverlay v-model="showBuilding" :building="selectedBuilding" :slider-values="buildingSliderValues"
