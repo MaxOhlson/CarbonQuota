@@ -11,12 +11,18 @@
 
       <!-- 🏗 BUILDINGS (overlayed on island) -->
       <div class="buildings">
-        <div v-for="b in visibleBuildings" :key="b.id" class="building" :style="{
-          top: b.y,
-          left: b.x,
-          width: b.w + 'px',
-          height: b.h + 'px',
-        }" @click="onBuildingClick(b.id)">
+        <div
+          v-for="b in visibleBuildings"
+          :key="b.id"
+          class="building"
+          :style="{
+            top: b.y,
+            left: b.x,
+            width: b.w + 'px',
+            height: b.h + 'px',
+          }"
+          @click="onBuildingClick(b.id)"
+        >
           <img :src="b.image" alt="building" class="building-img" />
         </div>
       </div>
@@ -45,6 +51,8 @@ const buildingSounds: Record<string, string> = {
   sawmill: sawmillSound,
   steelmill: steelmillSound,
   windturbine: windturbineSound,
+  recyclecenter: steelmillSound,
+  forestdome: windturbineSound,
 };
 
 import coalplant from "@/assets/buildings/coalplant.png";
@@ -55,6 +63,8 @@ import mine from "@/assets/buildings/mine.png";
 import sawmill from "@/assets/buildings/sawmill.png";
 import steelmill from "@/assets/buildings/steelmill.png";
 import windturbine from "@/assets/buildings/windturbine.png";
+import recyclecenter from "@/assets/buildings/recyclecenter.png";
+import forestdome from "@/assets/buildings/forestdome.png";
 import { computed } from "vue";
 
 const buildings = [
@@ -73,6 +83,22 @@ const buildings = [
   { id: "sawmill", x: "45%", y: "25%", image: sawmill, w: 125, h: 125 },
   { id: "steelmill", x: "46%", y: "38%", image: steelmill, w: 120, h: 120 },
   { id: "windturbine", x: "65%", y: "68%", image: windturbine, w: 100, h: 100 },
+  {
+    id: "recyclecenter",
+    x: "40%",
+    y: "68%",
+    image: recyclecenter,
+    w: 140,
+    h: 140,
+  },
+  {
+    id: "forestdome",
+    x: "52%",
+    y: "28%",
+    image: forestdome,
+    w: 120,
+    h: 120,
+  },
 ];
 
 const emit = defineEmits<{
