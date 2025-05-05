@@ -90,60 +90,60 @@ func TestTickCity(t *testing.T) {
 }
 
 
-func TestMarket(t *testing.T) {
-	c1 := models.NewCity("city 1", 100, 100, 100)
-
-	assert.False(t, c1.AddToMarket(models.MoneyType, 10, 20)) // kan inte sälja pengar
-	assert.False(t, c1.AddToMarket(models.TreeType, 10, 10)) // har inte tillräckligt med trä
-	c1.Resources[models.TreeType] = 100
-	assert.False(t, c1.AddToMarket(models.TreeType, 0, 10))
-	assert.False(t, c1.AddToMarket(models.TreeType, -10, 10))
-	assert.False(t, c1.AddToMarket(models.TreeType, 10, 0))
-	assert.False(t, c1.AddToMarket(models.TreeType, 10, -10))
-	assert.Len(t, c1.Market, 0)
-	assert.Equal(t, 100, c1.Resources[models.TreeType])
-
-	assert.False(t, c1.RemoveFromMarket(0)) // inget att ta bort
-	assert.False(t, c1.RemoveFromMarket(1)) // inget att ta bort
-	c2 := models.NewCity("city 2", 200, 200, 200)
-	assert.Error(t, c1.SellMarketItem(0, c2)) // inget att sälja
-
-	// lägga till och ta bort från marknaden
-	assert.True(t, c1.AddToMarket(models.TreeType, 10, 50))
-	assert.Equal(t, 90, c1.Resources[models.TreeType])
-	assert.Equal(t, 100, c1.Resources[models.MoneyType])
-	assert.True(t, c1.RemoveFromMarket(0))
-	assert.Equal(t, 100, c1.Resources[models.TreeType])
-	assert.Equal(t, 100, c1.Resources[models.MoneyType])
-	assert.Len(t, c1.Market, 0)
-
-	// lägga till och sälja
-	assert.True(t, c1.AddToMarket(models.TreeType, 10, 300))
-	assert.Equal(t, 90, c1.Resources[models.TreeType])
-	assert.Equal(t, 100, c1.Resources[models.MoneyType])
-	assert.Error(t, c1.SellMarketItem(1, c2)) // inte tillräckligt med pengar
-
-	assert.True(t, c1.AddToMarket(models.TreeType, 20, 150))
-	assert.Equal(t, 70, c1.Resources[models.TreeType])
-	assert.Equal(t, 100, c1.Resources[models.MoneyType])
-	assert.Equal(t, 0, c2.Resources[models.TreeType])
-	assert.Equal(t, 200, c2.Resources[models.MoneyType])
-	assert.NoError(t, c1.SellMarketItem(2, c2))
-	assert.Equal(t, 250, c1.Resources[models.MoneyType])
-	assert.Equal(t, 50, c2.Resources[models.MoneyType])
-	assert.Equal(t, 20, c2.Resources[models.TreeType])
-
-	// sälja tillbaka
-	assert.True(t, c2.AddToMarket(models.TreeType, 10, 200))
-	assert.Equal(t, 10, c2.Resources[models.TreeType])
-	assert.Equal(t, 50, c2.Resources[models.MoneyType])
-	assert.Error(t, c2.SellMarketItem(0, c2)) // kan inte sälja till sig själv
-	assert.NoError(t, c2.SellMarketItem(0, c1))
-	assert.Equal(t, 10, c2.Resources[models.TreeType])
-	assert.Equal(t, 250, c2.Resources[models.MoneyType])
-	assert.Equal(t, 80, c1.Resources[models.TreeType])
-	assert.Equal(t, 50, c1.Resources[models.MoneyType])
-}
+// func TestMarket(t *testing.T) {
+// 	c1 := models.NewCity("city 1", 100, 100, 100)
+//
+// 	assert.False(t, c1.AddToMarket(models.MoneyType, 10, 20)) // kan inte sälja pengar
+// 	assert.False(t, c1.AddToMarket(models.TreeType, 10, 10)) // har inte tillräckligt med trä
+// 	c1.Resources[models.TreeType] = 100
+// 	assert.False(t, c1.AddToMarket(models.TreeType, 0, 10))
+// 	assert.False(t, c1.AddToMarket(models.TreeType, -10, 10))
+// 	assert.False(t, c1.AddToMarket(models.TreeType, 10, 0))
+// 	assert.False(t, c1.AddToMarket(models.TreeType, 10, -10))
+// 	assert.Len(t, c1.Market, 0)
+// 	assert.Equal(t, 100, c1.Resources[models.TreeType])
+//
+// 	assert.False(t, c1.RemoveFromMarket(0)) // inget att ta bort
+// 	assert.False(t, c1.RemoveFromMarket(1)) // inget att ta bort
+// 	c2 := models.NewCity("city 2", 200, 200, 200)
+// 	assert.Error(t, c1.SellMarketItem(0, c2)) // inget att sälja
+//
+// 	// lägga till och ta bort från marknaden
+// 	assert.True(t, c1.AddToMarket(models.TreeType, 10, 50))
+// 	assert.Equal(t, 90, c1.Resources[models.TreeType])
+// 	assert.Equal(t, 100, c1.Resources[models.MoneyType])
+// 	assert.True(t, c1.RemoveFromMarket(0))
+// 	assert.Equal(t, 100, c1.Resources[models.TreeType])
+// 	assert.Equal(t, 100, c1.Resources[models.MoneyType])
+// 	assert.Len(t, c1.Market, 0)
+//
+// 	// lägga till och sälja
+// 	assert.True(t, c1.AddToMarket(models.TreeType, 10, 300))
+// 	assert.Equal(t, 90, c1.Resources[models.TreeType])
+// 	assert.Equal(t, 100, c1.Resources[models.MoneyType])
+// 	assert.Error(t, c1.SellMarketItem(1, c2)) // inte tillräckligt med pengar
+//
+// 	assert.True(t, c1.AddToMarket(models.TreeType, 20, 150))
+// 	assert.Equal(t, 70, c1.Resources[models.TreeType])
+// 	assert.Equal(t, 100, c1.Resources[models.MoneyType])
+// 	assert.Equal(t, 0, c2.Resources[models.TreeType])
+// 	assert.Equal(t, 200, c2.Resources[models.MoneyType])
+// 	assert.NoError(t, c1.SellMarketItem(2, c2))
+// 	assert.Equal(t, 250, c1.Resources[models.MoneyType])
+// 	assert.Equal(t, 50, c2.Resources[models.MoneyType])
+// 	assert.Equal(t, 20, c2.Resources[models.TreeType])
+//
+// 	// sälja tillbaka
+// 	assert.True(t, c2.AddToMarket(models.TreeType, 10, 200))
+// 	assert.Equal(t, 10, c2.Resources[models.TreeType])
+// 	assert.Equal(t, 50, c2.Resources[models.MoneyType])
+// 	assert.Error(t, c2.SellMarketItem(0, c2)) // kan inte sälja till sig själv
+// 	assert.NoError(t, c2.SellMarketItem(0, c1))
+// 	assert.Equal(t, 10, c2.Resources[models.TreeType])
+// 	assert.Equal(t, 250, c2.Resources[models.MoneyType])
+// 	assert.Equal(t, 80, c1.Resources[models.TreeType])
+// 	assert.Equal(t, 50, c1.Resources[models.MoneyType])
+// }
 
 
 

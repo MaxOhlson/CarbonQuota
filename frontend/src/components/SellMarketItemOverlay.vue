@@ -37,23 +37,26 @@
 
         <!-- Titlar för kolumner -->
         <v-row no-gutters class="w-100 px-4 pb-2 text-white font-weight-medium">
-          <v-col cols="4">Resource</v-col>
-          <v-col cols="4" class="text-center">Quantity</v-col>
-          <v-col cols="4" class="text-right">Price</v-col>
+          <v-col cols="3">Resource</v-col>
+          <v-col cols="3" class="text-center">Quantity</v-col>
+          <v-col cols="3" class="text-right">Price</v-col>
         </v-row>
 
         <!-- Själva listan -->
         <v-list dense>
           <v-list-item v-for="(offer, index) in offers" :key="index" class="py-1">
             <v-row no-gutters class="w-100 px-4">
-              <v-col cols="4">
+              <v-col cols="3">
                 <strong>{{ offer.resource }}</strong>
               </v-col>
-              <v-col cols="4" class="text-center">
+              <v-col cols="3" class="text-center">
                 {{ offer.quantity }}
               </v-col>
-              <v-col cols="4" class="text-right">
+              <v-col cols="3" class="text-right">
                 {{ offer.cost }}
+              </v-col>
+              <v-col cols="2" style="margin-left: 35px">
+                <v-btn color="red lighten-1" @click="remove(offer)" small>Remove</v-btn>
               </v-col>
             </v-row>
           </v-list-item>
@@ -77,7 +80,8 @@
 
   const emits = defineEmits<{
     (e: "update:modelValue", value: boolean): void,
-    (e: "sell-marketitem", resource: string, quantity: number, price: number): void
+    (e: "sell-marketitem", resource: string, quantity: number, price: number): void,
+    (e: "remove-marketitem", offer: MarketItemInfo): void;
   }>()
 
   const dialog = ref(props.modelValue);
@@ -111,6 +115,10 @@
   function sell() {
     console.log("Selling:", selectedResource.value, quantity.value, price.value);
     emits("sell-marketitem", selectedResource.value, Number(quantity.value), Number(price.value));
+  }
+
+  function remove(offer: MarketItemInfo) {
+    emits("remove-marketitem", offer);
   }
 </script>
 

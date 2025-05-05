@@ -88,3 +88,8 @@ func (g *GameManager) BuyMarketItem(buyer string, seller string, marketItemId in
 
 	return err
 }
+
+
+func (g *GameManager) RemoveMarketItem(marketItemId int) error {
+	return g.World.RemoveMarketItem(marketItemId)
+}
