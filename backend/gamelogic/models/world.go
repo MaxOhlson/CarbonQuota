@@ -72,14 +72,14 @@ func (w *World) AddToMarket(seller string, resourceType ResourceType, quantity i
 }
 
 // Removes an item from the market by marketItemId to its city, returning a bool to indicate success
-func (w *World) RemoveFromMarket(id int) bool {
+func (w *World) RemoveMarketItem(id int) error {
 	if _, ok := w.Market[id]; !ok {
-		return false
+		return errors.New("market item not found")
 	}
 	c := w.GetCity(w.Market[id].Seller)
 	c.Resources[w.Market[id].ResourceType] += w.Market[id].Quantity
 	delete(w.Market, id)
-	return true
+	return nil
 }
 
 func (w *World) SellToSystem(resource string, quantity int, seller *City) error {
