@@ -21,6 +21,9 @@ import mine from "@/assets/buildings/mine.png";
 import sawmillPng from "@/assets/buildings/sawmill.png";
 import steelmill from "@/assets/buildings/steelmill.png";
 import windturbine from "@/assets/buildings/windturbine.png";
+import recyclecenter from "@/assets/buildings/recyclecenter.png";
+import forestdome from "@/assets/buildings/forestdome.png";
+
 import profile from "@/assets/ProfilePicture.png";
 import router from "@/router";
 import { RefSymbol } from "@vue/reactivity";
@@ -44,6 +47,8 @@ const buildingImages: Record<string, string> = {
   sawmill: sawmillPng,
   steelmill,
   windturbine,
+  recyclecenter,
+  forestdome,
 };
 
 /// Bootstrap data is the initial data sent from the server, only once at join ///
@@ -63,7 +68,6 @@ const showLeaderboard = ref(false);
 const showMarket = ref(false);
 const showSellMarketItem = ref(false);
 const showSellToSystem = ref(false);
-
 
 /// Helper function ///
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -187,7 +191,6 @@ function logout() {
   router.push("/login");
 }
 
-
 /// Handling WebSocket ///
 const backendIP = getBackendIP();
 let socket: WebSocket | null = null;
@@ -269,7 +272,6 @@ onMounted(() => {
     music.pause();
   });
 });
-
 </script>
 
 <template>
@@ -308,7 +310,6 @@ onMounted(() => {
               <v-list-item style="margin-left: 20px" v-for="b in status?.ownedBuildings || []" :key="b.name"
                 :title="capitalize(b.name)" @click="openBuilding(b.name)" class="pl-0" justify-start />
 
-
               <v-list-subheader class="custom-list-subheader pl-0" style="font-size: 1rem; margin-left: 10px">
                 Leaderboard
               </v-list-subheader>
@@ -329,7 +330,6 @@ onMounted(() => {
             " @building-clicked="handleGameBuildingClick" />
         </v-layout>
       </v-card>
-
 
       <LeaderboardOverlay v-model="showLeaderboard" :leaderboard="status?.leaderboard || []" />
 

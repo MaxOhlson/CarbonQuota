@@ -286,6 +286,8 @@ func (w *World) GetStatus(username string) Status {
 		"solarfarm",
 		"windturbine",
 		"nuclearplant",
+		"forestdome",
+		"recyclecenter",
 	}
 
 	// add all to notOwned first
