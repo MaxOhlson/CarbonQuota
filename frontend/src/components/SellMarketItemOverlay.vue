@@ -97,7 +97,7 @@
   const resourceOptions = computed(() => {
     if (!props.status) return [];
     return Object.keys(props.status.privateResources)
-      .filter((key) => !["money", "pollution"].includes(key.toLowerCase()))
+      .filter((key) => !["money", "pollution", "carbonfootprint"].includes(key.toLowerCase()))
       .map(formatName);
   });
 

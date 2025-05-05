@@ -3,19 +3,22 @@ package models
 /// Bootstrap module
 /// passed at beginning to connecting client to inform about prices etc.
 
-/// Boostrap information about building
+// / Boostrap information about building
 type BootStrapBuilding struct {
-	Citizens    int              `json:"citizens"`
-	Name        string           `json:"name"`
-	Description string           `json:"description"`
-	Price       []Resource       `json:"price"`
-	Resources   []Resource       `json:"resources"`
+	Citizens    int        `json:"citizens"`
+	Name        string     `json:"name"`
+	Description string     `json:"description"`
+	Price       []Resource `json:"price"`
+	Resources   []Resource `json:"resources"`
+	Footprint   int        `json:"footprint"`
 }
 
-/// Top level information
+// / Top level information
 type BootStrap struct {
-	StrapBuildings []BootStrapBuilding `json:"strapBuildings"`
-	Status Status `json:"worldStatus"`
+	StrapBuildings    []BootStrapBuilding `json:"strapBuildings"`
+	Status            Status              `json:"worldStatus"`
+	MyMarketItems     []marketItemInfoMSG `json:"myMarketItems"`
+	GlobalMarketItems []marketItemInfoMSG `json:"globalMarketItems"`
 }
 
 var DescMap = map[string]string{
@@ -27,9 +30,8 @@ var DescMap = map[string]string{
 	"nuclearplant": "Splits atoms to power your island, but watch out for the nuclear meltdown!",
 }
 
-/// Serializes world into JSON object 'BootStrap'
+// / Serializes world into JSON object 'BootStrap'
 func (world *World) GetJsonBootStrap(username string) BootStrap {
-
 	buildings := []Building{
 		NewSawmill(),
 		NewMine(),
@@ -48,11 +50,14 @@ func (world *World) GetJsonBootStrap(username string) BootStrap {
 			Citizens:    b.GetCitizens(),
 			Description: DescMap[b.GetName()],
 			Resources:   b.GetTickChange(),
+			Footprint:   b.GetFootprint(),
 		})
 	}
-	
+	myMarketItems, globalMarketItems := world.GetAllMarketItems(username)
 	return BootStrap{
-		StrapBuildings: strapBuildings,
-		Status: world.GetStatus(username),
+		StrapBuildings:    strapBuildings,
+		Status:            world.GetStatus(username),
+		MyMarketItems:     myMarketItems,
+		GlobalMarketItems: globalMarketItems,
 	}
 }

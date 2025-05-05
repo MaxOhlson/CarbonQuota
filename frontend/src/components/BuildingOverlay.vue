@@ -1,5 +1,11 @@
 <template>
-  <v-dialog v-model="dialog" persistent max-width="480" transition="dialog-bottom-transition" @click:outside="close">
+  <v-dialog
+    v-model="dialog"
+    persistent
+    max-width="480"
+    transition="dialog-bottom-transition"
+    @click:outside="close"
+  >
     <v-card elevation="4">
       <v-toolbar color="#3FA14F" dark flat>
         <v-toolbar-title>{{ building?.name }}</v-toolbar-title>
@@ -8,33 +14,56 @@
       </v-toolbar>
 
       <v-container>
-        <v-img :src="building?.image" height="160" class="mb-4 rounded-lg elevation-2" v-if="building?.image" />
+        <v-img
+          :src="building?.image"
+          height="160"
+          class="mb-4 rounded-lg elevation-2"
+          v-if="building?.image"
+        />
 
         <p class="text-body-2 mb-4">{{ building?.description }}</p>
 
         <v-alert type="info" dense v-if="building">
-          Needs {{ building.citizens }} citizens to run at 100 %.
+          Will contribute to climate with
+          {{ building.footprint * workers }} co2.
         </v-alert>
 
         <v-divider class="my-4" v-if="building?.price?.length" />
         <h4 v-if="building?.price?.length" class="mb-2">Build Cost</h4>
         <v-chip-group v-if="building?.price?.length" column class="mb-4">
-          <v-chip v-for="(r, i) in building?.price" :key="'price' + i" class="ma-1" label>
+          <v-chip
+            v-for="(r, i) in building?.price"
+            :key="'price' + i"
+            class="ma-1"
+            label
+          >
             {{ r.amount }} × {{ capitalize(r.type) }}
           </v-chip>
         </v-chip-group>
 
         <v-divider class="my-4" v-if="building?.tick?.length" />
-        <h4 v-if="building?.tick?.length" class="mb-2">Tick Δ</h4>
-        <v-chip-group v-if="building?.tick?.length" column class="mb-4">
-          <v-chip v-for="(r, i) in building?.tick" :key="'tick' + i" :color="r.amount >= 0 ? 'green' : 'red'"
-            class="ma-1" label>
-            {{ signed(r.amount) }} {{ capitalize(r.type) }}/tick
-          </v-chip>
-        </v-chip-group>
+        <div v-if="building?.tick?.length" class="my-4">
+          <h4 class="mb-2">Tick Δ</h4>
+          <div class="tags-container mb-4">
+            <span
+              v-for="(r, i) in building.tick"
+              :key="`tick${i}`"
+              class="tag"
+              :class="r.amount * workers >= 0 ? 'green-chip' : 'red-chip'"
+            >
+              {{ signed(r.amount * workers) }} {{ capitalize(r.type) }}/tick
+            </span>
+          </div>
+        </div>
 
         <h4 class="mb-2">Assign Citizens</h4>
-        <v-slider v-model="workers" :max="building?.citizens || 100" step="1" thumb-label @input="updateSlider" />
+        <v-slider
+          v-model="workers"
+          :max="building?.citizens || 100"
+          step="1"
+          thumb-label
+          @input="updateSlider"
+        />
 
         <v-btn color="primary" block @click="confirmCitizens">
           Set {{ workers }} Citizens
@@ -45,7 +74,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, computed, defineProps, defineEmits } from "vue";
+import { ref, watch, defineProps, defineEmits } from "vue";
 
 interface Resource {
   type: string;
@@ -59,6 +88,7 @@ interface OverlayBuilding {
   price: Resource[];
   tick: Resource[];
   citizens: number;
+  footprint: number;
 }
 
 const props = defineProps<{
@@ -74,33 +104,49 @@ const emits = defineEmits<{
 }>();
 
 const dialog = ref(props.modelValue);
-const workers = ref(
-  props.sliderValues[props.building?.name.toLowerCase() || ""] ?? 0
-);
+const workers = ref(0);
 
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const signed = (n: number) => (n > 0 ? "+" + n : n.toString());
 
-watch(() => props.modelValue, (v) => (dialog.value = v));
+// Combined watcher: sync dialog & seed workers on open or building change
+watch(
+  [() => props.modelValue, () => props.building],
+  ([open, building]) => {
+    // 1) mirror v-model
+    dialog.value = open;
+
+    // 2) seed workers ANY time we open with a valid building
+    if (open && building) {
+      const key = building.name.toLowerCase();
+      workers.value = props.sliderValues[key] ?? building.citizens;
+      console.log(
+        `Seeding workers for "${building.name}" →`,
+        workers.value,
+        `(sliderValues['${key}']=`,
+        props.sliderValues[key],
+        "fallback=",
+        building.citizens,
+        ")"
+      );
+    }
+  },
+  { immediate: true }
+);
+
+// Mirror dialog changes back out
 watch(dialog, (val) => emits("update:modelValue", val));
 
-watch(() => props.building, (b) => {
-  if (!b) return;
-  workers.value = props.sliderValues[b.name.toLowerCase()] ?? (b.citizens % 10) * 10;
-});
-
 function updateSlider(value: number) {
-  value = Math.round(value);
-  workers.value = value;
+  const v = Math.round(value);
+  workers.value = v;
   if (props.building) {
-    emits("update-slider", props.building.name.toLowerCase(), value);
+    emits("update-slider", props.building.name.toLowerCase(), v);
   }
 }
 
 function confirmCitizens() {
   if (props.building) {
-    console.log("i buildoverlay ", props.building.name.toLowerCase());
-    console.log("i buildoverlay", workers.value);
     emits("set-citizens", props.building.name.toLowerCase(), workers.value);
     close();
   }
@@ -114,5 +160,33 @@ function close() {
 <style scoped>
 p {
   line-height: 1.4;
+}
+
+.tag {
+  display: inline-block;
+  padding: 0.25rem 0.5rem; /* compact */
+  font-size: 0.75rem; /* smaller */
+  line-height: 1;
+  border-radius: 9999px; /* full pill shape */
+  margin: 0 0.25rem 0.25rem 0; /* right + bottom gap */
+  font-weight: 500;
+}
+
+/* color variants */
+.green-chip {
+  background-color: #d1fae5;
+  color: #047857;
+}
+
+.red-chip {
+  background-color: #fee2e2;
+  color: #991b1b;
+}
+
+/* optional wrapper to keep them in a row */
+.tags-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
 }
 </style>

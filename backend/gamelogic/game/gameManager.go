@@ -44,7 +44,6 @@ func (g *GameManager) LoginPlayer(username string) *models.City {
 
 // Saves the city to the database and removes it from the world
 func (g *GameManager) LogoutPlayer(username string) {
-  // TODO: denna måste ta bort sina market items innan den loggar ut från frontend iaf
 	g.World.SaveUserCity(g.Database, username)
 
 	// NOTE: nu uppdateras den inte om client är offline? det kanske vi vill
@@ -72,8 +71,20 @@ func (g *GameManager) GetStatus(username string) models.Status {
 }
 
 func (g *GameManager) BuyMarketItem(buyer string, seller string, marketItemId int) error {
+	wasLoggedOut := false
 	sellerCity := g.World.GetCity(seller)
+	if sellerCity == nil {
+		// read in seller city, make the sell and then save and remove the city again
+		wasLoggedOut = true
+		sellerCity, _ = g.World.LoadCityIntoWorld(g.Database, seller)
+	}
 	buyerCity := g.World.GetCity(buyer)
-	return sellerCity.SellMarketItem(marketItemId, buyerCity)
-}
+	err := g.World.SellMarketItem(marketItemId, buyerCity, sellerCity)
 
+	if wasLoggedOut {
+		g.World.SaveUserCity(g.Database, seller)
+		g.World.RemoveCity(seller)
+	}
+
+	return err
+}

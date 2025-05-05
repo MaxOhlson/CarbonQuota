@@ -8,21 +8,15 @@ import (
 
 // Global variables
 // TODO: Some of these should be in world or server, it just makes more sense
+const carbonHalfLifeTicks = 10
 
 var (
 	startingElectricityGeneration = 200
 	startingMoneyGeneration       = 200
 	startingMoney                 = 20000
 	startingCitizens              = 100
+	carbonHalfLifeTicksLeft       = 10
 )
-
-// An item for sale
-type MarketItem struct {
-	ResourceType ResourceType
-	Quantity     int
-	Price        int
-	Id           int
-}
 
 // A City and all the information in contains
 type City struct {
@@ -32,8 +26,6 @@ type City struct {
 	MoneyTickGeneration       int
 	Buildings                 []Building
 	Resources                 map[ResourceType]int
-	Market                    map[int]MarketItem
-	MarketCount               int
 }
 
 // Made to have everything we actually wanna save in city struct
@@ -52,64 +44,22 @@ func (JsonCity) TableName() string {
 	return "json_cities"
 }
 
-// Adds an item from the city to its market, returning a bool to indicate success
-func (c *City) AddToMarket(resourceType ResourceType, quantity int, price int) (bool, int) {
-	if resourceType == MoneyType || quantity <= 0 || price <= 0 {
-		return false, -1
-	}
-	fmt.Println("Adding to market: ", resourceType, quantity, price)
-	if val, ok := c.Resources[resourceType]; !ok || val < quantity {
-		return false, -1
-	}
+func (c *City) GetScore() int {
+	money := c.Resources[MoneyType]
+	citizens := c.Resources[CitizensType]
+	carbonFootprint := c.Resources[CarbonFootprintType]
 
-	marketItem := MarketItem{
-		ResourceType: resourceType,
-		Quantity:     quantity,
-		Price:        price,
-		Id:           c.MarketCount,
-	}
-	c.Market[c.MarketCount] = marketItem
-	c.MarketCount += 1
-	c.Resources[resourceType] -= quantity
-	return true, marketItem.Id
-}
-
-// Removes an item from the market by marketItemId to its city, returning a bool to indicate success
-func (c *City) RemoveFromMarket(id int) bool {
-	if _, ok := c.Market[id]; !ok {
-		return false
-	}
-	c.Resources[c.Market[id].ResourceType] += c.Market[id].Quantity
-	delete(c.Market, id)
-	return true
-}
-
-func (c *City) SellMarketItem(id int, buyer *City) error {
-	if c.Username == buyer.Username {
-		return errors.New("cannot sell to yourself")
-	}
-	if _, ok := c.Market[id]; !ok {
-		return errors.New("market item not found")
-	}
-	if buyer.Resources[MoneyType] < c.Market[id].Price {
-		return errors.New("not enough money")
-	}
-
-	buyer.Resources[MoneyType] -= c.Market[id].Price
-	c.Resources[MoneyType] += c.Market[id].Price
-	buyer.Resources[c.Market[id].ResourceType] += c.Market[id].Quantity
-	delete(c.Market, id)
-
-	return nil
+	return (money + citizens) - carbonFootprint
 }
 
 func NewCityStandard(username string) *City {
 	startingResources := map[ResourceType]int{
-		MoneyType:       startingMoney,
-		CitizensType:    startingCitizens,
-		ElectricityType: startingElectricityGeneration,
-		TreeType:        0,
-		PollutionType:   0,
+		MoneyType:           startingMoney,
+		CitizensType:        startingCitizens,
+		ElectricityType:     startingElectricityGeneration,
+		TreeType:            0,
+		PollutionType:       0,
+		CarbonFootprintType: 0,
 	}
 	c := City{
 		Username:                  username,
@@ -117,7 +67,6 @@ func NewCityStandard(username string) *City {
 		Resources:                 startingResources,
 		ElectricityTickGeneration: startingElectricityGeneration,
 		MoneyTickGeneration:       startingMoneyGeneration,
-		Market:                    make(map[int]MarketItem),
 	}
 	return &c
 }
@@ -132,7 +81,6 @@ func NewCity(username string, money int, startingCitizens int, ElectrcityTickGen
 		Resources:                 resources,
 		ElectricityTickGeneration: ElectrcityTickGeneration,
 		MoneyTickGeneration:       startingMoneyGeneration,
-		Market:                    make(map[int]MarketItem),
 	}
 
 	return &c
@@ -147,7 +95,6 @@ func (c *City) ToJsonCity() *JsonCity {
 
 	// serialize the advanced struct to json strings
 	resourcesJSON, _ := json.Marshal(c.Resources)
-	marketJSON, _ := json.Marshal(c.Market)
 	buildingsJSON, _ := json.Marshal(jsonBuildings)
 
 	return &JsonCity{
@@ -156,7 +103,6 @@ func (c *City) ToJsonCity() *JsonCity {
 		ElectricityTickGeneration: c.ElectricityTickGeneration,
 		MoneyTickGeneration:       c.MoneyTickGeneration,
 		ResourcesJSON:             string(resourcesJSON),
-		MarketJSON:                string(marketJSON),
 		BuildingsJSON:             string(buildingsJSON),
 	}
 }
@@ -172,6 +118,7 @@ func FromJsonCity(db *JsonCity) *City {
 	json.Unmarshal([]byte(db.MarketJSON), &market)
 	json.Unmarshal([]byte(db.BuildingsJSON), &dbBuildings)
 
+	fmt.Println("kallade på FromJsonCity, detta blev market", market)
 	if market == nil {
 		market = make(map[int]MarketItem)
 	}
@@ -216,7 +163,6 @@ func FromJsonCity(db *JsonCity) *City {
 		ElectricityTickGeneration: db.ElectricityTickGeneration,
 		MoneyTickGeneration:       db.MoneyTickGeneration,
 		Resources:                 resources,
-		Market:                    market,
 		Buildings:                 buildings,
 	}
 }
@@ -286,6 +232,18 @@ func (c *City) TickCity() int {
 		for _, change := range changes {
 			c.Resources[change.Type] += change.Amount
 		}
+	}
+
+	// CarbonFootprintType += c.Resources[PollutionType]
+	c.Resources[CarbonFootprintType] += c.Resources[PollutionType]
+
+	// id it tie to half the CarbonFootprint
+	carbonHalfLifeTicksLeft -= 1
+	if carbonHalfLifeTicksLeft <= 0 {
+		oldCF := c.Resources[CarbonFootprintType]
+		c.Resources[CarbonFootprintType] = int(float64(oldCF) / 1.2)
+		// reset counter for half
+		carbonHalfLifeTicksLeft = carbonHalfLifeTicks
 	}
 
 	// Calculate Pollution

@@ -22,6 +22,7 @@ export interface BootStrapBuilding {
   description: string;
   price: RawResource[];
   resources: RawResource[];
+  footprint: number;
 }
 
 export interface WorldStatus {
@@ -29,9 +30,27 @@ export interface WorldStatus {
   notOwnedBuildings: string[];
   privateResources: Record<string, number>;
   globalResources: Record<string, number>;
+  leaderboard: LeaderboardUser[];
+}
+
+export interface LeaderboardUser {
+  name: string;
+  score: number;
 }
 
 export interface BootStrap {
   strapBuildings: BootStrapBuilding[];
-  worldStatus: WorldStatus; // matches `json:"worldStatus"`
+  worldStatus: WorldStatus;
+  myMarketItems: MarketItemInfo[];
+  globalMarketItems: MarketItemInfo[];
+}
+
+export interface OverlayBuilding {
+  name: string;
+  image: string;
+  description: string;
+  price: Resource[];
+  tick: Resource[];
+  citizens: number;
+  footprint: number;
 }
