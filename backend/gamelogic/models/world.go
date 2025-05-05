@@ -37,11 +37,12 @@ type marketItemInfoMSG struct {
 }
 
 func (w *World) GetResourceValues() map[string]int {
+	// NOTE: case sensitive, should be fixed
 	ResourceValue := map[string]int{
-		"tree":        2,
-		"steel":       7,
-		"electricity": 1,
-		"coal":        4,
+		"Tree":        2,
+		"Steel":       7,
+		"Electricity": 1,
+		"Coal":        4,
 	}
 	return ResourceValue
 }
@@ -83,12 +84,12 @@ func (w *World) RemoveMarketItem(id int) error {
 }
 
 func (w *World) SellToSystem(resource string, quantity int, seller *City) error {
-	reosurceType, err := ToResourceType(resource)
+	resourceType, err := ToResourceType(resource)
 	if err != nil {
 		return err
 	}
 
-	if seller.Resources[reosurceType] < quantity {
+	if seller.Resources[resourceType] < quantity {
 		return errors.New("not enough resources")
 	}
 
@@ -96,8 +97,10 @@ func (w *World) SellToSystem(resource string, quantity int, seller *City) error 
 		return errors.New("quantity must be greater than 0")
 	}
 
+	// NOTE: case sensitive, should be fixed
 	seller.Resources[MoneyType] += quantity * w.GetResourceValues()[resource]
-	seller.Resources[reosurceType] -= quantity
+
+	seller.Resources[resourceType] -= quantity
 
 	return nil
 }

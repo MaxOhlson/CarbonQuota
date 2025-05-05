@@ -8,11 +8,8 @@ import MarketOverlay from "@/components/MarketOverlay.vue";
 import SellMarketItemOverlay from "@/components/SellMarketItemOverlay.vue";
 import StatusOverlay from "@/components/StatusOverlay.vue";
 import LeaderboardOverlay from "@/components/LeaderboardOverlay.vue";
-<<<<<<< HEAD
 import SellToSystemOverlay from "@/components/SellToSystemOverlay.vue";
-=======
 import ChatOverlay from "@/components/ChatOverlay.vue";
->>>>>>> chat
 import { getBackendIP, getUsername } from "@/utils";
 import { normalise } from "@/utils/resources";
 

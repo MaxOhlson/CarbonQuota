@@ -293,7 +293,7 @@ func handleJoin(conn *websocket.Conn, data Message) {
 	}
 }
 
-type sellToSystemMSG struct {
+type SellToSystemMSG struct {
 	Resource string `json:"resource"`
 	Quantity int    `json:"quantity"`
 }
@@ -304,7 +304,7 @@ func handleSellToSystem(client *Client, data Message) {
 		log.Println("marshal error:", err)
 	}
 
-	var sellToSystemMSG sellToSystemMSG
+	var sellToSystemMSG SellToSystemMSG
 	err = json.Unmarshal(jsonBytes, &sellToSystemMSG)
 	if err != nil {
 		log.Println("unmarshal error:", err)
@@ -379,7 +379,7 @@ func handleAddMarketItem(client *Client, data Message) {
 	if err != nil {
 		log.Println("Failed to marshal statusInfo:", err)
 		sendErrorMessage(client, ErrorMessage{IsSuccess: false, Message: "Failed to marshal outMessage in responseSellMarketItem"})
-		return 
+		return
 	}
 
 	// send out to all clients
@@ -435,7 +435,6 @@ func handleBuyMarketItem(client *Client, data Message) {
 	}
 }
 
-
 func handleRemoveMarketItem(client *Client, data Message) {
 	jsonBytes, err := json.Marshal(data.Data)
 	if err != nil {
@@ -457,7 +456,7 @@ func handleRemoveMarketItem(client *Client, data Message) {
 	if error != nil {
 		sendErrorMessage(client, ErrorMessage{IsSuccess: false, Message: error.Error()})
 	} else {
-		outMessage := Message {
+		outMessage := Message{
 			MessageType: "responseRemoveMarketItem",
 			Data:        marketItem,
 		}
@@ -479,5 +478,4 @@ func handleRemoveMarketItem(client *Client, data Message) {
 			}
 		}
 	}
-
 }
