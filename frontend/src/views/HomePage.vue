@@ -208,8 +208,7 @@ const backendIP = getBackendIP();
 let socket: WebSocket | null = null;
 const username = getUsername();
 
-// MOCK HONOR LEVEL (for demonstration)
-const mockHonorLevel = ref(5); // Change this value (1-5) to test different levels
+const HonorLevel = status.value?.honor.honorLevel ?? 1;
 
 onMounted(() => {
   socket = new WebSocket(`ws://${backendIP}/ws`);
@@ -389,13 +388,13 @@ onMounted(() => {
         <span
           v-for="n in 5"
           :key="n"
-          :class="['honor-bar-segment-game', { filled: n <= mockHonorLevel }]"
+          :class="['honor-bar-segment-game', { filled: n <= HonorLevel }]"
           style="font-size: 2.1rem; margin: 0 4px; transition: color 0.3s;"
         >
-          {{ n <= mockHonorLevel ? '★' : '☆' }}
+          {{ n <= HonorLevel ? '★' : '☆' }}
         </span>
       </div>
-      <div class="honor-bar-value-game">Level {{ mockHonorLevel }}</div>
+      <div class="honor-bar-value-game">Level {{ HonorLevel }}</div>
     </div>
 
     <teleport to="body">
