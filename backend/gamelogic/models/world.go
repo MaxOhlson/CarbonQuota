@@ -6,6 +6,7 @@ import (
 	"slices"
 	"sort"
 	"sync"
+	"math/rand/v2"
 
 	"CarbonQuest/database"
 )
@@ -16,6 +17,9 @@ type World struct {
 	mu          sync.RWMutex
 	MarketCount int
 	Market      map[int]MarketItem
+	TickChecker int
+	VisaApplicants int
+	VisaApplicationTime int
 }
 
 // An item for sale
@@ -190,6 +194,8 @@ func NewWorld() *World {
 		Environment: Resource{Type: EnvironmentType, Amount: 0},
 		MarketCount: 0,
 		Market:      make(map[int]MarketItem),
+		// Might have to initialise TickCounter and Visa values to 0
+
 	}
 }
 
@@ -268,7 +274,41 @@ func (w *World) Tick() {
 	w.mu.Lock()
 	w.Environment.Amount += pollutionChange
 	w.mu.Unlock()
-}
+
+
+ 	w.mu.Lock()
+ 	if(w.TickChecker == w.VisaApplicationTime) {
+ 		w.TickChecker = 0;
+ 		w.VisaApplicationTime = rand.IntN(100);
+ 		// Now Call the migration citizens func
+ 		w.Migration()
+ 	}
+ 	w.TickChecker = w.TickChecker + 1
+ 	w.mu.Unlock()
+ }
+ 
+ func (w *World) Migration() {
+ 	for _, c := range w.Cities {
+ 		if(c.Honor.HonorLevel == 1) {
+ 			// Do i need to change the city to have a immigrating citizens struct? or can we update immediately
+ 			c.Resources[CitizensType] -= 1
+ 			w.VisaApplicants += 1
+ 		}
+ 		if(c.Honor.HonorLevel == 5) {
+ 			if(w.VisaApplicants >= 2) {
+ 			c.Resources[CitizensType] += 2
+ 			w.VisaApplicants -=2
+ 			}
+ 		}
+ 		if (c.Honor.HonorLevel == 3) {
+ 			if(w.VisaApplicants >= 1) {
+ 				c.Resources[CitizensType] += 1
+ 				w.VisaApplicants -=1
+ 			}
+ 		}
+ 	}
+ }
+
 
 // Returns the user+global status
 // TODO: probably a better way to fill the different arrays, do later
