@@ -272,8 +272,19 @@ func (c *City) TickCity() int {
 	}
 
 	c.Ticks += 1
-	c.Honor.HonorLevel = (c.Honor.HonorLevel + c.Resources[CarbonFootprintType]) / 2
-
+	c.Honor.HonorValue = (c.Honor.HonorValue + c.Resources[CarbonFootprintType]) / 2
+	// TODO: hitta bättre formel för honorLevel
+	if c.Honor.HonorValue > 10000 {
+		c.Honor.HonorLevel = 1
+	} else if c.Honor.HonorValue > 5000 {
+		c.Honor.HonorLevel = 2
+	} else if c.Honor.HonorValue > 1000 {
+		c.Honor.HonorLevel = 3
+	} else if c.Honor.HonorValue > 500 {
+		c.Honor.HonorLevel = 4
+	} else {
+		c.Honor.HonorLevel = 5
+	}
 
 	// Calculate Pollution
 	return c.Resources[PollutionType]
