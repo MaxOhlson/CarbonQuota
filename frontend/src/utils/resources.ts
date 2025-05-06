@@ -9,8 +9,9 @@ const names: Record<number, string> = {
   5: "Electricity",
   6: "Water",
   7: "Pollution",
-  8: "Environment",
-  9: "Coal",
+  8: "Carbonfootprint",
+  9: "Environment",
+  10: "Coal",
 };
 
 export function normalise(arr: RawResource[]): Resource[] {
