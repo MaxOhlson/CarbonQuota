@@ -3,6 +3,7 @@ import { ref, onMounted, onUnmounted, computed } from "vue";
 import { useRouter } from "vue-router";
 import GameWindow from "@/components/GameWindow.vue";
 import StoreOverlay from "@/components/StoreOverlay.vue";
+import HonorBar from "@/components/HonorbarOverlay.vue";
 import BuildingOverlay from "@/components/BuildingOverlay.vue";
 import MarketOverlay from "@/components/MarketOverlay.vue";
 import SellMarketItemOverlay from "@/components/SellMarketItemOverlay.vue";
@@ -209,6 +210,10 @@ const backendIP = getBackendIP();
 let socket: WebSocket | null = null;
 const username = getUsername();
 
+
+const honorLevel = computed(() => status.value?.honor.honorLevel ?? 1);
+
+
 onMounted(() => {
   socket = new WebSocket(`ws://${backendIP}/ws`);
 
@@ -227,7 +232,7 @@ onMounted(() => {
       if (msg.messageType === "statusInfo") {
         status.value = msg.data as WorldStatus;
         console.log(status.value);
-        console.log("status: ", status.value.leaderboard);
+        console.log("honorLevel", status.value.honor.honorLevel);
       } else if (msg.messageType === "errorMessage") {
         errorMessageSuccess.value = msg.data.isSuccess;
         errorMessage.value = msg.data.message;
@@ -377,6 +382,9 @@ onMounted(() => {
         }
       }))" />
     </div>
+
+    <!-- Honor Bar (Mock, Game UI Style) -->
+    <HonorBar :honorLevel="honorLevel" />
 
     <teleport to="body">
       <div v-if="gotErrorMessage" :class="['error-message', errorMessageSuccess ? 'success' : 'error']">

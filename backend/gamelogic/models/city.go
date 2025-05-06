@@ -26,6 +26,8 @@ type City struct {
 	MoneyTickGeneration       int
 	Buildings                 []Building
 	Resources                 map[ResourceType]int
+	Honor                     Honor
+	Ticks                     int
 }
 
 // Made to have everything we actually wanna save in city struct
@@ -37,6 +39,8 @@ type JsonCity struct {
 	BuildingsJSON             string
 	ResourcesJSON             string
 	MarketJSON                string
+	HonorJSON                 string
+	Ticks                     int
 }
 
 // binder till detta table, så inte gorm gör det automatiskt, hade problem att det blev fel city som laddades in
@@ -100,6 +104,7 @@ func (c *City) ToJsonCity() *JsonCity {
 	// serialize the advanced struct to json strings
 	resourcesJSON, _ := json.Marshal(c.Resources)
 	buildingsJSON, _ := json.Marshal(jsonBuildings)
+	honorJSON, _ := json.Marshal(c.Honor)
 
 	return &JsonCity{
 		ID:                        c.ID,
@@ -108,6 +113,8 @@ func (c *City) ToJsonCity() *JsonCity {
 		MoneyTickGeneration:       c.MoneyTickGeneration,
 		ResourcesJSON:             string(resourcesJSON),
 		BuildingsJSON:             string(buildingsJSON),
+		HonorJSON:                 string(honorJSON),
+		Ticks:                     c.Ticks,
 	}
 }
 
@@ -116,11 +123,13 @@ func FromJsonCity(db *JsonCity) *City {
 	var market map[int]MarketItem
 	var dbBuildings []JsonBuilding
 	var buildings []Building
+	var honor Honor
 
 	// deserialize from json stringsback to map etc
 	json.Unmarshal([]byte(db.ResourcesJSON), &resources)
 	json.Unmarshal([]byte(db.MarketJSON), &market)
 	json.Unmarshal([]byte(db.BuildingsJSON), &dbBuildings)
+	json.Unmarshal([]byte(db.HonorJSON), &honor)
 
 	fmt.Println("kallade på FromJsonCity, detta blev market", market)
 	if market == nil {
@@ -178,6 +187,8 @@ func FromJsonCity(db *JsonCity) *City {
 		MoneyTickGeneration:       db.MoneyTickGeneration,
 		Resources:                 resources,
 		Buildings:                 buildings,
+		Honor:                     honor,
+		Ticks:                     db.Ticks,
 	}
 }
 
@@ -260,6 +271,21 @@ func (c *City) TickCity() int {
 		carbonHalfLifeTicksLeft = carbonHalfLifeTicks
 	}
 
+	c.Ticks += 1
+	c.Honor.HonorValue = (c.Honor.HonorValue + c.Resources[CarbonFootprintType]) / 2
+	// TODO: hitta bättre formel för honorLevel
+	if c.Honor.HonorValue > 10000 {
+		c.Honor.HonorLevel = 1
+	} else if c.Honor.HonorValue > 5000 {
+		c.Honor.HonorLevel = 2
+	} else if c.Honor.HonorValue > 1000 {
+		c.Honor.HonorLevel = 3
+	} else if c.Honor.HonorValue > 500 {
+		c.Honor.HonorLevel = 4
+	} else {
+		c.Honor.HonorLevel = 5
+	}
+
 	// Calculate Pollution
 	return c.Resources[PollutionType]
 }
@@ -333,4 +359,9 @@ func (c *City) ConstructBuilding(buildingString string) bool {
 	fmt.Println("buildings efter vi köpt en: ", c.Buildings)
 
 	return true
+}
+
+
+func (c *City) GetHonorLevel() int {
+	return c.Honor.HonorLevel
 }

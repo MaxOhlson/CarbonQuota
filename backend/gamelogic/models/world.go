@@ -161,6 +161,7 @@ type Status struct {
 	PrivateResources  map[string]int    `json:"privateResources"`
 	GlobalResources   map[string]int    `json:"globalResources"`
 	Leaderboard       []LeaderboardUser `json:"leaderboard"`
+	Honor             Honor             `json:"honor"`
 }
 
 // Send a sorted list of users and their scores
@@ -340,6 +341,8 @@ func (w *World) GetStatus(username string) Status {
 	// Populate global resources from the World structure
 	status.GlobalResources[w.Environment.Type.String()] = w.Environment.Amount
 	w.mu.Unlock()
+
+	status.Honor = city.Honor
 
 	return status
 }
