@@ -226,7 +226,6 @@ onMounted(() => {
       if (msg.messageType === "statusInfo") {
         status.value = msg.data as WorldStatus;
         console.log(status.value);
-        console.log("status: ", status.value.leaderboard);
       } else if (msg.messageType === "errorMessage") {
         errorMessageSuccess.value = msg.data.isSuccess;
         errorMessage.value = msg.data.message;
