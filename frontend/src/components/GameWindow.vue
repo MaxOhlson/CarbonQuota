@@ -121,12 +121,18 @@ const buildings = [
 ];
 
 const clouds = ref([
-  { top: "1%", duration: 80, delay: 0, size: 30 },
-  { top: "2%", duration: 100, delay: 10, size: 22 },
-  { top: "1%", duration: 90, delay: 35, size: 29 },
-  { top: "2%", duration: 110, delay: 50, size: 24 },
-  { top: "1%", duration: 120, delay: 70, size: 21 },
-  { top: "2%", duration: 85, delay: 85, size: 23 },
+  { top: "-20%", duration: 80, delay: 0, size: 30 },
+  { top: "-15%", duration: 100, delay: 10, size: 25 },
+  { top: "-10%", duration: 90, delay: 20, size: 27 },
+  { top: "-5%", duration: 110, delay: 30, size: 22 },
+  { top: "0%", duration: 95, delay: 40, size: 28 },
+  { top: "-18%", duration: 120, delay: 50, size: 24 },
+  { top: "-12%", duration: 85, delay: 60, size: 23 },
+  { top: "-8%", duration: 105, delay: 70, size: 26 },
+  { top: "-6%", duration: 115, delay: 80, size: 29 },
+  { top: "-14%", duration: 100, delay: 90, size: 21 },
+  { top: "-16%", duration: 90, delay: 100, size: 32 },
+  { top: "-4%", duration: 130, delay: 110, size: 20 },
 ]);
 
 const props = defineProps<{
@@ -150,13 +156,22 @@ watchEffect(() => console.log("🔷 carbonfootprint =", carbon.value));
 
 const cloudSrc = computed(() => (carbon.value >= 300000 ? cloudtoxic : cloud));
 const cloudFilter = computed(() => {
-  if (carbon.value < 300000) {
-    const pct = carbon.value / 300000;
-    const hue = pct * 90;
-    const sat = 1 + pct * 4;
-    return `hue-rotate(${hue}deg) saturate(${sat})`;
-  }
-  return "none";
+  const c = carbon.value;
+  if (c <= 0 || c >= 300000) return "none";
+
+  const pct = Math.min(c / 100000, 1);
+  const hue = pct * 60; // 0→90° (grön)
+  const saturation = 1 + pct * 20; // 1→21× mättnad
+  const contrast = 1 + pct * 2; // 1→3× kontrast
+  const brightness = 1 - pct * 0.3; // 1→0.7 ljusstyrka
+
+  // Viktigt: saturate först så att hue-rotate får något att rotera
+  return [
+    `saturate(${saturation})`,
+    `hue-rotate(${hue}deg)`,
+    `contrast(${contrast})`,
+    `brightness(${brightness})`,
+  ].join(" ");
 });
 
 const visibleBuildings = computed(() => {
@@ -216,15 +231,15 @@ function onBuildingClick(id: string) {
   top: 0;
   left: 0;
   width: 100%;
-  height: auto; /* auto height to fit full image */
-  overflow: visible; /* show outside image */
+  height: 120vh;
+  overflow: visible;
   pointer-events: none;
   z-index: 4;
 }
 .cloud {
   position: absolute;
   left: -150%;
-  opacity: 0.7;
+  opacity: 0.8;
   animation: moveCloud linear infinite;
 }
 @keyframes moveCloud {
