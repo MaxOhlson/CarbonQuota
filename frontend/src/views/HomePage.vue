@@ -208,7 +208,9 @@ const backendIP = getBackendIP();
 let socket: WebSocket | null = null;
 const username = getUsername();
 
-const HonorLevel = status.value?.honor.honorLevel ?? 1;
+
+const honorLevel = computed(() => status.value?.honor.honorLevel ?? 1);
+
 
 onMounted(() => {
   socket = new WebSocket(`ws://${backendIP}/ws`);
@@ -228,6 +230,7 @@ onMounted(() => {
       if (msg.messageType === "statusInfo") {
         status.value = msg.data as WorldStatus;
         console.log(status.value);
+        console.log("honorLevel", status.value.honor.honorLevel);
       } else if (msg.messageType === "errorMessage") {
         errorMessageSuccess.value = msg.data.isSuccess;
         errorMessage.value = msg.data.message;
@@ -385,16 +388,12 @@ onMounted(() => {
         <span class="honor-bar-label-game">Honor Level</span>
       </div>
       <div class="honor-bar-game">
-        <span
-          v-for="n in 5"
-          :key="n"
-          :class="['honor-bar-segment-game', { filled: n <= HonorLevel }]"
-          style="font-size: 2.1rem; margin: 0 4px; transition: color 0.3s;"
-        >
-          {{ n <= HonorLevel ? '★' : '☆' }}
-        </span>
+
+        <span v-for="n in 5" :key="n" :class="['honor-bar-segment-game', { filled: n <= honorLevel }]"
+          :style="{ fontSize: '2.1rem', margin: '0 4px', transition: 'color 0.3s' }">
+          {{ n <= honorLevel ? '★' : '☆' }} </span>
       </div>
-      <div class="honor-bar-value-game">Level {{ HonorLevel }}</div>
+      <div class="honor-bar-value-game">Level {{ honorLevel }}</div>
     </div>
 
     <teleport to="body">
@@ -442,7 +441,7 @@ onMounted(() => {
   width: 340px;
   background: rgba(63, 161, 79, 0.92);
   border-radius: 18px 18px 0 0;
-  box-shadow: 0 -4px 24px 0 rgba(63, 161, 79, 0.25), 0 2px 8px rgba(0,0,0,0.12);
+  box-shadow: 0 -4px 24px 0 rgba(63, 161, 79, 0.25), 0 2px 8px rgba(0, 0, 0, 0.12);
   padding: 10px 18px 8px 18px;
   z-index: 10000;
   text-align: center;
@@ -453,15 +452,18 @@ onMounted(() => {
   align-items: center;
   min-width: 220px;
 }
+
 .honor-bar-header {
   display: flex;
   align-items: center;
   gap: 8px;
   margin-bottom: 2px;
 }
+
 .honor-badge {
   filter: drop-shadow(0 0 6px #fff59d);
 }
+
 .honor-bar-label-game {
   color: #fff;
   font-weight: 700;
@@ -469,21 +471,25 @@ onMounted(() => {
   letter-spacing: 0.5px;
   text-shadow: 0 1px 4px #2e7d32cc;
 }
+
 .honor-bar-game {
   display: flex;
   gap: 8px;
   justify-content: center;
   margin-bottom: 2px;
 }
+
 .honor-bar-segment-game {
   color: #B0B0B0;
   text-shadow: 0 2px 8px #fffde4, 0 1px 2px #2e7d32cc;
   transition: color 0.3s, text-shadow 0.3s;
 }
+
 .honor-bar-segment-game.filled {
   color: #FFD700;
   text-shadow: 0 0 12px #ffe082, 0 2px 8px #fffde4;
 }
+
 .honor-bar-value-game {
   color: #fff;
   font-size: 1.08rem;
@@ -492,15 +498,18 @@ onMounted(() => {
   text-shadow: 0 1px 4px #2e7d32cc;
   margin-top: 2px;
 }
+
 @media (max-width: 500px) {
   .honor-bar-container-game {
     width: 98vw;
     min-width: 0;
     padding: 8px 2vw 6px 2vw;
   }
+
   .honor-bar-label-game {
     font-size: 1rem;
   }
+
   .honor-bar-game v-icon {
     font-size: 24px !important;
   }
