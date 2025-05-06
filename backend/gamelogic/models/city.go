@@ -57,13 +57,13 @@ func NewCityStandard(username string) *City {
 		CitizensType:        startingCitizens,
 		MoneyType:           startingMoney,
 		TreeType:            0,
-		SteelType: 	         0,
+		SteelType:           0,
 		ElectricityType:     startingElectricityGeneration,
 		WaterType:           0,
 		PollutionType:       0,
 		CarbonFootprintType: 0,
-		EnvironmentType: 	 0,
-		CoalType: 			 0,
+		EnvironmentType:     0,
+		CoalType:            0,
 	}
 	c := City{
 		Username:                  username,
@@ -159,20 +159,16 @@ func FromJsonCity(db *JsonCity) *City {
 			s.Citizens = b.Citizens
 			buildings = append(buildings, s)
 
-		
 		case "recyclecenter":
 			s := NewRecycleCenter()
 			s.Citizens = b.Citizens
 			buildings = append(buildings, s)
-		
 
 		case "forestdome":
-			s := NewRecycleCenter()
+			s := NewForestDome()
 			s.Citizens = b.Citizens
 			buildings = append(buildings, s)
 		}
-
-
 	}
 
 	return &City{
