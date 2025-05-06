@@ -14,16 +14,16 @@ func NewRecycleCenter() *RecycleCenter {
 			Name:      "recyclecenter",
 			Cost: []Resource{
 				{Type: MoneyType, Amount: 10000},
-				{Type: SteelType, Amount: 5000},
-				{Type: TreeType, Amount: 3000},
-				{Type: CoalType, Amount: 2000},
+				{Type: SteelType, Amount: 500},
+				{Type: TreeType, Amount: 300},
+				{Type: CoalType, Amount: 200},
 			},
 			TickChange: []Resource{
 				{Type: ElectricityType, Amount: -500},
-				{Type: TreeType, Amount: 100},
-				{Type: CoalType, Amount: 20},
-				{Type: SteelType, Amount: 20},
-				{Type: CarbonFootprintType, Amount: -2000},
+				{Type: TreeType, Amount: -50},
+				{Type: CoalType, Amount: -2},
+				{Type: SteelType, Amount: -2},
+				{Type: CarbonFootprintType, Amount: -300},
 			},
 		},
 	}
