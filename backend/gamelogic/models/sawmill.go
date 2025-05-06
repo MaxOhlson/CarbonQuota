@@ -16,7 +16,7 @@ func NewSawmill() *Sawmill {
 			Name: "sawmill",
 			Cost: []Resource{ {Type: MoneyType, Amount: 10000} },
 			TickChange: []Resource{
-				{Type: TreeType, Amount: 10},
+				{Type: TreeType, Amount: 1},
 				{Type: ElectricityType, Amount: -20},
 			},
 		},

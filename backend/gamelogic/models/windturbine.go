@@ -14,7 +14,7 @@ func NewWindTurbine() *WindTurbine {
 			Name:      "windturbine",
 			Cost: []Resource{
 				{Type: MoneyType, Amount: 10000},
-				{Type: SteelType, Amount: 20000},
+				{Type: SteelType, Amount: 2000},
 			},
 			TickChange: []Resource{
 				{Type: ElectricityType, Amount: 100},

@@ -14,14 +14,14 @@ func NewForestDome() *ForestDome {
 			Name:      "forestdome",
 			Cost: []Resource{
 				{Type: MoneyType, Amount: 5000},
-				{Type: SteelType, Amount: 500},
-				{Type: TreeType, Amount: 30000},
+				{Type: SteelType, Amount: 50},
+				{Type: TreeType, Amount: 3000},
 			},
 			TickChange: []Resource{
 				{Type: ElectricityType, Amount: -50},
-				{Type: TreeType, Amount: 100},
-				{Type: CoalType, Amount: 5},
-				{Type: CarbonFootprintType, Amount: -1000},
+				{Type: TreeType, Amount: -10},
+				{Type: CoalType, Amount: -1},
+				{Type: CarbonFootprintType, Amount: -200},
 			},
 		},
 	}
