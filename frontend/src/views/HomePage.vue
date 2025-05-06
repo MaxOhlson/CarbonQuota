@@ -3,6 +3,7 @@ import { ref, onMounted, onUnmounted, computed } from "vue";
 import { useRouter } from "vue-router";
 import GameWindow from "@/components/GameWindow.vue";
 import StoreOverlay from "@/components/StoreOverlay.vue";
+import HonorBar from "@/components/HonorbarOverlay.vue";
 import BuildingOverlay from "@/components/BuildingOverlay.vue";
 import MarketOverlay from "@/components/MarketOverlay.vue";
 import SellMarketItemOverlay from "@/components/SellMarketItemOverlay.vue";
@@ -86,27 +87,25 @@ function handleGameBuildingClick(id: string) {
 function openBuilding(buildingName: string) {
   const key = buildingName.toLowerCase();
   const meta = strapByName.value[key];
-  console.log("building key" + key);
-  console.log(meta);
-
-  if (!showStore.value && meta) {
+  if (meta) {
     selectedBuilding.value = {
       name: capitalize(meta.name),
-      image: buildingImages[key] ?? "",
+      image: buildingImages[key] || "",
       description: meta.description,
       price: normalise(meta.price),
       tick: normalise(meta.resources),
       citizens: meta.citizens,
       footprint: meta.footprint,
     };
-
     showBuilding.value = true;
   }
 }
 
 function updateSliderValue(buildingName: string, value: number) {
   buildingSliderValues[buildingName] = value;
+  console.log(`[Home] sliderValues['${buildingName}'] = ${value}`);
 }
+
 /// Showing error message ///
 const errorMessage = ref("");
 const errorMessageSuccess = ref(false);
@@ -139,11 +138,12 @@ function removeGlobalMarketItem(seller: string, id: number) {
   const after = globalMarketItems.value.length;
 }
 
-function sellMarketItem(resource: string, quantity: number, price: number) {
+function sellMarketItem(resource: string, quantity: number, price: number, honorLevel: number) {
+  console.log("sellMarketItem: ", resource, quantity, price, honorLevel);
   socket?.send(
     JSON.stringify({
       messageType: "addMarketItem",
-      data: { resource, quantity, cost: price },
+      data: { resource: resource, quantity: quantity, cost: price, honorLevel: honorLevel },
     })
   );
 }
@@ -208,6 +208,10 @@ const backendIP = getBackendIP();
 let socket: WebSocket | null = null;
 const username = getUsername();
 
+
+const honorLevel = computed(() => status.value?.honor.honorLevel ?? 1);
+
+
 onMounted(() => {
   socket = new WebSocket(`ws://${backendIP}/ws`);
 
@@ -226,7 +230,7 @@ onMounted(() => {
       if (msg.messageType === "statusInfo") {
         status.value = msg.data as WorldStatus;
         console.log(status.value);
-        console.log("status: ", status.value.leaderboard);
+        console.log("honorLevel", status.value.honor.honorLevel);
       } else if (msg.messageType === "errorMessage") {
         errorMessageSuccess.value = msg.data.isSuccess;
         errorMessage.value = msg.data.message;
@@ -284,14 +288,14 @@ onMounted(() => {
     }
   };
 
-  socket.onclose = () => { };
+  socket.onclose = () => {};
 
-  socket.onerror = () => { };
+  socket.onerror = () => {};
 
   const music = new Audio(backgroundMusic);
   music.volume = 0.4;
   music.loop = true;
-  music.play().catch(() => { });
+  music.play().catch(() => {});
 
   onUnmounted(() => {
     socket?.close();
@@ -305,80 +309,182 @@ onMounted(() => {
     <div>
       <v-card flat>
         <v-layout>
-          <v-navigation-drawer app permanent width="165" color="#3FA14F" elevation="4" clipped class="sidebar">
+          <v-navigation-drawer
+            app
+            permanent
+            width="165"
+            color="#3FA14F"
+            elevation="4"
+            clipped
+            class="sidebar"
+          >
             <!-- User Info -->
             <v-list dense nav class="pa-2">
-              <v-list-item :prepend-avatar="profile" :title="username ?? 'Guest'" class="pl-0 text-subtitle-1" />
+              <v-list-item
+                :prepend-avatar="profile"
+                :title="username ?? 'Guest'"
+                class="pl-0 text-subtitle-1"
+              />
             </v-list>
 
             <v-divider />
 
             <!-- Main Menu Items -->
             <v-list dense nav class="pa-2 flex-grow-1">
-              <v-list-subheader class="custom-list-subheader pl-0" style="font-size: 1rem; margin-left: 10px">
+              <v-list-subheader
+                class="custom-list-subheader pl-0"
+                style="font-size: 1rem; margin-left: 10px"
+              >
                 Market Place
               </v-list-subheader>
-              <v-list-item style="margin-left: 20px" title="Store" @click="showStore = true" class="pl-0"
-                justify-start />
-              <v-list-item style="margin-left: 20px" title="Global Market" @click="showMarket = true" class="pl-0"
-                justify-start />
-              <v-list-item style="margin-left: 20px" title="Sell Resources" @click="showSellMarketItem = true"
-                class="pl-0" justify-start />
-              <v-list-item style="margin-left: 20px" title="Sell To System" @click="showSellToSystem = true"
-                class="pl-0" justify-start />
+              <v-list-item
+                style="margin-left: 20px"
+                title="Store"
+                @click="showStore = true"
+                class="pl-0"
+                justify-start
+              />
+              <v-list-item
+                style="margin-left: 20px"
+                title="Global Market"
+                @click="showMarket = true"
+                class="pl-0"
+                justify-start
+              />
+              <v-list-item
+                style="margin-left: 20px"
+                title="Sell Resources"
+                @click="showSellMarketItem = true"
+                class="pl-0"
+                justify-start
+              />
+              <v-list-item
+                style="margin-left: 20px"
+                title="Sell To System"
+                @click="showSellToSystem = true"
+                class="pl-0"
+                justify-start
+              />
 
               <v-divider class="my-2" />
 
-              <v-list-subheader class="custom-list-subheader pl-0" style="font-size: 1rem; margin-left: 10px">
+              <v-list-subheader
+                class="custom-list-subheader pl-0"
+                style="font-size: 1rem; margin-left: 10px"
+              >
                 Buildings
               </v-list-subheader>
 
-              <v-list-item style="margin-left: 20px" v-for="b in status?.ownedBuildings || []" :key="b.name"
-                :title="capitalize(b.name)" @click="openBuilding(b.name)" class="pl-0" justify-start />
+              <v-list-item
+                style="margin-left: 20px"
+                v-for="b in status?.ownedBuildings || []"
+                :key="b.name"
+                :title="capitalize(b.name)"
+                @click="openBuilding(b.name)"
+                class="pl-0"
+                justify-start
+              />
 
-              <v-list-subheader class="custom-list-subheader pl-0" style="font-size: 1rem; margin-left: 10px">
+              <v-list-subheader
+                class="custom-list-subheader pl-0"
+                style="font-size: 1rem; margin-left: 10px"
+              >
                 Leaderboard
               </v-list-subheader>
 
-              <v-list-item style="margin-left: 20px" title="show leaderboard" @click="showLeaderboard = true"
-                class="pl-0" />
+              <v-list-item
+                style="margin-left: 20px"
+                title="show leaderboard"
+                @click="showLeaderboard = true"
+                class="pl-0"
+              />
             </v-list>
 
             <template v-slot:append>
               <div class="pa-2" style="color: white">
-                <v-btn block @click="logout" style="background-color: green; font-size: 1rem; pl-0">
+                <v-btn
+                  block
+                  @click="logout"
+                  style="background-color: green; font-size: 1rem; pl-0"
+                >
                   Logout
                 </v-btn>
               </div>
             </template>
           </v-navigation-drawer>
-          <GameWindow :owned-buildings="(status?.ownedBuildings || []).map((b) => b.name.toLowerCase())
-            " :status="status" @building-clicked="handleGameBuildingClick" />
+          <GameWindow
+            :owned-buildings="
+              (status?.ownedBuildings || []).map((b) => b.name.toLowerCase())
+            "
+            :status="status"
+            @building-clicked="handleGameBuildingClick"
+          />
         </v-layout>
       </v-card>
 
-      <LeaderboardOverlay v-model="showLeaderboard" :leaderboard="status?.leaderboard || []" />
+      <LeaderboardOverlay
+        v-model="showLeaderboard"
+        :leaderboard="status?.leaderboard || []"
+      />
 
-      <SellToSystemOverlay v-model="showSellToSystem" :status="status" @sell-tosystem="sellToSystem"
-        :resourceValues="resourceValues" />
-      <MarketOverlay v-model="showMarket" :items="globalMarketItems" @buy-marketitem="buyMarketItem" />
-      <SellMarketItemOverlay v-model="showSellMarketItem" :status="status" :offers="myMarketItems"
-        @sell-marketitem="sellMarketItem" @remove-marketitem="removeMarketItem" />
-      <StoreOverlay v-model="showStore" :status="status" :strap-by-name="strapByName" @buy-building="handleBuy" />
+      <SellToSystemOverlay
+        v-model="showSellToSystem"
+        :status="status"
+        @sell-tosystem="sellToSystem"
+        :resourceValues="resourceValues"
+      />
+      <MarketOverlay
+        v-model="showMarket"
+        :items="globalMarketItems"
+        @buy-marketitem="buyMarketItem"
+      />
+      <SellMarketItemOverlay
+        v-model="showSellMarketItem"
+        :status="status"
+        :offers="myMarketItems"
+        @sell-marketitem="sellMarketItem"
+        @remove-marketitem="removeMarketItem"
+      />
+      <StoreOverlay
+        v-model="showStore"
+        :status="status"
+        :strap-by-name="strapByName"
+        @buy-building="handleBuy"
+      />
       <StatusOverlay v-if="status" :status="status" />
-      <BuildingOverlay v-model="showBuilding" :building="selectedBuilding" :slider-values="buildingSliderValues"
-        @update-slider="updateSliderValue" @set-citizens="handleCitizens" />
-      <ChatOverlay ref="chatOverlayRef" v-model="showChat" @send-message="(msg) => socket?.send(JSON.stringify({
-        messageType: 'chatMessage',
-        data: {
-          sender: username ?? 'Guest',
-          content: msg
-        }
-      }))" />
+      <BuildingOverlay
+        v-model="showBuilding"
+        :building="selectedBuilding"
+        :slider-values="buildingSliderValues"
+        @update-slider="updateSliderValue"
+        @set-citizens="handleCitizens"
+      />
+      <ChatOverlay
+        ref="chatOverlayRef"
+        v-model="showChat"
+        @send-message="
+          (msg) =>
+            socket?.send(
+              JSON.stringify({
+                messageType: 'chatMessage',
+                data: {
+                  sender: username ?? 'Guest',
+                  content: msg,
+                },
+              })
+            )
+        "
+      />
     </div>
 
+    <!-- Honor Bar (Mock, Game UI Style) -->
+    <HonorBar :honorLevel="honorLevel" />
+
     <teleport to="body">
-      <div v-if="gotErrorMessage" :class="['error-message', errorMessageSuccess ? 'success' : 'error']">
+      <div
+        v-if="gotErrorMessage"
+        :class="['error-message', errorMessageSuccess ? 'success' : 'error']"
+      >
         <p>{{ errorMessage }}</p>
       </div>
     </teleport>

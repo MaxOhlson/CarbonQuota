@@ -28,19 +28,20 @@ func handleAddMarketItem(client *Client, data Message) {
 	if err != nil {
 		log.Println("invalid resource:", err)
 	}
-	fmt.Println("addMarketItem", marketitem.Resource, marketitem.Quantity, marketitem.Cost)
-	success, id := game.Manager.World.AddToMarket(client.username, resType, marketitem.Quantity, marketitem.Cost)
+	fmt.Println("addMarketItem", marketitem.Resource, marketitem.Quantity, marketitem.Cost, marketitem.HonorLevel)
+	success, id := game.Manager.World.AddToMarket(client.username, resType, marketitem.Quantity, marketitem.Cost, marketitem.HonorLevel)
 	if !success {
 		sendErrorMessage(client, ErrorMessage{IsSuccess: false, Message: "Failed to add market item"})
 		return
 	}
 
 	marketItemInfo := marketItemInfoMSG{
-		Resource: marketitem.Resource,
-		Quantity: marketitem.Quantity,
-		Cost:     marketitem.Cost,
-		Id:       id,
-		Seller:   client.username,
+		Resource:   marketitem.Resource,
+		Quantity:   marketitem.Quantity,
+		Cost:       marketitem.Cost,
+		Id:         id,
+		Seller:     client.username,
+		HonorLevel: marketitem.HonorLevel,
 	}
 
 	outMessage := Message{

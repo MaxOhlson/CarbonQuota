@@ -25,15 +25,17 @@ type MarketItem struct {
 	Price        int
 	Id           int
 	Seller       string
+	HonorLevel   int
 }
 
 // A message to send to the client with information about the market item
 type marketItemInfoMSG struct {
-	Resource string `json:"resource"`
-	Quantity int    `json:"quantity"`
-	Cost     int    `json:"cost"`
-	Id       int    `json:"id"`
-	Seller   string `json:"seller"`
+	Resource   string `json:"resource"`
+	Quantity   int    `json:"quantity"`
+	Cost       int    `json:"cost"`
+	Id         int    `json:"id"`
+	Seller     string `json:"seller"`
+	HonorLevel int    `json:"honorLevel"`
 }
 
 func (w *World) GetResourceValues() map[string]int {
@@ -48,7 +50,7 @@ func (w *World) GetResourceValues() map[string]int {
 }
 
 // Adds an item from the city to its market, returning a bool to indicate success
-func (w *World) AddToMarket(seller string, resourceType ResourceType, quantity int, price int) (bool, int) {
+func (w *World) AddToMarket(seller string, resourceType ResourceType, quantity int, price int, honorLevel int) (bool, int) {
 	if resourceType == MoneyType || quantity <= 0 || price <= 0 {
 		return false, -1
 	}
@@ -64,6 +66,7 @@ func (w *World) AddToMarket(seller string, resourceType ResourceType, quantity i
 		Price:        price,
 		Id:           w.MarketCount,
 		Seller:       seller,
+		HonorLevel:   honorLevel,
 	}
 
 	w.Market[w.MarketCount] = marketItem
@@ -112,6 +115,10 @@ func (w *World) SellMarketItem(id int, buyer *City, seller *City) error {
 	if _, ok := w.Market[id]; !ok {
 		return errors.New("market item not found")
 	}
+	if w.Market[id].HonorLevel > buyer.GetHonorLevel() {
+		return errors.New("not enough honor level")
+	}
+
 	if buyer.Resources[MoneyType] < w.Market[id].Price {
 		return errors.New("not enough money")
 	}
@@ -154,6 +161,7 @@ type Status struct {
 	PrivateResources  map[string]int    `json:"privateResources"`
 	GlobalResources   map[string]int    `json:"globalResources"`
 	Leaderboard       []LeaderboardUser `json:"leaderboard"`
+	Honor             Honor             `json:"honor"`
 }
 
 // Send a sorted list of users and their scores
@@ -333,6 +341,8 @@ func (w *World) GetStatus(username string) Status {
 	// Populate global resources from the World structure
 	status.GlobalResources[w.Environment.Type.String()] = w.Environment.Amount
 	w.mu.Unlock()
+
+	status.Honor = city.Honor
 
 	return status
 }

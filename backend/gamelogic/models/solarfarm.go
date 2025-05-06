@@ -14,7 +14,7 @@ func NewSolarFarm() *SolarFarm {
 			Name:      "solarfarm",
 			Cost: []Resource{
 				{Type: MoneyType, Amount: 20000},
-				{Type: SteelType, Amount: 10000},
+				{Type: SteelType, Amount: 1000},
 			},
 			TickChange: []Resource{
 				{Type: ElectricityType, Amount: 150},

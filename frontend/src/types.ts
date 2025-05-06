@@ -5,6 +5,7 @@ export interface MarketItemInfo {
   cost: number;
   id: number;
   seller: string;
+  honorLevel: number;
 }
 
 export interface RawResource {
@@ -31,6 +32,13 @@ export interface WorldStatus {
   privateResources: Record<string, number>;
   globalResources: Record<string, number>;
   leaderboard: LeaderboardUser[];
+  honor: honor;
+}
+
+export interface honor {
+  honorLevel: number;
+  honorValue: number;
+  title: string;
 }
 
 export interface LeaderboardUser {

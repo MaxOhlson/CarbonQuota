@@ -12,25 +12,22 @@
       <v-card-text>
         <!-- Titlar för kolumner -->
         <v-row no-gutters class="font-weight-bold text-center mb-2">
-          <v-col cols="3">User</v-col>
-          <v-col cols="3">Resource</v-col>
+          <v-col cols="2">User</v-col>
+          <v-col cols="2">Resource</v-col>
           <v-col cols="2">Quantity</v-col>
           <v-col cols="2">Cost</v-col>
-          <v-col cols="2"></v-col>
+          <v-col cols="2">Least Honor Level</v-col>
         </v-row>
 
         <!-- Listan -->
         <v-list>
-          <v-list-item
-            v-for="(item, index) in items"
-            :key="index"
-            class="px-0"
-          >
+          <v-list-item v-for="(item, index) in items" :key="index" class="px-0">
             <v-row no-gutters class="w-100 text-center align-center">
-              <v-col cols="3">{{ item.seller }}</v-col>
-              <v-col cols="3">{{ item.resource }}</v-col>
+              <v-col cols="2">{{ item.seller }}</v-col>
+              <v-col cols="2">{{ item.resource }}</v-col>
               <v-col cols="2">{{ item.quantity }}</v-col>
               <v-col cols="2">{{ item.cost }}</v-col>
+              <v-col cols="2">{{ item.honorLevel }}</v-col>
               <v-col cols="2">
                 <v-btn color="green" @click="buyItem(item)" small>Buy</v-btn>
               </v-col>
@@ -71,4 +68,3 @@ function buyItem(item: MarketItemInfo) {
   emits("buy-marketitem", item);
 }
 </script>
-
