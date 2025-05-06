@@ -360,3 +360,8 @@ func (c *City) ConstructBuilding(buildingString string) bool {
 
 	return true
 }
+
+
+func (c *City) GetHonorLevel() int {
+	return c.Honor.HonorLevel
+}
