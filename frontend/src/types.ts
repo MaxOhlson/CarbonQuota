@@ -31,7 +31,7 @@ export interface WorldStatus {
   privateResources: Record<string, number>;
   globalResources: Record<string, number>;
   leaderboard: LeaderboardUser[];
-  honor: { honorLevel: number; title: string };
+  honor: { honorLevel: number; honorValue: number; title: string };
 }
 
 export interface LeaderboardUser {
