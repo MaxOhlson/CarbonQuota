@@ -11,19 +11,21 @@ type ChatMessage struct {
 }
 
 type addMarketItemMSG struct {
-	Resource string `json:"resource"`
-	Quantity int    `json:"quantity"`
-	Cost     int    `json:"cost"`
+	Resource   string `json:"resource"`
+	Quantity   int    `json:"quantity"`
+	Cost       int    `json:"cost"`
+	HonorLevel int    `json:"honorLevel"`
 }
 
 // Denna används för att skicka ut ett market item, all info som behövs
 // NOTE: nu finns det en likadan som måste matcha i world, kanske kan ta i en refactoring
 type marketItemInfoMSG struct {
-	Resource string `json:"resource"`
-	Quantity int    `json:"quantity"`
-	Cost     int    `json:"cost"`
-	Id       int    `json:"id"`
-	Seller   string `json:"seller"`
+	Resource   string `json:"resource"`
+	Quantity   int    `json:"quantity"`
+	Cost       int    `json:"cost"`
+	Id         int    `json:"id"`
+	Seller     string `json:"seller"`
+	HonorLevel int    `json:"honorLevel"`
 }
 
 type buyMarketItemMSG struct {

@@ -139,11 +139,12 @@ function removeGlobalMarketItem(seller: string, id: number) {
   const after = globalMarketItems.value.length;
 }
 
-function sellMarketItem(resource: string, quantity: number, price: number) {
+function sellMarketItem(resource: string, quantity: number, price: number, honorLevel: number) {
+  console.log("sellMarketItem: ", resource, quantity, price, honorLevel);
   socket?.send(
     JSON.stringify({
       messageType: "addMarketItem",
-      data: { resource, quantity, cost: price },
+      data: { resource: resource, quantity: quantity, cost: price, honorLevel: honorLevel },
     })
   );
 }

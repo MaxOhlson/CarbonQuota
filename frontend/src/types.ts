@@ -5,6 +5,7 @@ export interface MarketItemInfo {
   cost: number;
   id: number;
   seller: string;
+  honorLevel: number;
 }
 
 export interface RawResource {
