@@ -9,7 +9,7 @@ import (
 	"math/rand/v2"
 
 	"CarbonQuest/database"
-)
+)	
 
 type World struct {
 	Cities      []*City
@@ -288,22 +288,35 @@ func (w *World) Tick() {
  }
  
  func (w *World) Migration() {
+	var bigRand = rand.IntN(3) + 3 
+	var smallRand = rand.IntN(2) + 1
+
  	for _, c := range w.Cities {
  		if(c.Honor.HonorLevel == 1) {
  			// Do i need to change the city to have a immigrating citizens struct? or can we update immediately
- 			c.Resources[CitizensType] -= 1
- 			w.VisaApplicants += 1
+			if(c.Resources[CitizensType] >= bigRand) {
+	 			c.Resources[CitizensType] -= bigRand
+ 				w.VisaApplicants += bigRand			
+			}
  		}
- 		if(c.Honor.HonorLevel == 5) {
- 			if(w.VisaApplicants >= 2) {
- 			c.Resources[CitizensType] += 2
- 			w.VisaApplicants -=2
+		if(c.Honor.HonorLevel == 2) {
+			if(c.Resources[CitizensType] >= smallRand) {
+				c.Resources[CitizensType] -= smallRand
+				w.VisaApplicants += smallRand
+			}
+		}
+
+		if(c.Honor.HonorLevel == 4) {
+ 			if(w.VisaApplicants >= smallRand) {
+ 			c.Resources[CitizensType] += smallRand
+ 			w.VisaApplicants -= smallRand
  			}
- 		}
- 		if (c.Honor.HonorLevel == 3) {
- 			if(w.VisaApplicants >= 1) {
- 				c.Resources[CitizensType] += 1
- 				w.VisaApplicants -=1
+ 		}	
+		
+		if(c.Honor.HonorLevel == 5) {
+ 			if(w.VisaApplicants >= bigRand) {
+ 			c.Resources[CitizensType] += bigRand
+ 			w.VisaApplicants -= bigRand
  			}
  		}
  	}
