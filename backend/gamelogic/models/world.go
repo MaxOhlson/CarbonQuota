@@ -3,6 +3,7 @@ package models
 import (
 	"errors"
 	"fmt"
+	"math/rand/v2"
 	"slices"
 	"sort"
 	"sync"
@@ -16,6 +17,12 @@ type World struct {
 	mu          sync.RWMutex
 	MarketCount int
 	Market      map[int]MarketItem
+	// For migrating from low to high honor level
+	currentTick int
+	// total citizens
+	citizensPool int
+	// time to next migration
+	timeToNextMigration int
 }
 
 // An item for sale
@@ -197,6 +204,8 @@ func NewWorld() *World {
 		Environment: Resource{Type: EnvironmentType, Amount: 0},
 		MarketCount: 0,
 		Market:      make(map[int]MarketItem),
+		// Might have to initialise TickCounter and Visa values to 0
+
 	}
 }
 
@@ -275,6 +284,51 @@ func (w *World) Tick() {
 	w.mu.Lock()
 	w.Environment.Amount += pollutionChange
 	w.mu.Unlock()
+
+	w.mu.Lock()
+	if w.currentTick == w.timeToNextMigration {
+		w.currentTick = 0
+		w.timeToNextMigration = rand.IntN(100)
+		// Now Call the migration citizens func
+		w.Migration()
+	}
+	w.currentTick = w.currentTick + 1
+	w.mu.Unlock()
+}
+
+func (w *World) Migration() {
+	bigRand := rand.IntN(3) + 3
+	smallRand := rand.IntN(2) + 1
+
+	for _, c := range w.Cities {
+		if c.Honor.HonorLevel == 1 {
+			// Do i need to change the city to have a immigrating citizens struct? or can we update immediately
+			if c.Resources[CitizensType] >= bigRand {
+				c.Resources[CitizensType] -= bigRand
+				w.citizensPool += bigRand
+			}
+		}
+		if c.Honor.HonorLevel == 2 {
+			if c.Resources[CitizensType] >= smallRand {
+				c.Resources[CitizensType] -= smallRand
+				w.citizensPool += smallRand
+			}
+		}
+
+		if c.Honor.HonorLevel == 4 {
+			if w.citizensPool >= smallRand {
+				c.Resources[CitizensType] += smallRand
+				w.citizensPool -= smallRand
+			}
+		}
+
+		if c.Honor.HonorLevel == 5 {
+			if w.citizensPool >= bigRand {
+				c.Resources[CitizensType] += bigRand
+				w.citizensPool -= bigRand
+			}
+		}
+	}
 }
 
 // Returns the user+global status
