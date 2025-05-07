@@ -13,11 +13,12 @@ import (
 )
 
 type World struct {
-	Cities      []*City
-	Environment Resource
-	mu          sync.RWMutex
-	MarketCount int
-	Market      map[int]MarketItem
+	Cities          []*City
+	Environment     Resource
+	mu              sync.RWMutex
+	MarketCount     int
+	Market          map[int]MarketItem
+	GlobalResources map[ResourceType]int
 }
 
 // An item for sale
@@ -199,14 +200,17 @@ func NewWorld() *World {
 		Environment: Resource{Type: EnvironmentType, Amount: 0},
 		MarketCount: 0,
 		Market:      make(map[int]MarketItem),
-		// Might have to initialise TickCounter and Visa values to 0
-
+		GlobalResources: map[ResourceType]int{
+			TreeType:  100,
+			SteelType: 10000,
+			CoalType:  10000,
+		},
 	}
 }
 
 // Adds a new city to the world with the given username
 func (w *World) AddCity(username string) *City {
-	c := NewCityStandard(username)
+	c := NewCityStandard(username, w)
 	w.mu.Lock()
 	w.Cities = append(w.Cities, c)
 	w.mu.Unlock()
@@ -268,13 +272,21 @@ func (w *World) GetCityByUsername(username string) *City {
 }
 
 // Ticks all citiies
+var clock int = 0
+
 func (w *World) Tick() {
 	var pollutionChange int
 	w.mu.RLock()
 	for _, c := range w.Cities {
-		pollutionChange += c.TickCity()
+		pollutionChange += c.TickCity(w)
 	}
 	w.mu.RUnlock()
+
+	clock++
+	if clock == 100 {
+		w.UpdateLimits(1000)
+		clock = 0
+	}
 
 	w.mu.Lock()
 	w.Environment.Amount += pollutionChange
@@ -288,12 +300,11 @@ func (w *World) Migration() (
 	[]string, int,
 	[]string, int,
 ) {
-
 	// TODO: nu kommer det inte att dra citizens om man har alla i byggnader, vill vi ha det så???
 	// Funkar det här verkligen? känns som detta bara funkar om det finns lika många med honer 1 som 5 och lika många med 2 och 4
-	bigRand := rand.IntN(3) + 3   //3 - 5
-	smallRand := rand.IntN(2) + 1 //1 - 2
-	//TODO: Return a bool + these arrays
+	bigRand := rand.IntN(3) + 3   // 3 - 5
+	smallRand := rand.IntN(2) + 1 // 1 - 2
+	// TODO: Return a bool + these arrays
 	var honor1 []*City
 	var honor2 []*City
 	var honor4 []*City
@@ -313,10 +324,10 @@ func (w *World) Migration() (
 	}
 
 	// Counts how many players with each honor level
-	var l1 = len(honor1)
-	var l2 = len(honor2)
-	var l4 = len(honor4)
-	var l5 = len(honor5)
+	l1 := len(honor1)
+	l2 := len(honor2)
+	l4 := len(honor4)
+	l5 := len(honor5)
 
 	// check that 5 or 4 is non-empty,
 	if l4 == 0 && l5 == 0 {
@@ -329,14 +340,14 @@ func (w *World) Migration() (
 	}
 
 	// from here on, both clusters have atleast 1 user in each.
-	var pool = 0
+	pool := 0
 
 	// fill up the pool
 
-	//lets start with honor 1,
+	// lets start with honor 1,
 	for _, c := range honor1 {
 		// here big rand_int is used (3-5)
-		var cityAvailCitizens = c.Resources[CitizensType]
+		cityAvailCitizens := c.Resources[CitizensType]
 		if bigRand <= cityAvailCitizens {
 			// we can take bigRand
 			// remove from Citizens
@@ -352,7 +363,7 @@ func (w *World) Migration() (
 
 	for _, c := range honor2 {
 		// here small rand_int is used (1-2)
-		var cityAvailCitizens = c.Resources[CitizensType]
+		cityAvailCitizens := c.Resources[CitizensType]
 		if smallRand <= cityAvailCitizens {
 			// we can take smallRand
 			// remove from Citizens
@@ -393,7 +404,6 @@ func (w *World) Migration() (
 	}
 	for _, c := range honor5 {
 		c.Resources[CitizensType] += toGiveEach5
-
 	}
 
 	// handle pool for honor 4
@@ -501,4 +511,42 @@ func (w *World) GetCity(username string) *City {
 		}
 	}
 	return nil
+}
+
+func (w *World) UpdateLimits(perCity int) {
+	for i := range w.GlobalResources {
+		w.GlobalResources[i] += perCity * len(w.Cities)
+	}
+}
+
+func (w *World) GetLimits(resourceType ResourceType) int {
+	switch resourceType {
+	case TreeType:
+		return w.GlobalResources[TreeType]
+	case SteelType:
+		return w.GlobalResources[SteelType]
+	case CoalType:
+		return w.GlobalResources[CoalType]
+	default:
+		// If the resource type is not recognized, return zero
+		return -1
+	}
+}
+
+func (w *World) ChangeLimit(resourceType ResourceType, ChangeAmount int) {
+	switch resourceType {
+	case TreeType:
+		fmt.Println("limit for trees", w.GlobalResources[TreeType])
+		w.GlobalResources[TreeType] -= ChangeAmount
+	case SteelType:
+		fmt.Println("limit for steel", w.GlobalResources[SteelType])
+		w.GlobalResources[SteelType] -= ChangeAmount
+	case CoalType:
+		fmt.Println("limit for coal", w.GlobalResources[CoalType])
+		w.GlobalResources[CoalType] -= ChangeAmount
+	default:
+		// If the resource type is not recognized, return zero
+		fmt.Println("Resource type not recognized")
+		return
+	}
 }

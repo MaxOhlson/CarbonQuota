@@ -266,6 +266,12 @@ function animatePlaneOutgoing() {
   }, 4000);
 }
 
+function updateBuildingSliderValues(ownedBuildings: { name: string; citizens: number }[]) {
+  ownedBuildings.forEach((building) => {
+    updateSliderValue(building.name, building.citizens);
+  });
+}
+
 onMounted(() => {
   socket = new WebSocket(`ws://${backendIP}/ws`);
 
@@ -283,6 +289,7 @@ onMounted(() => {
 
       if (msg.messageType === "statusInfo") {
         status.value = msg.data as WorldStatus;
+        updateBuildingSliderValues(status.value.ownedBuildings);
         console.log(status.value);
         console.log("honorLevel", status.value.honor.honorLevel);
       } else if (msg.messageType === "errorMessage") {

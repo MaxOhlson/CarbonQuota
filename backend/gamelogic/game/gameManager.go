@@ -17,7 +17,6 @@ type GameManager struct {
 }
 
 var Manager *GameManager
-
 // Initializes the game manager and starts the ticker
 func InitGame() {
 	Manager = &GameManager{
@@ -81,6 +80,17 @@ func (g *GameManager) BuyMarketItem(buyer string, seller string, marketItemId in
 	buyerCity := g.World.GetCity(buyer)
 	err := g.World.SellMarketItem(marketItemId, buyerCity, sellerCity)
 
+	// Give and Take honor from cities
+	sellerHonor := sellerCity.Honor.HonorValue
+	buyerHonor := buyerCity.Honor.HonorValue
+
+	diff := (sellerHonor - buyerHonor) / 2
+	// if negative diff, buyer is better
+	// if positive diff, seller is better
+
+	buyerCity.Honor.HonorValue += diff
+	sellerCity.Honor.HonorValue -= diff
+
 	if wasLoggedOut {
 		g.World.SaveUserCity(g.Database, seller)
 		g.World.RemoveCity(seller)
@@ -88,7 +98,6 @@ func (g *GameManager) BuyMarketItem(buyer string, seller string, marketItemId in
 
 	return err
 }
-
 
 func (g *GameManager) RemoveMarketItem(marketItemId int) error {
 	return g.World.RemoveMarketItem(marketItemId)
