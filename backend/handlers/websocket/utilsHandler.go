@@ -11,16 +11,21 @@ import (
 
 // Sends message to frontend notifying that people migrated there
 // in future count will be used, now allways 0 will be sent
-func SendNewCitizens(usernames []string, diff int) {
+func SendNewCitizens(usernames []string, diff int, incomming bool) {
     // Build lookup set
     targets := make(map[string]struct{}, len(usernames))
     for _, u := range usernames {
         targets[u] = struct{}{}
     }
 
+	messageType := "outgoingCitizens"
+	if incomming {
+		messageType = "incomingCitizens"
+	}
+
     // Prepare envelope once
     out := Message{
-        MessageType: "newCitizens",
+        MessageType: messageType,
         Data:        NewCitizensMSG{Count: diff},
     }
     raw, err := json.Marshal(out)

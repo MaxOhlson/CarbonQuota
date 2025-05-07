@@ -102,16 +102,16 @@ func handleMigration() {
 
     // Skicka bara till de grupper som faktiskt fått ny befolkning
   
-    sendNewCitizensGroup(h1, d1)
-    sendNewCitizensGroup(h2, d2)
-    sendNewCitizensGroup(h4, d4)
-    sendNewCitizensGroup(h5, d5)
+    sendNewCitizensGroup(h1, d1, false)
+    sendNewCitizensGroup(h2, d2, false)
+    sendNewCitizensGroup(h4, d4, true)
+    sendNewCitizensGroup(h5, d5, true)
 }
 
 // sendNewCitizensGroup gör null‐check och anropar websocket.SendNewCitizens
-func sendNewCitizensGroup(usernames []string, diff int) {
+func sendNewCitizensGroup(usernames []string, diff int, incomming bool) {
     if len(usernames) == 0 {
         return
     }
-    websocket.SendNewCitizens(usernames, diff)
+    websocket.SendNewCitizens(usernames, diff, incomming)
 }
