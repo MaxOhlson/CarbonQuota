@@ -81,6 +81,7 @@ func handleBuyMarketItem(client *Client, data Message) {
 		log.Println("unmarshal error:", err)
 	}
 
+	marketItem := game.Manager.World.Market[buymarketitem.MarketItemID]
 	error := game.Manager.BuyMarketItem(client.username, buymarketitem.Seller, buymarketitem.MarketItemID)
 	if error != nil {
 		sendErrorMessage(client, ErrorMessage{IsSuccess: false, Message: error.Error()})
@@ -100,6 +101,12 @@ func handleBuyMarketItem(client *Client, data Message) {
 		sendErrorMessage(client, ErrorMessage{IsSuccess: true, Message: "Successfully bought market item"})
 		for _, c := range Clients {
 			err = c.conn.WriteMessage(websocket.TextMessage, outMessageJSON)
+			if c.username == buymarketitem.Seller {
+				itemName := marketItem.ResourceType.String()
+				quantity := marketItem.Quantity
+				message := fmt.Sprintf("Sold %d %s to %s for %d", quantity, itemName, client.username, marketItem.Price)
+				sendErrorMessage(c, ErrorMessage{IsSuccess: true, Message: message})
+			}
 			if err != nil {
 				log.Println("Write error in tick to", c.username, ":", err)
 				c.conn.Close()
