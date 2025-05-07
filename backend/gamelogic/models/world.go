@@ -16,12 +16,10 @@ type World struct {
 	mu          sync.RWMutex
 	MarketCount int
 	Market      map[int]MarketItem
-	Limits      []ResourceLimits
+	GlobalResources map[ResourceType]int
+	
 }
-type ResourceLimits struct {
-	ResourceType ResourceType
-	Limit        int
-}
+
 
 // An item for sale
 type MarketItem struct {
@@ -202,10 +200,10 @@ func NewWorld() *World {
 		Environment: Resource{Type: EnvironmentType, Amount: 0},
 		MarketCount: 0,
 		Market:      make(map[int]MarketItem),
-		Limits: []ResourceLimits{
-			{ResourceType: TreeType, Limit: 100},
-			{ResourceType: SteelType, Limit: 10000},
-			{ResourceType: CoalType, Limit: 10000},
+		GlobalResources: map[ResourceType]int{
+			TreeType:  100,
+			SteelType: 10000,
+			CoalType:  10000,
 		},
 	}
 }
@@ -378,19 +376,19 @@ func (w *World) GetCity(username string) *City {
 }
 
 func (w *World) UpdateLimits(perCity int) {	
-	for i := range w.Limits {
-		w.Limits[i].Limit += perCity * len(w.Cities)
+	for i := range w.GlobalResources {
+		w.GlobalResources[i] += perCity * len(w.Cities)
 	}
 }
 
 func (w *World) GetLimits(resourceType ResourceType) int {
 	switch resourceType {
 	case TreeType:
-		return w.Limits[0].Limit
+		return w.GlobalResources[TreeType]
 	case SteelType:
-		return w.Limits[1].Limit
+		return w.GlobalResources[SteelType]
 	case CoalType:
-		return w.Limits[2].Limit
+		return w.GlobalResources[CoalType]
 	default:
 		// If the resource type is not recognized, return zero
 		return -1
@@ -400,14 +398,14 @@ func (w *World) ChangeLimit(resourceType ResourceType, ChangeAmount int)  {
 
 	switch resourceType {
 		case TreeType:
-			fmt.Println("limit for trees", w.Limits[0].Limit)
-			w.Limits[0].Limit -= ChangeAmount
+			fmt.Println("limit for trees", w.GlobalResources[TreeType])
+			w.GlobalResources[TreeType] -= ChangeAmount
 		case SteelType:
-			fmt.Println("limit for steel", w.Limits[1].Limit)
-			w.Limits[1].Limit -= ChangeAmount
+			fmt.Println("limit for steel", w.GlobalResources[SteelType])
+			w.GlobalResources[SteelType] -= ChangeAmount
 		case CoalType:
-			fmt.Println("limit for coal", w.Limits[2].Limit)
-			w.Limits[2].Limit -= ChangeAmount
+			fmt.Println("limit for coal", w.GlobalResources[CoalType])
+			w.GlobalResources[CoalType] -= ChangeAmount
 		default:
 			// If the resource type is not recognized, return zero
 			fmt.Println("Resource type not recognized")
