@@ -3,6 +3,8 @@ package models
 import (
 	"errors"
 	"fmt"
+	"math"
+	"math/rand/v2"
 	"slices"
 	"sort"
 	"sync"
@@ -197,6 +199,8 @@ func NewWorld() *World {
 		Environment: Resource{Type: EnvironmentType, Amount: 0},
 		MarketCount: 0,
 		Market:      make(map[int]MarketItem),
+		// Might have to initialise TickCounter and Visa values to 0
+
 	}
 }
 
@@ -275,6 +279,147 @@ func (w *World) Tick() {
 	w.mu.Lock()
 	w.Environment.Amount += pollutionChange
 	w.mu.Unlock()
+}
+
+func (w *World) Migration() (
+	bool,
+	[]string, int,
+	[]string, int,
+	[]string, int,
+	[]string, int,
+) {
+
+	// TODO: nu kommer det inte att dra citizens om man har alla i byggnader, vill vi ha det så???
+	// Funkar det här verkligen? känns som detta bara funkar om det finns lika många med honer 1 som 5 och lika många med 2 och 4
+	bigRand := rand.IntN(3) + 3   //3 - 5
+	smallRand := rand.IntN(2) + 1 //1 - 2
+	//TODO: Return a bool + these arrays
+	var honor1 []*City
+	var honor2 []*City
+	var honor4 []*City
+	var honor5 []*City
+
+	// Loopar igenom och fyller på alla arrayerna med korrekta honors
+	for _, c := range w.Cities {
+		if c.Honor.HonorLevel == 1 {
+			honor1 = append(honor1, c)
+		} else if c.Honor.HonorLevel == 2 {
+			honor2 = append(honor2, c)
+		} else if c.Honor.HonorLevel == 4 {
+			honor4 = append(honor4, c)
+		} else if c.Honor.HonorLevel == 5 {
+			honor5 = append(honor5, c)
+		}
+	}
+
+	// Counts how many players with each honor level
+	var l1 = len(honor1)
+	var l2 = len(honor2)
+	var l4 = len(honor4)
+	var l5 = len(honor5)
+
+	// check that 5 or 4 is non-empty,
+	if l4 == 0 && l5 == 0 {
+		return false, nil, 0, nil, 0, nil, 0, nil, 0
+	}
+
+	// check that 1 or 2 is non-empty,
+	if l1 == 0 && l2 == 0 {
+		return false, nil, 0, nil, 0, nil, 0, nil, 0
+	}
+
+	// from here on, both clusters have atleast 1 user in each.
+	var pool = 0
+
+	// fill up the pool
+
+	//lets start with honor 1,
+	for _, c := range honor1 {
+		// here big rand_int is used (3-5)
+		var cityAvailCitizens = c.Resources[CitizensType]
+		if bigRand <= cityAvailCitizens {
+			// we can take bigRand
+			// remove from Citizens
+			c.Resources[CitizensType] -= bigRand
+			// add to pool
+			pool += bigRand
+		} else {
+			// we can take cityAvailCitizens
+			c.Resources[CitizensType] -= cityAvailCitizens
+			pool += cityAvailCitizens
+		}
+	}
+
+	for _, c := range honor2 {
+		// here small rand_int is used (1-2)
+		var cityAvailCitizens = c.Resources[CitizensType]
+		if smallRand <= cityAvailCitizens {
+			// we can take smallRand
+			// remove from Citizens
+			c.Resources[CitizensType] -= smallRand
+			// add to pool
+			pool += smallRand
+		} else {
+			// we can take cityAvailCitizens
+			c.Resources[CitizensType] -= cityAvailCitizens
+			pool += cityAvailCitizens
+		}
+	}
+	// check if there is any actual migration to do, else just return
+	if pool == 0 {
+		return false, nil, 0, nil, 0, nil, 0, nil, 0
+	}
+
+	// two integers,
+	// 60% of pool, 40% of pool
+
+	//
+	honorFivePercent := 0.6
+	honorFourPercent := 0.4
+	if l4 == 0 {
+		honorFivePercent = 1.0
+		honorFourPercent = 0.0
+	}
+	if l5 == 0 {
+		honorFourPercent = 1.0
+		honorFivePercent = 0.0
+	}
+
+	// handle pool for honor 5
+	l5pool := int(math.Ceil(float64(pool) * honorFivePercent))
+	toGiveEach5 := 0
+	if l5 > 0 {
+		toGiveEach5 = l5pool / l5
+	}
+	for _, c := range honor5 {
+		c.Resources[CitizensType] += toGiveEach5
+
+	}
+
+	// handle pool for honor 4
+	l4pool := int(math.Ceil(float64(pool) * honorFourPercent))
+	toGiveEach4 := 0
+	if l4 > 0 {
+		toGiveEach4 = l4pool / l4
+	}
+
+	for _, c := range honor4 {
+		c.Resources[CitizensType] += toGiveEach4
+	}
+
+	names := func(cities []*City) []string {
+		out := make([]string, len(cities))
+		for i, c := range cities {
+			out[i] = c.Username
+		}
+		return out
+	}
+
+	return true,
+		names(honor1), bigRand,
+		names(honor2), smallRand,
+		names(honor4), toGiveEach4,
+		names(honor5), toGiveEach5
 }
 
 // Returns the user+global status
