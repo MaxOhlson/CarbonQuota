@@ -289,7 +289,7 @@ func (w *World) Tick() {
 	if w.currentTick == w.timeToNextMigration {
 		w.currentTick = 0
 		w.timeToNextMigration = rand.IntN(100)
-		// Now Call the migration citizens func
+		// Now Call the migration citizens func, which moves citizens from low to high honor level
 		w.Migration()
 	}
 	w.currentTick = w.currentTick + 1
@@ -297,12 +297,13 @@ func (w *World) Tick() {
 }
 
 func (w *World) Migration() {
+	// TODO: nu kommer det inte att dra citizens om man har alla i byggnader, vill vi ha det så???
+	// Funkar det här verkligen? känns som detta bara funkar om det finns lika många med honer 1 som 5 och lika många med 2 och 4
 	bigRand := rand.IntN(3) + 3
 	smallRand := rand.IntN(2) + 1
 
 	for _, c := range w.Cities {
 		if c.Honor.HonorLevel == 1 {
-			// Do i need to change the city to have a immigrating citizens struct? or can we update immediately
 			if c.Resources[CitizensType] >= bigRand {
 				c.Resources[CitizensType] -= bigRand
 				w.citizensPool += bigRand
