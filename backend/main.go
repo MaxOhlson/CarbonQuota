@@ -21,7 +21,10 @@ func main() {
 	db := DBsetup.InitDatabase()
 	DBsetup.SetupMigrations(db)
 
-	game.InitGame()
+	if err := game.InitGame() ; err != nil {
+	    fmt.Println("Error initializing game:", err)
+	    return
+	}
 
 	go StartTickLoop()
 
