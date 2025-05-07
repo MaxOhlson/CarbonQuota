@@ -14,13 +14,13 @@ import (
 )
 
 type World struct {
-	ID              uint
-	Cities          []*City
-	Environment     Resource
-	mu              sync.RWMutex
-	MarketCount     int
-	Market          map[int]MarketItem
-	GlobalResources map[ResourceType]int
+	ID                     uint
+	Cities                 []*City
+	Environment            Resource
+	mu                     sync.RWMutex
+	MarketCount            int
+	Market                 map[int]MarketItem
+	GlobalLimitedResources map[ResourceType]int
 }
 
 // An item for sale
@@ -161,12 +161,13 @@ func (world *World) GetAllMarketItems(username string) ([]marketItemInfoMSG, []m
 // A status is owned buildings, not owned buildings, private and global resources, the purpose is that it
 // has all the data that needs to show in the front end, and is sent to the front end every tick
 type Status struct {
-	OwnedBuildings    []JsonBuilding    `json:"ownedBuildings"`
-	NotOwnedBuildings []string          `json:"notOwnedBuildings"`
-	PrivateResources  map[string]int    `json:"privateResources"`
-	GlobalResources   map[string]int    `json:"globalResources"`
-	Leaderboard       []LeaderboardUser `json:"leaderboard"`
-	Honor             Honor             `json:"honor"`
+	OwnedBuildings         []JsonBuilding    `json:"ownedBuildings"`
+	NotOwnedBuildings      []string          `json:"notOwnedBuildings"`
+	PrivateResources       map[string]int    `json:"privateResources"`
+	GlobalResources        map[string]int    `json:"globalResources"`
+	GlobalLimitedResources map[string]int    `json:"globalLimitedResources"`
+	Leaderboard            []LeaderboardUser `json:"leaderboard"`
+	Honor                  Honor             `json:"honor"`
 }
 
 // Send a sorted list of users and their scores
@@ -191,7 +192,7 @@ func (w *World) GetLeaderboard() []LeaderboardUser {
 		return leaderboard[city1].Score > leaderboard[city2].Score
 	})
 
-	fmt.Println("leaderboard: ", leaderboard)
+	// fmt.Println("leaderboard: ", leaderboard)
 	return leaderboard
 }
 
@@ -203,7 +204,7 @@ func NewWorld() *World {
 		Environment: Resource{Type: EnvironmentType, Amount: 0},
 		MarketCount: 0,
 		Market:      make(map[int]MarketItem),
-		GlobalResources: map[ResourceType]int{
+		GlobalLimitedResources: map[ResourceType]int{
 			TreeType:  1000000,
 			SteelType: 1000000,
 			CoalType:  1000000,
@@ -294,6 +295,193 @@ func (w *World) Tick() {
 	w.mu.Lock()
 	w.Environment.Amount += pollutionChange
 	w.mu.Unlock()
+}
+
+// Returns the user+global status
+// TODO: probably a better way to fill the different arrays, do later
+func (w *World) GetStatus(username string) Status {
+	status := Status{
+		OwnedBuildings:         make([]JsonBuilding, 0),
+		NotOwnedBuildings:      []string{},
+		PrivateResources:       make(map[string]int),
+		GlobalResources:        make(map[string]int),
+		GlobalLimitedResources: make(map[string]int),
+		Leaderboard:            w.GetLeaderboard(),
+	}
+
+	// NOTE: dont forget to add buildings here aswell
+	// might be a better way to do this, maybe as a veriable in World??
+	allBuildingsAvailable := []string{
+		"sawmill",
+		"mine",
+		"coalplant",
+		"solarfarm",
+		"windturbine",
+		"nuclearplant",
+		"forestdome",
+		"recyclecenter",
+	}
+
+	// add all to notOwned first
+	status.NotOwnedBuildings = append(status.NotOwnedBuildings, allBuildingsAvailable...) // basically copys
+
+	var city *City
+	w.mu.RLock()
+	for i, c := range w.Cities {
+		if c.Username == username {
+			city = w.Cities[i]
+			break
+		}
+	}
+
+	if city == nil {
+		// Populate global resources from the World structure
+		// NOTE: should not be possible though cause cant be logged in and not have a city
+		status.GlobalResources[w.Environment.Type.String()] = w.Environment.Amount
+		return status
+	}
+
+	// of owned move to owned and remvoe from not owned
+	for _, building := range city.Buildings {
+		status.OwnedBuildings = append(status.OwnedBuildings, building.GetJsonBuilding())
+
+		// Remove from notowned
+		for i, name := range status.NotOwnedBuildings {
+			if name == building.GetName() {
+				status.NotOwnedBuildings = slices.Delete(status.NotOwnedBuildings, i, i+1)
+				break
+			}
+		}
+	}
+	for resourceType, amount := range city.Resources {
+		status.PrivateResources[resourceType.String()] = amount
+	}
+	w.mu.RUnlock()
+
+	w.mu.Lock()
+	// Populate global resources from the World structure
+	status.GlobalResources[w.Environment.Type.String()] = w.Environment.Amount
+	// Add all other global resources
+	for resourceType, amount := range w.GlobalLimitedResources {
+		status.GlobalLimitedResources[resourceType.String()] = amount
+	}
+	w.mu.Unlock()
+
+	status.Honor = city.Honor
+
+	return status
+}
+
+func (w *World) GetCity(username string) *City {
+	w.mu.RLock()
+	defer w.mu.RUnlock()
+	for _, c := range w.Cities {
+		if c.Username == username {
+			return c
+		}
+	}
+	return nil
+}
+
+func (w *World) UpdateLimits(perCity int) {
+	for i := range w.GlobalLimitedResources {
+		w.GlobalLimitedResources[i] += perCity * len(w.Cities)
+	}
+}
+
+func (w *World) GetLimits(resourceType ResourceType) int {
+	switch resourceType {
+	case TreeType:
+		return w.GlobalLimitedResources[TreeType]
+	case SteelType:
+		return w.GlobalLimitedResources[SteelType]
+	case CoalType:
+		return w.GlobalLimitedResources[CoalType]
+	default:
+		// If the resource type is not recognized, return zero
+		return -1
+	}
+}
+
+func (w *World) ChangeLimit(resourceType ResourceType, ChangeAmount int) {
+	switch resourceType {
+	case TreeType:
+		fmt.Println("limit for trees", w.GlobalLimitedResources[TreeType])
+		w.GlobalLimitedResources[TreeType] -= ChangeAmount
+	case SteelType:
+		fmt.Println("limit for steel", w.GlobalLimitedResources[SteelType])
+		w.GlobalLimitedResources[SteelType] -= ChangeAmount
+	case CoalType:
+		fmt.Println("limit for coal", w.GlobalLimitedResources[CoalType])
+		w.GlobalLimitedResources[CoalType] -= ChangeAmount
+	default:
+		// If the resource type is not recognized, return zero
+		fmt.Println("Resource type not recognized")
+		return
+	}
+}
+
+type JsonWorld struct {
+	ID              uint `gorm:"primaryKey"`
+	Environment     int
+	MarketCount     int
+	Market          string
+	GlobalResources string
+}
+
+func (w *World) Save(db *database.GormDatabase) error {
+	w.mu.RLock()
+	defer w.mu.RUnlock()
+
+	var err error
+	MarketJSON, err := json.Marshal(w.Market)
+	if err != nil {
+		return err
+	}
+	GlobalResourcesJSON, err := json.Marshal(w.GlobalLimitedResources)
+	if err != nil {
+		return err
+	}
+	JSONWorld := JsonWorld{
+		ID:              w.ID,
+		Environment:     w.Environment.Amount,
+		MarketCount:     w.MarketCount,
+		Market:          string(MarketJSON),
+		GlobalResources: string(GlobalResourcesJSON),
+	}
+	err = db.Save(&JSONWorld)
+	if err != nil {
+		return err
+	}
+
+	for _, c := range w.Cities {
+		err = c.SaveCity(db)
+		if err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+func LoadWorld(db *database.GormDatabase) (*World, error) {
+	w := NewWorld()
+
+	JSONWorld := JsonWorld{
+		ID: 1,
+	}
+	if err := db.First(&JSONWorld).Error; err != nil {
+		return nil, err
+	}
+
+	w.ID = JSONWorld.ID
+	w.Environment.Amount = JSONWorld.Environment
+	w.MarketCount = JSONWorld.MarketCount
+
+	json.Unmarshal([]byte(JSONWorld.Market), &w.Market)
+	json.Unmarshal([]byte(JSONWorld.GlobalResources), &w.GlobalLimitedResources)
+
+	return w, nil
 }
 
 func (w *World) Migration() (
@@ -433,186 +621,4 @@ func (w *World) Migration() (
 		names(honor2), smallRand,
 		names(honor4), toGiveEach4,
 		names(honor5), toGiveEach5
-}
-
-// Returns the user+global status
-// TODO: probably a better way to fill the different arrays, do later
-func (w *World) GetStatus(username string) Status {
-	status := Status{
-		OwnedBuildings:    make([]JsonBuilding, 0),
-		NotOwnedBuildings: []string{},
-		PrivateResources:  make(map[string]int),
-		GlobalResources:   make(map[string]int),
-		Leaderboard:       w.GetLeaderboard(),
-	}
-
-	// NOTE: dont forget to add buildings here aswell
-	// might be a better way to do this, maybe as a veriable in World??
-	allBuildingsAvailable := []string{
-		"sawmill",
-		"mine",
-		"coalplant",
-		"solarfarm",
-		"windturbine",
-		"nuclearplant",
-		"forestdome",
-		"recyclecenter",
-	}
-
-	// add all to notOwned first
-	status.NotOwnedBuildings = append(status.NotOwnedBuildings, allBuildingsAvailable...) // basically copys
-
-	var city *City
-	w.mu.RLock()
-	for i, c := range w.Cities {
-		if c.Username == username {
-			city = w.Cities[i]
-			break
-		}
-	}
-
-	if city == nil {
-		// Populate global resources from the World structure
-		// NOTE: should not be possible though cause cant be logged in and not have a city
-		status.GlobalResources[w.Environment.Type.String()] = w.Environment.Amount
-		return status
-	}
-
-	// of owned move to owned and remvoe from not owned
-	for _, building := range city.Buildings {
-		status.OwnedBuildings = append(status.OwnedBuildings, building.GetJsonBuilding())
-
-		// Remove from notowned
-		for i, name := range status.NotOwnedBuildings {
-			if name == building.GetName() {
-				status.NotOwnedBuildings = slices.Delete(status.NotOwnedBuildings, i, i+1)
-				break
-			}
-		}
-	}
-	for resourceType, amount := range city.Resources {
-		status.PrivateResources[resourceType.String()] = amount
-	}
-	w.mu.RUnlock()
-
-	w.mu.Lock()
-	// Populate global resources from the World structure
-	status.GlobalResources[w.Environment.Type.String()] = w.Environment.Amount
-	w.mu.Unlock()
-
-	status.Honor = city.Honor
-
-	return status
-}
-
-func (w *World) GetCity(username string) *City {
-	w.mu.RLock()
-	defer w.mu.RUnlock()
-	for _, c := range w.Cities {
-		if c.Username == username {
-			return c
-		}
-	}
-	return nil
-}
-
-func (w *World) UpdateLimits(perCity int) {
-	for i := range w.GlobalResources {
-		w.GlobalResources[i] += perCity * len(w.Cities)
-	}
-}
-
-func (w *World) GetLimits(resourceType ResourceType) int {
-	switch resourceType {
-	case TreeType:
-		return w.GlobalResources[TreeType]
-	case SteelType:
-		return w.GlobalResources[SteelType]
-	case CoalType:
-		return w.GlobalResources[CoalType]
-	default:
-		// If the resource type is not recognized, return zero
-		return -1
-	}
-}
-
-func (w *World) ChangeLimit(resourceType ResourceType, ChangeAmount int) {
-	switch resourceType {
-	case TreeType:
-		fmt.Println("limit for trees", w.GlobalResources[TreeType])
-		w.GlobalResources[TreeType] -= ChangeAmount
-	case SteelType:
-		fmt.Println("limit for steel", w.GlobalResources[SteelType])
-		w.GlobalResources[SteelType] -= ChangeAmount
-	case CoalType:
-		fmt.Println("limit for coal", w.GlobalResources[CoalType])
-		w.GlobalResources[CoalType] -= ChangeAmount
-	default:
-		// If the resource type is not recognized, return zero
-		fmt.Println("Resource type not recognized")
-		return
-	}
-}
-
-type JsonWorld struct {
-	ID              uint `gorm:"primaryKey"`
-	Environment     int
-	MarketCount     int
-	Market          string
-	GlobalResources string
-}
-
-func (w *World) Save(db *database.GormDatabase) error {
-	w.mu.RLock()
-	defer w.mu.RUnlock()
-
-	var err error
-	MarketJSON, err := json.Marshal(w.Market)
-	if err != nil {
-		return err
-	}
-	GlobalResourcesJSON, err := json.Marshal(w.GlobalResources)
-	if err != nil {
-		return err
-	}
-	JSONWorld := JsonWorld{
-		ID:              w.ID,
-		Environment:     w.Environment.Amount,
-		MarketCount:     w.MarketCount,
-		Market:          string(MarketJSON),
-		GlobalResources: string(GlobalResourcesJSON),
-	}
-	err = db.Save(&JSONWorld)
-	if err != nil {
-		return err
-	}
-
-	for _, c := range w.Cities {
-		err = c.SaveCity(db)
-		if err != nil {
-			return err
-		}
-	}
-
-	return nil
-}
-
-func LoadWorld(db *database.GormDatabase) (*World, error) {
-	w := NewWorld()
-
-	JSONWorld := JsonWorld{
-		ID: 1,
-	}
-	if err := db.First(&JSONWorld).Error; err != nil {
-		return nil, err
-	}
-
-	w.ID = JSONWorld.ID
-	w.Environment.Amount = JSONWorld.Environment
-	w.MarketCount = JSONWorld.MarketCount
-
-	json.Unmarshal([]byte(JSONWorld.Market), &w.Market)
-	json.Unmarshal([]byte(JSONWorld.GlobalResources), &w.GlobalResources)
-
-	return w, nil
 }

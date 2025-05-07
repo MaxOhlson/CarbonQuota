@@ -31,6 +31,7 @@ export interface WorldStatus {
   notOwnedBuildings: string[];
   privateResources: Record<string, number>;
   globalResources: Record<string, number>;
+  globalLimitedResources: Record<string, number>;
   leaderboard: LeaderboardUser[];
   honor: honor;
 }

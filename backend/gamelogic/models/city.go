@@ -65,7 +65,6 @@ func NewCityStandard(username string, w *World) *City {
 		WaterType:           0,
 		PollutionType:       0,
 		CarbonFootprintType: 0,
-		EnvironmentType:     0,
 		CoalType:            0,
 	}
 	c := City{
@@ -192,12 +191,12 @@ func (c *City) SaveCity(db Database) error {
 	}
 
 	// Debug print
-	fmt.Println("saving city: ", c)
+	// fmt.Println("saving city: ", c)
 
 	jsonCity := c.ToJsonCity()
 
 	// Debug print
-	fmt.Println("saving jsoncity: ", jsonCity)
+	// fmt.Println("saving jsoncity: ", jsonCity)
 
 	return db.Save(jsonCity) // return the error directly
 }

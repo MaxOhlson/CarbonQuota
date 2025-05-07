@@ -38,13 +38,11 @@ func InitGame() error {
 // Logs in a player, if they have a city a pointer to that city is returned, otherwise
 // a new city is allocated to them and a poinnter to it is returned
 func (g *GameManager) LoginPlayer(username string) *models.City {
+	fmt.Println("Login player: ", username)
 	city, err := g.World.LoadCityIntoWorld(g.Database, username)
 
-	// debug print
-	fmt.Println("loading city: ", city.Username)
-
 	if city == nil || err != nil {
-		fmt.Println("city didnt exist: ", city.Username)
+		fmt.Println("city didnt exist: ", username)
 		city = g.World.AddCity(username)
 	}
 
