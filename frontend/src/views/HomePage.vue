@@ -63,6 +63,7 @@ const strapByName = computed<Record<string, BootStrapBuilding>>(() =>
 );
 
 const status = ref<WorldStatus | null>(null);
+const honorLevel = computed(() => status.value?.honor.honorLevel ?? 1);
 
 /// Boolean values for showing overlays ///
 const showStore = ref(false);
@@ -105,6 +106,12 @@ function openBuilding(buildingName: string) {
 function updateSliderValue(buildingName: string, value: number) {
   buildingSliderValues[buildingName] = value;
   console.log(`[Home] sliderValues['${buildingName}'] = ${value}`);
+}
+// used for updating the slider values based on the status struct
+function updateBuildingSliderValues(ownedBuildings: { name: string; citizens: number }[]) {
+  ownedBuildings.forEach((building) => {
+    updateSliderValue(building.name, building.citizens);
+  });
 }
 
 /// Showing error message ///
@@ -178,6 +185,9 @@ function buyMarketItem(item: MarketItemInfo) {
 }
 
 /// handle sell to system ///
+// all the values for resources used in sell to system overlay
+const resourceValues = ref<Record<string, number>>({});
+
 function sellToSystem(resource: string, quantity: number) {
   socket?.send(
     JSON.stringify({
@@ -187,7 +197,6 @@ function sellToSystem(resource: string, quantity: number) {
   );
 }
 
-const resourceValues = ref<Record<string, number>>({});
 
 /// Send out buy and set citizens to backend ///
 function handleCitizens(buildingName: string, citizens: number) {
@@ -214,21 +223,7 @@ function logout() {
   router.push("/login");
 }
 
-/// Handling WebSocket ///
-const backendIP = getBackendIP();
-let socket: WebSocket | null = null;
-const username = getUsername();
-
-const honorLevel = computed(() => status.value?.honor.honorLevel ?? 1);
-
-
-function updateBuildingSliderValues(ownedBuildings: { name: string; citizens: number }[]) {
-  ownedBuildings.forEach((building) => {
-    updateSliderValue(building.name, building.citizens);
-  });
-}
-
-// For showing message if citizens got thrown out of building
+/// For showing message if citizens got thrown out of building ///
 let prevTickOwnedBuildings: { name: string; citizens: number }[] = [];
 
 function checkForCitizenChanges() {
@@ -252,17 +247,16 @@ function checkForCitizenChanges() {
       ShowErrorMessage();
     }
 
-    // skapar kopia
     prevTickOwnedBuildings = [...currentOwnedBuildings];
   }
 }
 
+/// Sorting resources for StatusOverlay ///
 const cityResources = ref<Record<string, number>>({});
 const limitedResources = ref<Record<string, number>>({});
 const climateResources = ref<Record<string, number>>({});
 
 function sortPrivateResources(privateResources: Record<string, number>) {
-  // Töm först
   cityResources.value = {};
   limitedResources.value = {};
   climateResources.value = {};
@@ -281,14 +275,24 @@ function sortPrivateResources(privateResources: Record<string, number>) {
   }
 }
 
+
+/// Handling WebSocket ///
+const backendIP = getBackendIP();
+let socket: WebSocket | null = null;
+const username = getUsername();
+
+function sendSocket(data: object) {
+  socket?.send(JSON.stringify(data));
+}
+
 onMounted(() => {
   socket = new WebSocket(`ws://${backendIP}/ws`);
 
   socket.onopen = () => {
     if (username != null) {
-      socket!.send(JSON.stringify({ messageType: "join", data: username }));
+      sendSocket({ messageType: "join", data: username });
     } else {
-      console.log("error username not set is null in session storage");
+      console.log("error username not set in session storage");
     }
   };
 
@@ -296,83 +300,84 @@ onMounted(() => {
     try {
       const msg = JSON.parse(event.data);
 
-      if (msg.messageType === "statusInfo") {
-        status.value = msg.data as WorldStatus;
-        updateBuildingSliderValues(status.value.ownedBuildings);
-        checkForCitizenChanges();
-        sortPrivateResources(status.value.privateResources);
-        console.log(status.value);
-        console.log("honorLevel", status.value.honor.honorLevel);
-      } else if (msg.messageType === "errorMessage") {
-        errorMessageSuccess.value = msg.data.isSuccess;
-        errorMessage.value = msg.data.message;
-        ShowErrorMessage();
-        console.log("errorMessageSuccess", errorMessageSuccess.value);
-        console.log("errorMessage", errorMessage.value);
-        console.log("gotErrorMessage", gotErrorMessage.value);
-      } else if (msg.messageType === "chatMessage") {
-        // Handle incoming chat messages
-        const { sender, content } = msg.data;
-        chatOverlayRef.value?.addMessage(sender, content);
-      } else if (msg.messageType === "responseSellMarketItem") {
-        console.log("responseSellMarketItem: ", msg.data);
-        if (msg.data.seller === username) {
-          myMarketItems.value.push(msg.data as MarketItemInfo);
+      switch (msg.messageType) {
+        case "statusInfo":
+          status.value = msg.data as WorldStatus;
+          updateBuildingSliderValues(status.value.ownedBuildings);
+          checkForCitizenChanges();
+          sortPrivateResources(status.value.privateResources);
+          console.log(status.value);
+          console.log("honorLevel", status.value.honor.honorLevel);
+          break;
+
+        case "errorMessage":
+          errorMessageSuccess.value = msg.data.isSuccess;
+          errorMessage.value = msg.data.message;
+          ShowErrorMessage();
+          console.log("errorMessage", errorMessage.value);
+          break;
+
+        case "chatMessage":
+          const { sender, content } = msg.data;
+          chatOverlayRef.value?.addMessage(sender, content);
+          break;
+
+        case "responseSellMarketItem":
           console.log("responseSellMarketItem: ", msg.data);
-          console.log("myMarketItems: ", myMarketItems.value);
-        } else {
-          globalMarketItems.value.push(msg.data as MarketItemInfo);
-          console.log("globalMarketItems: ", globalMarketItems.value);
-        }
-      } else if (msg.messageType === "responseBuyMarketItem") {
-        const seller = msg.data.seller;
-        const marketItemID = msg.data.marketItemID;
-        console.log("responseBuyMarketItem: seller: ", seller);
-        console.log("responseBuyMarketItem: marketItemID: ", marketItemID);
-        if (seller === username) {
-          removeMyMarketItem(seller, marketItemID);
-        } else {
-          removeGlobalMarketItem(seller, marketItemID);
-        }
-      } else if (msg.messageType === "static_payload") {
-        // This is the join
-        const boot = msg.data as BootStrap;
-        bootstrap.value = boot;
-        status.value = boot.worldStatus;
-        globalMarketItems.value = boot.globalMarketItems ?? [];
-        myMarketItems.value = boot.myMarketItems ?? [];
-        resourceValues.value = boot.resourceValues;
-        sortPrivateResources(status.value.privateResources);
-        console.log("resource values: ", resourceValues.value);
-        console.log("Recieved static payload");
-      } else if (msg.messageType === "responseRemoveMarketItem") {
-        const seller = msg.data.seller;
-        const marketItemID = msg.data.marketItemID;
-        console.log("responseRemoveMarketItem: seller: ", seller);
-        console.log("responseRemoveMarketItem: marketItemID: ", marketItemID);
-        if (seller === username) {
-          removeMyMarketItem(seller, marketItemID);
-        } else {
-          removeGlobalMarketItem(seller, marketItemID);
-        }
-      } else if (msg.messageType === "incomingCitizens") {
-        animatePlaneIncomming();
-      } else if (msg.messageType === "outgoingCitizens") {
-        animatePlaneOutgoing();
+          if (msg.data.seller === username) {
+            myMarketItems.value.push(msg.data as MarketItemInfo);
+          } else {
+            globalMarketItems.value.push(msg.data as MarketItemInfo);
+          }
+          break;
+
+        case "responseBuyMarketItem":
+           if (msg.data.seller === username) {
+            removeMyMarketItem(msg.data.seller, msg.data.marketItemID);
+          } else {
+            removeGlobalMarketItem(msg.data.seller, msg.data.marketItemID);
+          }
+          break;
+
+        case "static_payload":
+          const boot = msg.data as BootStrap;
+          bootstrap.value = boot;
+          status.value = boot.worldStatus;
+          globalMarketItems.value = boot.globalMarketItems ?? [];
+          myMarketItems.value = boot.myMarketItems ?? [];
+          resourceValues.value = boot.resourceValues;
+          sortPrivateResources(status.value.privateResources);
+          console.log("Recieved static payload");
+          break;
+
+        case "responseRemoveMarketItem":
+          if (msg.data.seller === username) {
+            removeMyMarketItem(msg.data.seller, msg.data.marketItemID);
+          } else {
+            removeGlobalMarketItem(msg.data.seller, msg.data.marketItemID);
+          }
+          break;
+
+        case "incomingCitizens":
+          animatePlaneIncomming();
+          break;
+
+        case "outgoingCitizens":
+          animatePlaneOutgoing();
+          break;
       }
     } catch (err) {
       console.error("Fel vid JSON-parse eller struktur:", err);
     }
   };
 
-  socket.onclose = () => { };
-
-  socket.onerror = () => { };
+  socket.onclose = () => {};
+  socket.onerror = () => {};
 
   const music = new Audio(backgroundMusic);
   music.volume = 0.4;
   music.loop = true;
-  music.play().catch(() => { });
+  music.play().catch(() => {});
 
   onUnmounted(() => {
     socket?.close();
