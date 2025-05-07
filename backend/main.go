@@ -65,6 +65,8 @@ func StartTickLoop() {
             nextMigration = randomMigrationInterval()
             handleMigration()
         }
+
+		/// Annan logik ... 
     }
 }
 
@@ -82,6 +84,13 @@ func sendAllStatuses(usernames []string) {
 
 // handleMigration anropar World.Migration och vidarebefordrar nya medborgare
 func handleMigration() {
+
+	// Migration returns:
+	// success,
+	// [honor1Usernames], diff1,
+	// [honor2Usernames], diff2,
+	// [honor4Usernames], diff4,
+	// [honor5Usernames], diff5
     success,
     h1, d1,
     h2, d2,
