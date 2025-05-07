@@ -17,12 +17,6 @@ type World struct {
 	mu          sync.RWMutex
 	MarketCount int
 	Market      map[int]MarketItem
-	// For migrating from low to high honor level
-	currentTick int
-	// total citizens
-	citizensPool int
-	// time to next migration
-	timeToNextMigration int
 }
 
 // An item for sale
@@ -283,16 +277,6 @@ func (w *World) Tick() {
 
 	w.mu.Lock()
 	w.Environment.Amount += pollutionChange
-	w.mu.Unlock()
-
-	w.mu.Lock()
-	if w.currentTick == w.timeToNextMigration {
-		w.currentTick = 0
-		w.timeToNextMigration = rand.IntN(100)
-		// Now Call the migration citizens func, which moves citizens from low to high honor level
-		w.Migration()
-	}
-	w.currentTick = w.currentTick + 1
 	w.mu.Unlock()
 }
 
