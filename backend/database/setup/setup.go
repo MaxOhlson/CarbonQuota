@@ -87,5 +87,10 @@ func SetupMigrations(db *database.GormDatabase) error {
 		return fmt.Errorf("failed to migrate User: %v", err)
 	}
 
+	err = db.AutoMigrate(&models.JsonWorld{})
+	if err != nil {
+		return fmt.Errorf("failed to migrate World: %v", err)
+	}
+
 	return nil
 }
