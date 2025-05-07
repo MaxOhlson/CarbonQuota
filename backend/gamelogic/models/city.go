@@ -222,7 +222,7 @@ func LoadCity(db Database, username string) (*City, error) {
 func (c *City) CanApplyChanges(changes []Resource) bool {
 	for _, change := range changes {
 		// not a limitation
-		if change.Type == PollutionType {
+		if change.Type == PollutionType || change.Type == CarbonFootprintType {
 			continue
 		}
 
@@ -256,6 +256,7 @@ func (c *City) TickCity() int {
 		// Process the changes
 		for _, change := range changes {
 			c.Resources[change.Type] += change.Amount
+			c.Resources[change.Type] = max(0, c.Resources[change.Type])
 		}
 	}
 
