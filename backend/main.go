@@ -2,7 +2,6 @@ package main
 
 import (
 	"fmt"
-	"math/rand/v2"
 	"net/http"
 	"time"
 
@@ -72,7 +71,7 @@ func StartTickLoop() {
 
 // randomMigrationInterval ger ett slumpmässigt värde [20..50]
 func randomMigrationInterval() int {
-    return rand.IntN(10) + 5
+    return 5
 }
 
 // sendAllStatuses skickar statusInfo till en lista användare
@@ -102,8 +101,9 @@ func handleMigration() {
     }
 
     // Skicka bara till de grupper som faktiskt fått ny befolkning
-    //sendNewCitizensGroup(h1, d1)
-    //sendNewCitizensGroup(h2, d2)
+  
+    sendNewCitizensGroup(h1, d1)
+    sendNewCitizensGroup(h2, d2)
     sendNewCitizensGroup(h4, d4)
     sendNewCitizensGroup(h5, d5)
 }

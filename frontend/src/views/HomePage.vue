@@ -25,7 +25,7 @@ import steelmill from "@/assets/buildings/steelmill.png";
 import windturbine from "@/assets/buildings/windturbine.png";
 import recyclecenter from "@/assets/buildings/recyclecenter.png";
 import forestdome from "@/assets/buildings/forestdome.png";
-import boatsw from "@/assets/boat.png";
+import plane from "@/assets/plane.png";
 
 import profile from "@/assets/ProfilePicture.png";
 import router from "@/router";
@@ -221,28 +221,49 @@ const username = getUsername();
 
 const honorLevel = computed(() => status.value?.honor.honorLevel ?? 1);
 
-/// Animate boat ///
-// Reactive refs for boat animation
-const boatVisible = ref(false);
-const boatTop = ref("0px");
-const boatLeft = ref("0px");
-// Animation function: boat flies from top-right to center
-function animateBoat() {
+/// Animate plane///
+// Reactive refs for plane animation
+const planeVisible = ref(false);
+const planeTop = ref("0px");
+const planeLeft = ref("0px");
+// Animation function: plane flies from top-right to center
+function animatePlaneIncomming() {
   // initial offscreen position
-  boatVisible.value = true;
-  boatTop.value = "-100px";
-  boatLeft.value = window.innerWidth + "px";
+  planeVisible.value = true;
+  planeTop.value = "-100px";
+  planeLeft.value = window.innerWidth + "px";
   nextTick(() => {
     // trigger transition to center
     setTimeout(() => {
-      boatTop.value = "50vh";
-      boatLeft.value = "50vw";
+      planeTop.value = "50vh";
+      planeLeft.value = "50vw";
     }, 50);
   });
   // hide after animation completes
   setTimeout(() => {
-    boatVisible.value = false;
+    planeVisible.value = false;
   }, 3000);
+}
+
+function animatePlaneOutgoing() {
+  // Show it, positioned initially in the center
+  planeVisible.value = true;
+  planeTop.value = "50vh";
+  planeLeft.value = "50vw";
+
+  // Next tick, kick off the transition to bottom-left
+  nextTick(() => {
+    // small delay to let the initial styles apply
+    setTimeout(() => {
+      planeTop.value = "100vh"; // off the bottom
+      planeLeft.value = "-150px"; // off the left
+    }, 50);
+  });
+
+  // Hide after the animation finishes (4s)
+  setTimeout(() => {
+    planeVisible.value = false;
+  }, 4000);
 }
 
 onMounted(() => {
@@ -315,8 +336,10 @@ onMounted(() => {
         } else {
           removeGlobalMarketItem(seller, marketItemID);
         }
-      } else if (msg.messageType === "newCitizens") {
-        animateBoat();
+      } else if (msg.messageType === "incomingCitizens") {
+        animatePlaneIncomming();
+      } else if (msg.messageType === "outgoingCitizens") {
+        animatePlaneOutgoing();
       }
     } catch (err) {
       console.error("Fel vid JSON-parse eller struktur:", err);
@@ -524,23 +547,24 @@ onMounted(() => {
       </div>
     </teleport>
 
-    <!-- Boat animation element -->
+    <!-- Plane animation element -->
     <img
-      v-if="boatVisible"
-      :src="boatsw"
-      alt="Boat animation"
-      class="boat"
-      :style="{ top: boatTop, left: boatLeft }"
+      v-if="planeVisible"
+      :src="plane"
+      alt="plane animation"
+      class="plane"
+      :style="{ top: planeTop, left: planeLeft }"
     />
   </v-app>
 </template>
 
 <style scoped>
-.boat {
+.plane {
   position: fixed;
   width: 100px;
   height: auto;
-  transition: top 2s ease, left 2s ease;
+  /* Double the transition time (was 2s) */
+  transition: top 4s ease, left 4s ease;
   pointer-events: none;
   z-index: 9999;
 }
