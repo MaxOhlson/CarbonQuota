@@ -1,6 +1,7 @@
 package models
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"math"
@@ -13,6 +14,7 @@ import (
 )
 
 type World struct {
+	ID              uint
 	Cities          []*City
 	Environment     Resource
 	mu              sync.RWMutex
@@ -196,14 +198,15 @@ func (w *World) GetLeaderboard() []LeaderboardUser {
 // Initializes a new world with an empty list of cities and a default environment
 func NewWorld() *World {
 	return &World{
+		ID:          1,
 		Cities:      []*City{},
 		Environment: Resource{Type: EnvironmentType, Amount: 0},
 		MarketCount: 0,
 		Market:      make(map[int]MarketItem),
 		GlobalResources: map[ResourceType]int{
-			TreeType:  100,
-			SteelType: 10000,
-			CoalType:  10000,
+			TreeType:  1000000,
+			SteelType: 1000000,
+			CoalType:  1000000,
 		},
 	}
 }
@@ -549,4 +552,67 @@ func (w *World) ChangeLimit(resourceType ResourceType, ChangeAmount int) {
 		fmt.Println("Resource type not recognized")
 		return
 	}
+}
+
+type JsonWorld struct {
+	ID              uint `gorm:"primaryKey"`
+	Environment     int
+	MarketCount     int
+	Market          string
+	GlobalResources string
+}
+
+func (w *World) Save(db *database.GormDatabase) error {
+	w.mu.RLock()
+	defer w.mu.RUnlock()
+
+	var err error
+	MarketJSON, err := json.Marshal(w.Market)
+	if err != nil {
+		return err
+	}
+	GlobalResourcesJSON, err := json.Marshal(w.GlobalResources)
+	if err != nil {
+		return err
+	}
+	JSONWorld := JsonWorld{
+		ID:              w.ID,
+		Environment:     w.Environment.Amount,
+		MarketCount:     w.MarketCount,
+		Market:          string(MarketJSON),
+		GlobalResources: string(GlobalResourcesJSON),
+	}
+	err = db.Save(&JSONWorld)
+	if err != nil {
+		return err
+	}
+
+	for _, c := range w.Cities {
+		err = c.SaveCity(db)
+		if err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+func LoadWorld(db *database.GormDatabase) (*World, error) {
+	w := NewWorld()
+
+	JSONWorld := JsonWorld{
+		ID: 1,
+	}
+	if err := db.First(&JSONWorld).Error; err != nil {
+		return nil, err
+	}
+
+	w.ID = JSONWorld.ID
+	w.Environment.Amount = JSONWorld.Environment
+	w.MarketCount = JSONWorld.MarketCount
+
+	json.Unmarshal([]byte(JSONWorld.Market), &w.Market)
+	json.Unmarshal([]byte(JSONWorld.GlobalResources), &w.GlobalResources)
+
+	return w, nil
 }

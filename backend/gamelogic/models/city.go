@@ -38,7 +38,6 @@ type JsonCity struct {
 	MoneyTickGeneration       int
 	BuildingsJSON             string
 	ResourcesJSON             string
-	MarketJSON                string
 	HonorJSON                 string
 	Ticks                     int
 }
@@ -120,21 +119,15 @@ func (c *City) ToJsonCity() *JsonCity {
 
 func FromJsonCity(db *JsonCity) *City {
 	var resources map[ResourceType]int
-	var market map[int]MarketItem
 	var dbBuildings []JsonBuilding
 	var buildings []Building
 	var honor Honor
 
 	// deserialize from json stringsback to map etc
 	json.Unmarshal([]byte(db.ResourcesJSON), &resources)
-	json.Unmarshal([]byte(db.MarketJSON), &market)
 	json.Unmarshal([]byte(db.BuildingsJSON), &dbBuildings)
 	json.Unmarshal([]byte(db.HonorJSON), &honor)
 
-	fmt.Println("kallade på FromJsonCity, detta blev market", market)
-	if market == nil {
-		market = make(map[int]MarketItem)
-	}
 	// recreate the buildings from json string (from database)
 	for _, b := range dbBuildings {
 		switch b.Name {

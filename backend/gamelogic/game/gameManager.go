@@ -17,12 +17,22 @@ type GameManager struct {
 }
 
 var Manager *GameManager
+
 // Initializes the game manager and starts the ticker
-func InitGame() {
-	Manager = &GameManager{
-		World:    models.NewWorld(),
-		Database: DBsetup.GetDBInstance(),
+func InitGame() error {
+	db := DBsetup.GetDBInstance()
+	world, err := models.LoadWorld(db)
+	if world == nil && err != nil {
+		fmt.Println("World could not be loaded, creating a new one")
+		world = models.NewWorld()
+	} else {
+		fmt.Println("World loaded successfully: ", world)
 	}
+	Manager = &GameManager{
+		World:    world,
+		Database: db,
+	}
+	return nil
 }
 
 // Logs in a player, if they have a city a pointer to that city is returned, otherwise
@@ -31,10 +41,10 @@ func (g *GameManager) LoginPlayer(username string) *models.City {
 	city, err := g.World.LoadCityIntoWorld(g.Database, username)
 
 	// debug print
-	fmt.Println("loading city: ", city)
+	fmt.Println("loading city: ", city.Username)
 
 	if city == nil || err != nil {
-		fmt.Println("city didnt exist")
+		fmt.Println("city didnt exist: ", city.Username)
 		city = g.World.AddCity(username)
 	}
 
@@ -53,6 +63,9 @@ func (g *GameManager) LogoutPlayer(username string) {
 func (g *GameManager) Tick() []string {
 	// fmt.Printf("Tick körs - %d städer, miljö: %d\n", len(g.World.Cities), g.World.Environment.Amount)
 	g.World.Tick()
+	if err := g.World.Save(g.Database); err != nil {
+		fmt.Println("Error saving world:", err)
+	}
 
 	usernames := []string{}
 	for _, city := range g.World.Cities {
