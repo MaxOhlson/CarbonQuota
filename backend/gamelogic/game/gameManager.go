@@ -17,7 +17,6 @@ type GameManager struct {
 }
 
 var Manager *GameManager
-
 // Initializes the game manager and starts the ticker
 func InitGame() {
 	Manager = &GameManager{
