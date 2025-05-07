@@ -9,6 +9,44 @@ import (
 	"github.com/gorilla/websocket"
 )
 
+// Sends message to frontend notifying that people migrated there
+// in future count will be used, now allways 0 will be sent
+func SendNewCitizens(usernames []string, diff int, incomming bool) {
+    // Build lookup set
+    targets := make(map[string]struct{}, len(usernames))
+    for _, u := range usernames {
+        targets[u] = struct{}{}
+    }
+
+	messageType := "outgoingCitizens"
+	if incomming {
+		messageType = "incomingCitizens"
+	}
+
+    // Prepare envelope once
+    out := Message{
+        MessageType: messageType,
+        Data:        NewCitizensMSG{Count: diff},
+    }
+    raw, err := json.Marshal(out)
+    if err != nil {
+        log.Println("ws: failed to marshal newCitizens:", err)
+        return
+    }
+
+    // Send only to matching clients
+    for conn, client := range Clients {
+        if _, ok := targets[client.username]; !ok {
+            continue
+        }
+        if err := client.conn.WriteMessage(websocket.TextMessage, raw); err != nil {
+            log.Printf("ws: error sending newCitizens to %s: %v\n", client.username, err)
+            client.conn.Close()
+            delete(Clients, conn)
+        }
+    }
+}
+
 // Sends the status both private and global
 func SendPrivateStatus(username string) {
 	for _, client := range Clients {

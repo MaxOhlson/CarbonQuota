@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, computed } from "vue";
+import { ref, onMounted, onUnmounted, computed, nextTick } from "vue";
 import { useRouter } from "vue-router";
 import GameWindow from "@/components/GameWindow.vue";
 import StoreOverlay from "@/components/StoreOverlay.vue";
@@ -25,6 +25,7 @@ import steelmill from "@/assets/buildings/steelmill.png";
 import windturbine from "@/assets/buildings/windturbine.png";
 import recyclecenter from "@/assets/buildings/recyclecenter.png";
 import forestdome from "@/assets/buildings/forestdome.png";
+import plane from "@/assets/plane.png";
 
 import profile from "@/assets/ProfilePicture.png";
 import router from "@/router";
@@ -138,12 +139,22 @@ function removeGlobalMarketItem(seller: string, id: number) {
   const after = globalMarketItems.value.length;
 }
 
-function sellMarketItem(resource: string, quantity: number, price: number, honorLevel: number) {
+function sellMarketItem(
+  resource: string,
+  quantity: number,
+  price: number,
+  honorLevel: number
+) {
   console.log("sellMarketItem: ", resource, quantity, price, honorLevel);
   socket?.send(
     JSON.stringify({
       messageType: "addMarketItem",
-      data: { resource: resource, quantity: quantity, cost: price, honorLevel: honorLevel },
+      data: {
+        resource: resource,
+        quantity: quantity,
+        cost: price,
+        honorLevel: honorLevel,
+      },
     })
   );
 }
@@ -208,9 +219,52 @@ const backendIP = getBackendIP();
 let socket: WebSocket | null = null;
 const username = getUsername();
 
-
 const honorLevel = computed(() => status.value?.honor.honorLevel ?? 1);
 
+/// Animate plane///
+// Reactive refs for plane animation
+const planeVisible = ref(false);
+const planeTop = ref("0px");
+const planeLeft = ref("0px");
+// Animation function: plane flies from top-right to center
+function animatePlaneIncomming() {
+  // initial offscreen position
+  planeVisible.value = true;
+  planeTop.value = "-100px";
+  planeLeft.value = window.innerWidth + "px";
+  nextTick(() => {
+    // trigger transition to center
+    setTimeout(() => {
+      planeTop.value = "50vh";
+      planeLeft.value = "50vw";
+    }, 50);
+  });
+  // hide after animation completes
+  setTimeout(() => {
+    planeVisible.value = false;
+  }, 3000);
+}
+
+function animatePlaneOutgoing() {
+  // Show it, positioned initially in the center
+  planeVisible.value = true;
+  planeTop.value = "50vh";
+  planeLeft.value = "50vw";
+
+  // Next tick, kick off the transition to bottom-left
+  nextTick(() => {
+    // small delay to let the initial styles apply
+    setTimeout(() => {
+      planeTop.value = "100vh"; // off the bottom
+      planeLeft.value = "-150px"; // off the left
+    }, 50);
+  });
+
+  // Hide after the animation finishes (4s)
+  setTimeout(() => {
+    planeVisible.value = false;
+  }, 4000);
+}
 
 function updateBuildingSliderValues(ownedBuildings: { name: string; citizens: number }[]) {
   ownedBuildings.forEach((building) => {
@@ -289,6 +343,10 @@ onMounted(() => {
         } else {
           removeGlobalMarketItem(seller, marketItemID);
         }
+      } else if (msg.messageType === "incomingCitizens") {
+        animatePlaneIncomming();
+      } else if (msg.messageType === "outgoingCitizens") {
+        animatePlaneOutgoing();
       }
     } catch (err) {
       console.error("Fel vid JSON-parse eller struktur:", err);
@@ -495,10 +553,29 @@ onMounted(() => {
         <p>{{ errorMessage }}</p>
       </div>
     </teleport>
+
+    <!-- Plane animation element -->
+    <img
+      v-if="planeVisible"
+      :src="plane"
+      alt="plane animation"
+      class="plane"
+      :style="{ top: planeTop, left: planeLeft }"
+    />
   </v-app>
 </template>
 
 <style scoped>
+.plane {
+  position: fixed;
+  width: 100px;
+  height: auto;
+  /* Double the transition time (was 2s) */
+  transition: top 4s ease, left 4s ease;
+  pointer-events: none;
+  z-index: 9999;
+}
+
 .custom-list-subheader {
   color: white !important;
   font-weight: bold !important;

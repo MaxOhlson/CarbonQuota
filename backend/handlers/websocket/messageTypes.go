@@ -5,6 +5,10 @@ type Message struct {
 	Data        interface{} `json:"data"`
 }
 
+type NewCitizensMSG struct {
+    Count int `json:"count"`
+}
+
 type ChatMessage struct {
 	Sender  string `json:"sender"`
 	Content string `json:"content"`
