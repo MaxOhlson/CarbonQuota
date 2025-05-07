@@ -56,7 +56,7 @@ func (c *City) GetScore() int {
 	return (money + citizens) - carbonFootprint
 }
 
-func NewCityStandard(username string) *City {
+func NewCityStandard(username string, w *World) *City {
 	startingResources := map[ResourceType]int{
 		CitizensType:        startingCitizens,
 		MoneyType:           startingMoney,
@@ -219,7 +219,7 @@ func LoadCity(db Database, username string) (*City, error) {
 }
 
 // Checks if the city can apply the changes from the buildings
-func (c *City) CanApplyChanges(changes []Resource) bool {
+func (c *City) CanApplyChanges(changes []Resource, w *World) bool {
 	for _, change := range changes {
 		// not a limitation
 		if change.Type == PollutionType || change.Type == CarbonFootprintType {
@@ -230,12 +230,21 @@ func (c *City) CanApplyChanges(changes []Resource) bool {
 		if c.Resources[change.Type]+change.Amount < 0 {
 			return false
 		}
+
+		// Check if the change exceeds the resource limit
+		if change.Type == TreeType || change.Type == CoalType || change.Type == SteelType {
+			limit := w.GetLimits(change.Type)
+			if change.Amount > limit {
+				fmt.Print("Not enough left of ", change.Type, " to apply changes")
+				return false
+			}
+		}
 	}
 	return true
 }
 
 // TickCity ticks the city, updating its resources and buildings, returns new pollution
-func (c *City) TickCity() int {
+func (c *City) TickCity(w *World) int {
 	// Generate Energy, 20* sawmill cost, perhaps a good balance
 	c.Resources[ElectricityType] += c.ElectricityTickGeneration
 	// Generate money, 20 per tick CAN BE CHANGED
@@ -248,7 +257,7 @@ func (c *City) TickCity() int {
 		changes := building.Tick()
 
 		// Check if the changes can be applied
-		if !c.CanApplyChanges(changes) {
+		if !c.CanApplyChanges(changes, w) {
 			building.SetCitizens(0, c) // Reset citizens if the changes cannot be applied
 			continue
 		}
@@ -256,6 +265,7 @@ func (c *City) TickCity() int {
 		// Process the changes
 		for _, change := range changes {
 			c.Resources[change.Type] += change.Amount
+			w.ChangeLimit(change.Type, change.Amount)
 			c.Resources[change.Type] = max(0, c.Resources[change.Type])
 		}
 	}
@@ -361,7 +371,6 @@ func (c *City) ConstructBuilding(buildingString string) bool {
 
 	return true
 }
-
 
 func (c *City) GetHonorLevel() int {
 	return c.Honor.HonorLevel

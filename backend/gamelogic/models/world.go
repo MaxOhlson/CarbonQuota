@@ -16,7 +16,10 @@ type World struct {
 	mu          sync.RWMutex
 	MarketCount int
 	Market      map[int]MarketItem
+	GlobalResources map[ResourceType]int
+	
 }
+
 
 // An item for sale
 type MarketItem struct {
@@ -197,12 +200,17 @@ func NewWorld() *World {
 		Environment: Resource{Type: EnvironmentType, Amount: 0},
 		MarketCount: 0,
 		Market:      make(map[int]MarketItem),
+		GlobalResources: map[ResourceType]int{
+			TreeType:  100,
+			SteelType: 10000,
+			CoalType:  10000,
+		},
 	}
 }
 
 // Adds a new city to the world with the given username
 func (w *World) AddCity(username string) *City {
-	c := NewCityStandard(username)
+	c := NewCityStandard(username, w)
 	w.mu.Lock()
 	w.Cities = append(w.Cities, c)
 	w.mu.Unlock()
@@ -264,13 +272,20 @@ func (w *World) GetCityByUsername(username string) *City {
 }
 
 // Ticks all citiies
+var clock int = 0
 func (w *World) Tick() {
 	var pollutionChange int
 	w.mu.RLock()
 	for _, c := range w.Cities {
-		pollutionChange += c.TickCity()
+		pollutionChange += c.TickCity(w)
 	}
 	w.mu.RUnlock()
+
+	clock++
+	if clock == 100 {
+		w.UpdateLimits(1000)
+		clock = 0
+	}
 
 	w.mu.Lock()
 	w.Environment.Amount += pollutionChange
@@ -336,6 +351,8 @@ func (w *World) GetStatus(username string) Status {
 		status.PrivateResources[resourceType.String()] = amount
 	}
 	w.mu.RUnlock()
+	
+
 
 	w.mu.Lock()
 	// Populate global resources from the World structure
@@ -356,4 +373,42 @@ func (w *World) GetCity(username string) *City {
 		}
 	}
 	return nil
+}
+
+func (w *World) UpdateLimits(perCity int) {	
+	for i := range w.GlobalResources {
+		w.GlobalResources[i] += perCity * len(w.Cities)
+	}
+}
+
+func (w *World) GetLimits(resourceType ResourceType) int {
+	switch resourceType {
+	case TreeType:
+		return w.GlobalResources[TreeType]
+	case SteelType:
+		return w.GlobalResources[SteelType]
+	case CoalType:
+		return w.GlobalResources[CoalType]
+	default:
+		// If the resource type is not recognized, return zero
+		return -1
+	}
+}
+func (w *World) ChangeLimit(resourceType ResourceType, ChangeAmount int)  {
+
+	switch resourceType {
+		case TreeType:
+			fmt.Println("limit for trees", w.GlobalResources[TreeType])
+			w.GlobalResources[TreeType] -= ChangeAmount
+		case SteelType:
+			fmt.Println("limit for steel", w.GlobalResources[SteelType])
+			w.GlobalResources[SteelType] -= ChangeAmount
+		case CoalType:
+			fmt.Println("limit for coal", w.GlobalResources[CoalType])
+			w.GlobalResources[CoalType] -= ChangeAmount
+		default:
+			// If the resource type is not recognized, return zero
+			fmt.Println("Resource type not recognized")
+			return	
+	}
 }
