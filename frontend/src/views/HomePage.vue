@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, computed } from "vue";
+import { ref, onMounted, onUnmounted, computed, nextTick } from "vue";
 import { useRouter } from "vue-router";
 import GameWindow from "@/components/GameWindow.vue";
 import StoreOverlay from "@/components/StoreOverlay.vue";
@@ -25,6 +25,7 @@ import steelmill from "@/assets/buildings/steelmill.png";
 import windturbine from "@/assets/buildings/windturbine.png";
 import recyclecenter from "@/assets/buildings/recyclecenter.png";
 import forestdome from "@/assets/buildings/forestdome.png";
+import boatsw from "@/assets/boat.png";
 
 import profile from "@/assets/ProfilePicture.png";
 import router from "@/router";
@@ -138,12 +139,22 @@ function removeGlobalMarketItem(seller: string, id: number) {
   const after = globalMarketItems.value.length;
 }
 
-function sellMarketItem(resource: string, quantity: number, price: number, honorLevel: number) {
+function sellMarketItem(
+  resource: string,
+  quantity: number,
+  price: number,
+  honorLevel: number
+) {
   console.log("sellMarketItem: ", resource, quantity, price, honorLevel);
   socket?.send(
     JSON.stringify({
       messageType: "addMarketItem",
-      data: { resource: resource, quantity: quantity, cost: price, honorLevel: honorLevel },
+      data: {
+        resource: resource,
+        quantity: quantity,
+        cost: price,
+        honorLevel: honorLevel,
+      },
     })
   );
 }
@@ -208,9 +219,31 @@ const backendIP = getBackendIP();
 let socket: WebSocket | null = null;
 const username = getUsername();
 
-
 const honorLevel = computed(() => status.value?.honor.honorLevel ?? 1);
 
+/// Animate boat ///
+// Reactive refs for boat animation
+const boatVisible = ref(false);
+const boatTop = ref("0px");
+const boatLeft = ref("0px");
+// Animation function: boat flies from top-right to center
+function animateBoat() {
+  // initial offscreen position
+  boatVisible.value = true;
+  boatTop.value = "-100px";
+  boatLeft.value = window.innerWidth + "px";
+  nextTick(() => {
+    // trigger transition to center
+    setTimeout(() => {
+      boatTop.value = "50vh";
+      boatLeft.value = "50vw";
+    }, 50);
+  });
+  // hide after animation completes
+  setTimeout(() => {
+    boatVisible.value = false;
+  }, 3000);
+}
 
 onMounted(() => {
   socket = new WebSocket(`ws://${backendIP}/ws`);
@@ -282,6 +315,8 @@ onMounted(() => {
         } else {
           removeGlobalMarketItem(seller, marketItemID);
         }
+      } else if (msg.messageType === "newCitizens") {
+        animateBoat();
       }
     } catch (err) {
       console.error("Fel vid JSON-parse eller struktur:", err);
@@ -488,10 +523,28 @@ onMounted(() => {
         <p>{{ errorMessage }}</p>
       </div>
     </teleport>
+
+    <!-- Boat animation element -->
+    <img
+      v-if="boatVisible"
+      :src="boatsw"
+      alt="Boat animation"
+      class="boat"
+      :style="{ top: boatTop, left: boatLeft }"
+    />
   </v-app>
 </template>
 
 <style scoped>
+.boat {
+  position: fixed;
+  width: 100px;
+  height: auto;
+  transition: top 2s ease, left 2s ease;
+  pointer-events: none;
+  z-index: 9999;
+}
+
 .custom-list-subheader {
   color: white !important;
   font-weight: bold !important;

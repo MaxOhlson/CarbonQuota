@@ -1,8 +1,15 @@
 <template>
-  <v-dialog v-model="dialog" width="600" transition="dialog-bottom-transition" @click:outside="close">
+  <v-dialog
+    v-model="dialog"
+    width="600"
+    transition="dialog-bottom-transition"
+    @click:outside="close"
+  >
     <v-card class="pa-6 dialog-card" dark>
       <v-toolbar flat color="transparent">
-        <v-toolbar-title class="text-h6 font-weight-bold">Sell Resources</v-toolbar-title>
+        <v-toolbar-title class="text-h6 font-weight-bold"
+          >Sell Resources</v-toolbar-title
+        >
         <v-spacer />
         <v-btn icon @click="close">
           <v-icon>mdi-close</v-icon>
@@ -14,25 +21,56 @@
         <v-form>
           <v-row dense class="mb-2">
             <v-col cols="12" sm="4">
-              <v-select v-model="selectedResource" :items="resourceOptions" label="Resource" outlined dense
-                hide-details />
+              <v-select
+                v-model="selectedResource"
+                :items="resourceOptions"
+                label="Resource"
+                outlined
+                dense
+                hide-details
+              />
             </v-col>
 
             <v-col cols="12" sm="4">
-              <v-text-field v-model="quantity" label="Quantity" type="number" outlined dense hide-details />
+              <v-text-field
+                v-model="quantity"
+                label="Quantity"
+                type="number"
+                outlined
+                dense
+                hide-details
+              />
             </v-col>
 
             <v-col cols="12" sm="4">
-              <v-text-field v-model="price" label="Price" type="number" outlined dense hide-details />
+              <v-text-field
+                v-model="price"
+                label="Price"
+                type="number"
+                outlined
+                dense
+                hide-details
+              />
             </v-col>
 
             <v-col cols="12" sm="6">
-              <v-select v-model="selectedHonorLevel" :items="honorLevels" label="Least Honor Level" outlined dense
-                hide-details />
+              <v-select
+                v-model="selectedHonorLevel"
+                :items="honorLevels"
+                label="Least Honor Level"
+                outlined
+                dense
+                hide-details
+              />
             </v-col>
 
             <v-col cols="12" sm="6" class="d-flex align-end">
-              <v-btn color="deep-orange accent-4" @click="sell" block class="text-white font-weight-bold">
+              <v-btn
+                color="deep-orange accent-4"
+                @click="sell"
+                block
+                class="text-white font-weight-bold"
+              >
                 Sell
               </v-btn>
             </v-col>
@@ -42,7 +80,10 @@
         <v-divider class="my-4" />
         <h3 class="mb-4 text-white font-weight-bold">Active offers</h3>
 
-        <v-row no-gutters class="w-100 px-4 pb-2 text-white font-weight-medium subtitle-2">
+        <v-row
+          no-gutters
+          class="w-100 px-4 pb-2 text-white font-weight-medium subtitle-2"
+        >
           <v-col cols="3">Resource</v-col>
           <v-col cols="2" class="text-center">Quantity</v-col>
           <v-col cols="2" class="text-right">Price</v-col>
@@ -51,7 +92,11 @@
         </v-row>
 
         <v-list dense class="offer-list">
-          <v-list-item v-for="(offer, index) in offers" :key="index" class="py-2">
+          <v-list-item
+            v-for="(offer, index) in offers"
+            :key="index"
+            class="py-2"
+          >
             <v-row no-gutters class="w-100 px-4 align-center">
               <v-col cols="3">
                 <strong>{{ offer.resource }}</strong>
@@ -60,7 +105,9 @@
               <v-col cols="2" class="text-right">{{ offer.cost }}</v-col>
               <v-col cols="2" class="text-right">{{ offer.honorLevel }}</v-col>
               <v-col cols="3" class="text-right">
-                <v-btn color="red lighten-1" @click="remove(offer)" small>Remove</v-btn>
+                <v-btn color="red lighten-1" @click="remove(offer)" small
+                  >Remove</v-btn
+                >
               </v-col>
             </v-row>
           </v-list-item>
@@ -82,13 +129,22 @@ const props = defineProps<{
 }>();
 
 const emits = defineEmits<{
-  (e: "update:modelValue", value: boolean): void,
-  (e: "sell-marketitem", resource: string, quantity: number, price: number): void,
+  (e: "update:modelValue", value: boolean): void;
+  (
+    e: "sell-marketitem",
+    resource: string,
+    quantity: number,
+    price: number,
+    honor: number
+  ): void;
   (e: "remove-marketitem", offer: MarketItemInfo): void;
-}>()
+}>();
 
 const dialog = ref(props.modelValue);
-watch(() => props.modelValue, (val) => (dialog.value = val));
+watch(
+  () => props.modelValue,
+  (val) => (dialog.value = val)
+);
 watch(dialog, (val) => emits("update:modelValue", val));
 
 function close() {
@@ -105,11 +161,14 @@ const price = ref(0);
 const resourceOptions = computed(() => {
   if (!props.status) return [];
   return Object.keys(props.status.privateResources)
-    .filter((key) => !["money", "pollution", "carbonfootprint"].includes(key.toLowerCase()))
+    .filter(
+      (key) =>
+        !["money", "pollution", "carbonfootprint"].includes(key.toLowerCase())
+    )
     .map(formatName);
 });
 
-const honorLevels = [1, 2, 3, 4, 5]
+const honorLevels = [1, 2, 3, 4, 5];
 
 function formatName(name: string): string {
   return name.charAt(0).toUpperCase() + name.slice(1).toLowerCase();
@@ -117,10 +176,15 @@ function formatName(name: string): string {
 
 const offers = computed(() => props.offers);
 
-
 function sell() {
   console.log("Selling:", selectedResource.value, quantity.value, price.value);
-  emits("sell-marketitem", selectedResource.value, Number(quantity.value), Number(price.value), Number(selectedHonorLevel.value));
+  emits(
+    "sell-marketitem",
+    selectedResource.value,
+    Number(quantity.value),
+    Number(price.value),
+    Number(selectedHonorLevel.value)
+  );
 }
 
 function remove(offer: MarketItemInfo) {
@@ -128,11 +192,9 @@ function remove(offer: MarketItemInfo) {
 }
 </script>
 
-
-
 <style scoped>
 .dialog-card {
-  background-color: #3FA14F;
+  background-color: #3fa14f;
   border-radius: 12px;
   color: white;
 }
