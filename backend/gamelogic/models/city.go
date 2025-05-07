@@ -222,7 +222,7 @@ func LoadCity(db Database, username string) (*City, error) {
 func (c *City) CanApplyChanges(changes []Resource, w *World) bool {
 	for _, change := range changes {
 		// not a limitation
-		if change.Type == PollutionType {
+		if change.Type == PollutionType || change.Type == CarbonFootprintType {
 			continue
 		}
 
@@ -230,7 +230,7 @@ func (c *City) CanApplyChanges(changes []Resource, w *World) bool {
 		if c.Resources[change.Type]+change.Amount < 0 {
 			return false
 		}
-		
+
 		// Check if the change exceeds the resource limit
 		if change.Type == TreeType || change.Type == CoalType || change.Type == SteelType {
 			limit := w.GetLimits(change.Type)
@@ -266,6 +266,7 @@ func (c *City) TickCity(w *World) int {
 		for _, change := range changes {
 			c.Resources[change.Type] += change.Amount
 			w.ChangeLimit(change.Type, change.Amount)
+			c.Resources[change.Type] = max(0, c.Resources[change.Type])
 		}
 	}
 
@@ -370,7 +371,6 @@ func (c *City) ConstructBuilding(buildingString string) bool {
 
 	return true
 }
-
 
 func (c *City) GetHonorLevel() int {
 	return c.Honor.HonorLevel
