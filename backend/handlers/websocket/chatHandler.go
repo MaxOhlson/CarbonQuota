@@ -44,9 +44,9 @@ func handleChat(data Message) {
 	}
 }
 
-func SendEventChatMessage(message string) {
+func SendEventChatMessage(message string, sender string) {
 	msg := ChatMessage{
-		Sender:  "System",
+		Sender:  sender,
 		Content: message,
 	}
 
