@@ -125,6 +125,8 @@ import treeImg from '@/assets/resources/tree.png';
 import waterImg from '@/assets/resources/water.png';
 import carbonfootprintImg from '@/assets/resources/carbonfootprint.png';
 import pollutionImg from '@/assets/resources/pollution.png';
+import electricityImg from '@/assets/resources/electricity.png';
+import moneyImg from '@/assets/resources/money.png';
 
 const username = getUsername();
 const cityName = username ? `${username}'s City` : 'Private';
@@ -169,8 +171,8 @@ function getResourceExplanation(name: string): string {
 function getResourceIcon(key: string): string {
   const icons: Record<string, string> = {
     citizens: citizensImg,
-    electricity: '⚡',
-    money: '💰',
+    electricity: electricityImg,
+    money: moneyImg,
     coal: coalImg,
     steel: steelImg,
     tree: treeImg,
