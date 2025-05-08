@@ -43,3 +43,30 @@ func handleChat(data Message) {
 		}
 	}
 }
+
+func SendEventChatMessage(message string) {
+	msg := ChatMessage{
+		Sender:  "System",
+		Content: message,
+	}
+
+	outMessage := Message{
+		MessageType: "chatMessage",
+		Data:        msg,
+	}
+	outMessageJSON, err := json.Marshal(outMessage)
+	if err != nil {
+		log.Println("Failed to marshal chat message:", err)
+		return
+	}
+
+	// Send to all connected clients
+	for _, c := range Clients {
+		err = c.conn.WriteMessage(websocket.TextMessage, outMessageJSON)
+		if err != nil {
+			log.Println("Write error in chat message to", c.username, ":", err)
+			c.conn.Close()
+			delete(Clients, c.conn)
+		}
+	}
+}
