@@ -6,9 +6,6 @@
       Your browser does not support the video tag.
     </video>
 
-    <!-- 🔍 Status Overlay (debugging resource values) -->
-    <StatusOverlay v-if="status" :status="status" />
-
     <div class="game-content">
       <!-- 🏝 ISLAND (overlayed on water) -->
       <img :src="bg" alt="Background" class="background-img" />

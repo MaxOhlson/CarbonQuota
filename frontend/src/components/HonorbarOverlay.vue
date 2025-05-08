@@ -1,8 +1,25 @@
 <template>
   <div class="honor-bar-container-game">
-    <div class="honor-bar-header">
-      <span class="honor-bar-label-game">Honor Level</span>
-    </div>
+    <v-tooltip location="top" class="honor-tooltip">
+      <template v-slot:activator="{ props }">
+        <div class="honor-bar-header" v-bind="props">
+          <span class="honor-bar-label-game">Honor Level</span>
+        </div>
+      </template>
+      <div class="game-tooltip">
+        <div class="tooltip-header">
+          <v-icon size="small" class="mr-2">mdi-shield-star</v-icon>
+          Honor System
+        </div>
+        <div class="tooltip-content">
+          Your honor level is affected by your carbon footprint and environmental impact. 
+          <div class="benefit-text">
+            <v-icon size="small" class="mr-1">mdi-handshake</v-icon>
+            Higher honor can lead to better trading opportunities with other players!
+          </div>
+        </div>
+      </div>
+    </v-tooltip>
     <div class="honor-bar-game">
       <span v-for="n in 5" :key="n" :class="['honor-bar-segment-game', { filled: n <= honorLevel }]"
         :style="{ fontSize: '2.1rem', margin: '0 4px', transition: 'color 0.3s' }">
@@ -93,5 +110,57 @@ defineProps<{ honorLevel: number }>();
   .honor-bar-game span {
     font-size: 24px !important;
   }
+}
+
+.honor-tooltip {
+  z-index: 10000 !important;
+}
+
+.game-tooltip {
+  background: linear-gradient(135deg, rgba(76, 175, 80, 0.95) 0%, rgba(56, 142, 60, 0.95) 100%);
+  color: white;
+  padding: 16px;
+  border-radius: 10px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  border: 2px solid rgba(165, 214, 167, 0.5);
+  max-width: 320px;
+  backdrop-filter: blur(4px);
+}
+
+.tooltip-header {
+  font-weight: bold;
+  font-size: 1.1em;
+  margin-bottom: 8px;
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+  display: flex;
+  align-items: center;
+}
+
+.tooltip-content {
+  font-size: 1em;
+  line-height: 1.4;
+  color: #ffffff;
+}
+
+.benefit-text {
+  margin-top: 8px;
+  padding: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  color: #aee571;
+  font-weight: bold;
+}
+
+:deep(.v-overlay__content) {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+:deep(.v-overlay__scrim) {
+  background: transparent !important;
+  opacity: 0 !important;
 }
 </style>

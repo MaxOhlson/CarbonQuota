@@ -93,12 +93,10 @@ function formatName(name: string): string {
   return name.charAt(0).toUpperCase() + name.slice(1).toLowerCase();
 }
 
-const offers = computed(() => props.offers);
-
 
 function sell() {
   console.log("Selling:", selectedResource.value, quantity.value, price.value);
-  emits("sell-tosystem", selectedResource.value, Number(quantity.value), Number(price.value));
+  emits("sell-tosystem", selectedResource.value, Number(quantity.value));
 }
 </script>
 
