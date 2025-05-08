@@ -2,72 +2,72 @@
   <div class="status-overlay-fixed">
     <v-card class="pa-6" max-width="500" outlined variant="flat" color="#3FA14F">
       <v-card-text>
-        <div v-if="Object.keys(cityResources).length">
-          <h3>City Resources</h3>
-          <v-list density="compact">
-            <v-list-item v-for="(value, key) in cityResources" :key="'city-' + key">
-              <v-list-item-title>
-                {{ formatResourceName(key) }}: {{ value }}
-              </v-list-item-title>
-            </v-list-item>
-          </v-list>
-        </div>
+        <!-- PRIVATE SECTION -->
+        <div class="section">
+          <h2 class="main-header">Private</h2>
 
-        <div v-if="Object.keys(limitedResources).length">
-          <h3>Limited Resources</h3>
-          <v-list density="compact">
-            <v-list-item v-for="(value, key) in limitedResources" :key="'limited-' + key">
-              <v-list-item-title>
-                {{ formatResourceName(key) }}: {{ value }}
-              </v-list-item-title>
-            </v-list-item>
-          </v-list>
-        </div>
+          <div v-if="Object.keys(cityResources).length" class="resource-box">
+            <h3>City Resources</h3>
+            <v-list density="compact">
+              <v-list-item v-for="(value, key) in cityResources" :key="'city-' + key">
+                <v-list-item-title>
+                  {{ formatResourceName(key) }}: {{ value }}
+                </v-list-item-title>
+              </v-list-item>
+            </v-list>
+          </div>
 
-        <div v-if="Object.keys(climateResources).length">
-          <h3>Climate Resources</h3>
-          <v-list density="compact">
-            <v-list-item v-for="(value, key) in climateResources" :key="'climate-' + key">
-              <v-list-item-title>
-                {{ formatResourceName(key) }}: {{ value }}
-              </v-list-item-title>
-            </v-list-item>
-          </v-list>
-        </div>
+          <div v-if="Object.keys(limitedResources).length" class="resource-box">
+            <h3>Limited Resources</h3>
+            <v-list density="compact">
+              <v-list-item v-for="(value, key) in limitedResources" :key="'limited-' + key">
+                <v-list-item-title class="limited-resource-row">
+                  <div class="resource-info">
+                    <span class="resource-name">{{ formatResourceName(key) }}:</span>
+                    <span class="resource-value">{{ value }}</span>
+                    <v-tooltip location="top" class="global-limit-tooltip">
+                      <template v-slot:activator="{ props }">
+                        <span v-bind="props" class="global-limit" v-if="status.globalLimitedResources[key] !== undefined">
+                          / {{ status.globalLimitedResources[key] }}
+                          <v-icon size="small" class="info-icon">mdi-information-outline</v-icon>
+                        </span>
+                      </template>
+                      <div class="game-tooltip">
+                        <div class="tooltip-header">Global Resource Limit</div>
+                        <div class="tooltip-content">
+                          This is the total amount of {{ formatResourceName(key) }} available in the world.
+                          Once this limit is reached, no more can be harvested.
+                        </div>
+                      </div>
+                    </v-tooltip>
+                  </div>
+                </v-list-item-title>
+              </v-list-item>
+            </v-list>
+          </div>
 
-        <div v-if="Object.keys(status.globalResources).length" class="status-card">
-          <h3>Global Environment</h3>
-          <v-list density="compact">
-            <v-list-item v-for="(value, key) in status.globalResources" :key="'global-' + key">
-              <v-list-item-title>
-                {{ formatResourceName(key) }}: {{ value }}
-              </v-list-item-title>
-            </v-list-item>
-          </v-list>
-        </div>
-
-        <div v-if="Object.keys(status.globalLimitedResources).length" class="status-card">
-          <h3>Global Limited Resources</h3>
-          <v-list density="compact">
-            <v-list-item v-for="(value, key) in status.globalLimitedResources" :key="'global-limited-' + key">
-              <v-list-item-title>
-                {{ formatResourceName(key) }}: {{ value }}
-              </v-list-item-title>
-            </v-list-item>
-          </v-list>
+          <div v-if="Object.keys(climateResources).length" class="resource-box">
+            <h3>Climate Resources</h3>
+            <v-list density="compact">
+              <v-list-item v-for="(value, key) in climateResources" :key="'climate-' + key">
+                <v-list-item-title>
+                  {{ formatResourceName(key) }}: {{ value }}
+                </v-list-item-title>
+              </v-list-item>
+            </v-list>
+          </div>
         </div>
       </v-card-text>
     </v-card>
   </div>
 </template>
 
-
 <script setup lang="ts">
-import { onMounted, reactive } from "vue";
-
-
 const props = withDefaults(defineProps<{
-  status: { globalResources: Record<string, number>, globalLimitedResources: Record<string, number> },
+  status: {
+    globalResources: Record<string, number>,
+    globalLimitedResources: Record<string, number>
+  },
   cityResources?: Record<string, number>,
   limitedResources?: Record<string, number>,
   climateResources?: Record<string, number>
@@ -77,54 +77,150 @@ const props = withDefaults(defineProps<{
   climateResources: () => ({})
 });
 
-
 function formatResourceName(name: string): string {
   return name.charAt(0).toUpperCase() + name.slice(1).toLowerCase();
 }
 </script>
+
 <style scoped>
 .status-overlay-fixed {
   position: fixed;
-  top: 0px;
-  right: 0px;
+  top: 0;
+  right: 0;
   z-index: 9999;
   pointer-events: auto;
-  color: #3fa14f;
-  background-color: #3fa14f;
+  color: #ffffff;
+  background-color: #ffffff;
   border-radius: 0 0 0 95px;
 }
 
 .v-card {
-  background-color: #3fa14f !important;
-  /* Main background */
+  background-color: #ffffff !important;
   border-radius: 12px;
-}
-
-.v-card-title {
-  color: white;
+  max-width: 500px;
 }
 
 .v-card-text {
   background-color: transparent !important;
-  color: aqua;
+  color: #000000;
   padding: 0;
 }
 
 .v-list {
   background-color: transparent !important;
   padding-left: 28px;
+  padding-right: 28px;
 }
 
 .v-list-item-title {
-  color: white;
+  color: rgb(0, 0, 0);
   background-color: transparent !important;
+  font-weight: bold;
+}
+
+h2.main-header {
+  font-size: 24px;
+  color: #000000;
+  margin-bottom: 12px;
+  padding-left: 16px;
+  font-weight: bold;
 }
 
 h3 {
   margin-top: 12px;
-  font-size: 16px;
-  color: white;
+  font-size: 20px;
+  color: rgb(0, 0, 0);
   padding-left: 16px;
+  font-weight: bold;
   background-color: transparent !important;
+}
+
+.section {
+  margin-bottom: 32px;
+}
+
+.resource-box {
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  margin: 8px 16px;
+  padding: 8px;
+  background-color: #f9f9f9;
+}
+
+.limited-resource-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.resource-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.resource-name {
+  font-weight: 500;
+}
+
+.resource-value {
+  font-weight: 600;
+}
+
+.global-limit {
+  color: #666;
+  font-weight: normal;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.9em;
+}
+
+.info-icon {
+  color: #666;
+  font-size: 16px;
+}
+
+.global-limit-tooltip {
+  z-index: 10000 !important;
+}
+
+.game-tooltip {
+  background: rgba(63, 161, 79, 0.95);
+  color: white;
+  padding: 16px;
+  border-radius: 10px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  border: 2px solid #aee571;
+  max-width: 320px;
+  backdrop-filter: blur(4px);
+}
+
+.tooltip-header {
+  font-weight: bold;
+  font-size: 1.2em;
+  margin-bottom: 10px;
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+.tooltip-content {
+  font-size: 1.05em;
+  line-height: 1.5;
+  color: #ffffff;
+}
+
+:deep(.v-overlay__content) {
+  z-index: 10000 !important;
+  background: transparent !important;
+}
+
+:deep(.v-overlay__scrim) {
+  background: transparent !important;
+  opacity: 0 !important;
+}
+
+:deep(.v-overlay) {
+  background: transparent !important;
 }
 </style>

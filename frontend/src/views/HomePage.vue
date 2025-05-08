@@ -8,6 +8,7 @@ import BuildingOverlay from "@/components/BuildingOverlay.vue";
 import MarketOverlay from "@/components/MarketOverlay.vue";
 import SellMarketItemOverlay from "@/components/SellMarketItemOverlay.vue";
 import StatusOverlay from "@/components/StatusOverlay.vue";
+import GlobalEnvironment from "@/components/GlobalEnvironment.vue";
 import LeaderboardOverlay from "@/components/LeaderboardOverlay.vue";
 import SellToSystemOverlay from "@/components/SellToSystemOverlay.vue";
 import ChatOverlay from "@/components/ChatOverlay.vue";
@@ -440,6 +441,8 @@ function animatePlaneOutgoing() {
             " :status="status" @building-clicked="handleGameBuildingClick" />
         </v-layout>
       </v-card>
+
+      <GlobalEnvironment v-if="status" :global-resources="status.globalResources" />
 
       <LeaderboardOverlay v-model="showLeaderboard" :leaderboard="status?.leaderboard || []" />
 
