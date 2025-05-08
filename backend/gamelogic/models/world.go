@@ -13,9 +13,15 @@ import (
 	"CarbonQuest/database"
 )
 
+type Player struct {
+	Score  int
+	Online bool
+}
+
 type World struct {
 	ID                     uint
-	Cities                 []*City
+	Cities                 []*City           // bara inloggade Cities
+	Players                map[string]Player // alla spelare
 	Environment            Resource
 	mu                     sync.RWMutex
 	MarketCount            int
@@ -174,16 +180,18 @@ type Status struct {
 type LeaderboardUser struct {
 	Username string `json:"username"`
 	Score    int    `json:"score"`
+	Online   bool   `json:"online"`
 }
 
 func (w *World) GetLeaderboard() []LeaderboardUser {
 	w.mu.RLock()
-	leaderboard := make([]LeaderboardUser, len(w.Cities))
-	for i, c := range w.Cities {
-		leaderboard[i] = LeaderboardUser{
-			Username: c.Username,
-			Score:    c.GetScore(),
-		}
+	leaderboard := make([]LeaderboardUser, 0, len(w.Players))
+	for username, player := range w.Players {
+		leaderboard = append(leaderboard, LeaderboardUser{
+			Username: username,
+			Score:    player.Score,
+			Online:   player.Online,
+		})
 	}
 	w.mu.RUnlock()
 
@@ -201,6 +209,7 @@ func NewWorld() *World {
 	return &World{
 		ID:          1,
 		Cities:      []*City{},
+		Players:     make(map[string]Player),
 		Environment: Resource{Type: EnvironmentType, Amount: 0},
 		MarketCount: 0,
 		Market:      make(map[int]MarketItem),
@@ -217,6 +226,10 @@ func (w *World) AddCity(username string) *City {
 	c := NewCityStandard(username, w)
 	w.mu.Lock()
 	w.Cities = append(w.Cities, c)
+	w.Players[username] = Player{
+		Score:  c.GetScore(),
+		Online: true,
+	}
 	w.mu.Unlock()
 	return c
 }
@@ -227,6 +240,10 @@ func (w *World) LoadCityIntoWorld(db *database.GormDatabase, username string) (*
 	if c != nil {
 		w.mu.Lock()
 		w.Cities = append(w.Cities, c)
+		w.Players[username] = Player{
+			Score:  c.GetScore(),
+			Online: true,
+		}
 		w.mu.Unlock()
 	}
 
@@ -251,15 +268,23 @@ func (w *World) SaveUserCity(db *database.GormDatabase, username string) {
 func (w *World) RemoveCity(username string) {
 	newCities := make([]*City, 0, len(w.Cities))
 	w.mu.RLock()
+	var city *City
 	for _, c := range w.Cities {
 		if c == nil || c.Username != username {
 			newCities = append(newCities, c)
+		}
+		if c.Username == username {
+			city = c
 		}
 	}
 	w.mu.RUnlock()
 
 	w.mu.Lock()
 	w.Cities = newCities
+	w.Players[username] = Player{
+		Score:  city.GetScore(),
+		Online: false,
+	}
 	w.mu.Unlock()
 }
 
@@ -283,6 +308,10 @@ func (w *World) Tick() {
 	w.mu.RLock()
 	for _, c := range w.Cities {
 		pollutionChange += c.TickCity(w)
+		w.Players[c.Username] = Player{
+			Score:  c.GetScore(),
+			Online: true,
+		}
 	}
 	w.mu.RUnlock()
 
@@ -423,11 +452,13 @@ func (w *World) ChangeLimit(resourceType ResourceType, ChangeAmount int) {
 
 type JsonWorld struct {
 	ID              uint `gorm:"primaryKey"`
+	Players         string
 	Environment     int
 	MarketCount     int
 	Market          string
 	GlobalResources string
 }
+
 
 func (w *World) Save(db *database.GormDatabase) error {
 	w.mu.RLock()
@@ -442,8 +473,17 @@ func (w *World) Save(db *database.GormDatabase) error {
 	if err != nil {
 		return err
 	}
+	players := make([]string, 0, len(w.Players))
+	for username := range w.Players {
+		players = append(players, username)
+	}
+	playersJson, err := json.Marshal(players)
+	if err != nil {
+		return err
+	}
 	JSONWorld := JsonWorld{
 		ID:              w.ID,
+		Players:         string(playersJson),
 		Environment:     w.Environment.Amount,
 		MarketCount:     w.MarketCount,
 		Market:          string(MarketJSON),
@@ -468,7 +508,7 @@ func LoadWorld(db *database.GormDatabase) (*World, error) {
 	w := NewWorld()
 
 	JSONWorld := JsonWorld{
-		ID: 1,
+		ID: 1, // kan bara ha en värld
 	}
 	if err := db.First(&JSONWorld).Error; err != nil {
 		return nil, err
@@ -477,6 +517,15 @@ func LoadWorld(db *database.GormDatabase) (*World, error) {
 	w.ID = JSONWorld.ID
 	w.Environment.Amount = JSONWorld.Environment
 	w.MarketCount = JSONWorld.MarketCount
+
+	players := make([]string, 0)
+	json.Unmarshal([]byte(JSONWorld.Players), &players)
+
+	for _, username := range players {
+		// bara för att sätta score och offline
+		w.LoadCityIntoWorld(db, username)
+		w.RemoveCity(username)
+	}
 
 	json.Unmarshal([]byte(JSONWorld.Market), &w.Market)
 	json.Unmarshal([]byte(JSONWorld.GlobalResources), &w.GlobalLimitedResources)
