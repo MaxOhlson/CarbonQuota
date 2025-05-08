@@ -2,16 +2,20 @@
   <div class="global-environment">
     <v-card class="pa-4" outlined variant="flat">
       <v-card-text>
-        <h2 class="main-header">Global Environment</h2>
-        <div class="resource-box">
-          <v-list density="compact">
-            <v-list-item v-for="(value, key) in globalResources" :key="'global-' + key">
-              <v-list-item-title>
-                {{ formatResourceName(key) }}: {{ value }}
-              </v-list-item-title>
-            </v-list-item>
-          </v-list>
-        </div>
+        <v-tooltip location="top" class="global-limit-tooltip">
+          <template v-slot:activator="{ props }">
+            <div class="main-header" v-bind="props">
+              Global Environment: {{ getTotalGlobalResources() }}
+            </div>
+          </template>
+          <div class="game-tooltip">
+            <div class="tooltip-header">Global Environment</div>
+            <div class="tooltip-content">
+              The global environment represents the total sum of all shared world resources.
+              These values reflect the current state of the environment across all players or cities.
+            </div>
+          </div>
+        </v-tooltip>
       </v-card-text>
     </v-card>
   </div>
@@ -22,8 +26,8 @@ const props = defineProps<{
   globalResources: Record<string, number>
 }>();
 
-function formatResourceName(name: string): string {
-  return name.charAt(0).toUpperCase() + name.slice(1).toLowerCase();
+function getTotalGlobalResources(): number {
+  return Object.values(props.globalResources).reduce((sum, value) => sum + value, 0);
 }
 </script>
 
@@ -31,9 +35,9 @@ function formatResourceName(name: string): string {
 .global-environment {
   position: fixed;
   top: 20px;
-  left: 280px; /* Assuming left menu is 280px wide */
+  left: 280px;
   z-index: 999;
-  max-width: 300px;
+  max-width: 400px;
 }
 
 .v-card {
@@ -48,28 +52,50 @@ function formatResourceName(name: string): string {
   padding: 0;
 }
 
-.v-list {
-  background-color: transparent !important;
-  padding: 0 16px;
-}
-
-.v-list-item-title {
-  color: rgb(0, 0, 0);
-  background-color: transparent !important;
-  font-weight: 500;
-}
-
-h2.main-header {
+.main-header {
   font-size: 20px;
-  color: #000000;
-  margin-bottom: 12px;
   font-weight: bold;
+  color: #000000;
+  padding: 4px 8px;
+  cursor: help;
 }
 
-.resource-box {
-  border: 1px solid #e0e0e0;
-  border-radius: 8px;
-  background-color: #f9f9f9;
-  padding: 8px;
+.global-limit-tooltip {
+  z-index: 10000 !important;
 }
-</style> 
+
+.game-tooltip {
+  background: rgba(63, 161, 79, 0.95);
+  color: white;
+  padding: 16px;
+  border-radius: 10px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  border: 2px solid #aee571;
+  max-width: 320px;
+  backdrop-filter: blur(4px);
+}
+
+.tooltip-header {
+  font-weight: bold;
+  font-size: 1.1em;
+  margin-bottom: 8px;
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+.tooltip-content {
+  font-size: 1em;
+  line-height: 1.4;
+  color: #ffffff;
+}
+
+:deep(.v-overlay__content) {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+:deep(.v-overlay__scrim) {
+  background: transparent !important;
+  opacity: 0 !important;
+}
+</style>

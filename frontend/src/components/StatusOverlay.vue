@@ -11,7 +11,18 @@
             <v-list density="compact">
               <v-list-item v-for="(value, key) in cityResources" :key="'city-' + key">
                 <v-list-item-title>
-                  {{ formatResourceName(key) }}: {{ value }}
+                  <v-tooltip location="top" class="global-limit-tooltip">
+                    <template v-slot:activator="{ props }">
+                      <span v-bind="props" class="resource-name-with-tooltip">
+                        {{ formatResourceName(key) }}: {{ value }}
+                        <v-icon size="small" class="info-icon">mdi-information-outline</v-icon>
+                      </span>
+                    </template>
+                    <div class="game-tooltip">
+                      <div class="tooltip-header">{{ formatResourceName(key) }}</div>
+                      <div class="tooltip-content">{{ getResourceExplanation(key) }}</div>
+                    </div>
+                  </v-tooltip>
                 </v-list-item-title>
               </v-list-item>
             </v-list>
@@ -23,11 +34,23 @@
               <v-list-item v-for="(value, key) in limitedResources" :key="'limited-' + key">
                 <v-list-item-title class="limited-resource-row">
                   <div class="resource-info">
-                    <span class="resource-name">{{ formatResourceName(key) }}:</span>
-                    <span class="resource-value">{{ value }}</span>
                     <v-tooltip location="top" class="global-limit-tooltip">
                       <template v-slot:activator="{ props }">
-                        <span v-bind="props" class="global-limit" v-if="status.globalLimitedResources[key] !== undefined">
+                        <span v-bind="props" class="resource-name-with-tooltip">
+                          {{ formatResourceName(key) }}: {{ value }}
+                          <v-icon size="small" class="info-icon">mdi-information-outline</v-icon>
+                        </span>
+                      </template>
+                      <div class="game-tooltip">
+                        <div class="tooltip-header">{{ formatResourceName(key) }}</div>
+                        <div class="tooltip-content">{{ getResourceExplanation(key) }}</div>
+                      </div>
+                    </v-tooltip>
+
+                    <v-tooltip location="top" class="global-limit-tooltip"
+                      v-if="status.globalLimitedResources[key] !== undefined">
+                      <template v-slot:activator="{ props }">
+                        <span v-bind="props" class="global-limit">
                           / {{ status.globalLimitedResources[key] }}
                           <v-icon size="small" class="info-icon">mdi-information-outline</v-icon>
                         </span>
@@ -51,7 +74,18 @@
             <v-list density="compact">
               <v-list-item v-for="(value, key) in climateResources" :key="'climate-' + key">
                 <v-list-item-title>
-                  {{ formatResourceName(key) }}: {{ value }}
+                  <v-tooltip location="top" class="global-limit-tooltip">
+                    <template v-slot:activator="{ props }">
+                      <span v-bind="props" class="resource-name-with-tooltip">
+                        {{ formatResourceName(key) }}: {{ value }}
+                        <v-icon size="small" class="info-icon">mdi-information-outline</v-icon>
+                      </span>
+                    </template>
+                    <div class="game-tooltip">
+                      <div class="tooltip-header">{{ formatResourceName(key) }}</div>
+                      <div class="tooltip-content">{{ getResourceExplanation(key) }}</div>
+                    </div>
+                  </v-tooltip>
                 </v-list-item-title>
               </v-list-item>
             </v-list>
@@ -80,6 +114,26 @@ const props = withDefaults(defineProps<{
 function formatResourceName(name: string): string {
   return name.charAt(0).toUpperCase() + name.slice(1).toLowerCase();
 }
+
+
+function getResourceExplanation(name: string): string {
+  const explanations: Record<string, string> = {
+    citizens: 'Citizens represent the population of your city and are required for operating buildings and generating productivity.',
+    electricity: 'Electricity powers your city’s infrastructure and is needed for advanced buildings and technologies.',
+    money: 'Money is used for trading, building construction, and other essential city operations.',
+
+    coal: 'Coal is a limited fossil fuel resource used for energy production and industrial processes.',
+    steel: 'Steel is a refined resource used in construction, machinery, and advanced buildings.',
+    tree: 'Trees are harvested for wood, used in various construction and crafting tasks.',
+    water: 'Water is required for agriculture, population health, and basic survival.',
+
+    carbonfootprint: 'Carbon footprint measures the environmental impact of your city’s industrial and energy activities.',
+    pollution: 'Pollution accumulates from various city actions and can negatively impact citizen health and the environment.'
+  };
+
+  return explanations[name.toLowerCase()] || 'This resource is used for various purposes in the game.';
+}
+
 </script>
 
 <style scoped>
@@ -208,6 +262,13 @@ h3 {
   font-size: 1.05em;
   line-height: 1.5;
   color: #ffffff;
+}
+
+.resource-name-with-tooltip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: help;
 }
 
 :deep(.v-overlay__content) {
