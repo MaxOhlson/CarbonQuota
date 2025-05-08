@@ -43,8 +43,9 @@ export interface honor {
 }
 
 export interface LeaderboardUser {
-  name: string;
+  username: string;
   score: number;
+  online: boolean;
 }
 
 export interface BootStrap {

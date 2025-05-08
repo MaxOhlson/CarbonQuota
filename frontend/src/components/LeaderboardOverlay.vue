@@ -5,6 +5,10 @@
         <h2>Topplista</h2>
         <ul>
           <li v-for="(user, index) in leaderboard" :key="user.username">
+            <span
+              :class="user.online ? 'dot dot-green' : 'dot dot-red'"
+              class="dot"
+            ></span>
             <strong>{{ index + 1 }}. {{ user.username }}</strong> – Poäng: {{ user.score }}
           </li>
         </ul>
@@ -72,4 +76,19 @@ function close() {
 .overlay-card li {
   margin-bottom: 10px;
 }
+
+.dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 50%;
+}
+.dot-green {
+  background-color: green;
+}
+.dot-red {
+  background-color: red;
+}
+
 </style>
