@@ -12,7 +12,8 @@ import LeaderboardOverlay from "@/components/LeaderboardOverlay.vue";
 import SellToSystemOverlay from "@/components/SellToSystemOverlay.vue";
 import ChatOverlay from "@/components/ChatOverlay.vue";
 import { getBackendIP, getUsername } from "@/utils";
-import { normalise } from "@/utils/resources";
+import { normalise, sortPrivateResources } from "@/utils/resources";
+import { websocketSendMessage } from "@/utils/websocket";
 
 import backgroundMusic from "@/assets/backgroundMusic.mp3";
 import coalplant from "@/assets/buildings/coalplant.png";
@@ -54,7 +55,7 @@ const buildingImages: Record<string, string> = {
   forestdome,
 };
 
-/// Bootstrap data is the initial data sent from the server, only once at join ///
+////// Bootstrap data is the initial data sent from the server, only once at join ///////
 const bootstrap = ref<BootStrap | null>(null);
 const strapByName = computed<Record<string, BootStrapBuilding>>(() =>
   Object.fromEntries(
@@ -65,7 +66,7 @@ const strapByName = computed<Record<string, BootStrapBuilding>>(() =>
 const status = ref<WorldStatus | null>(null);
 const honorLevel = computed(() => status.value?.honor.honorLevel ?? 1);
 
-/// Boolean values for showing overlays ///
+////// Boolean values for showing overlays //////
 const showStore = ref(false);
 const showBuilding = ref(false);
 const showLeaderboard = ref(false);
@@ -75,10 +76,10 @@ const showSellToSystem = ref(false);
 const showChat = ref(false);
 const chatOverlayRef = ref();
 
-/// Helper function ///
+////// Helper function //////
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-/// Handles building click/view ///
+////// Handles building click/view //////
 const buildingSliderValues: Record<string, number> = {};
 const selectedBuilding = ref<OverlayBuilding | null>(null);
 
@@ -107,14 +108,14 @@ function updateSliderValue(buildingName: string, value: number) {
   buildingSliderValues[buildingName] = value;
   console.log(`[Home] sliderValues['${buildingName}'] = ${value}`);
 }
-// used for updating the slider values based on the status struct
+// used for updating the slider values based on the status struct at each tick
 function updateBuildingSliderValues(ownedBuildings: { name: string; citizens: number }[]) {
   ownedBuildings.forEach((building) => {
     updateSliderValue(building.name, building.citizens);
   });
 }
 
-/// Showing error message ///
+////// Showing error message ///////
 const errorMessage = ref("");
 const errorMessageSuccess = ref(false);
 const gotErrorMessage = ref(false);
@@ -124,106 +125,75 @@ function ShowErrorMessage() {
   setTimeout(() => (gotErrorMessage.value = false), 3000);
 }
 
-/// Handling Market ///
+////// Handling Market //////
 const myMarketItems = ref<MarketItemInfo[]>([]);
 const globalMarketItems = ref<MarketItemInfo[]>([]);
 
 function removeMyMarketItem(seller: string, id: number) {
-  const before = myMarketItems.value.length;
   myMarketItems.value = myMarketItems.value.filter((item) => {
     const match = item.seller === seller && item.id === id;
     return !match;
   });
-  const after = myMarketItems.value.length;
 }
 
 function removeGlobalMarketItem(seller: string, id: number) {
-  const before = globalMarketItems.value.length;
   globalMarketItems.value = globalMarketItems.value.filter((item) => {
     const match = item.seller === seller && item.id === id;
     return !match;
   });
-  const after = globalMarketItems.value.length;
 }
 
-function sellMarketItem(
-  resource: string,
-  quantity: number,
-  price: number,
-  honorLevel: number
-) {
-  console.log("sellMarketItem: ", resource, quantity, price, honorLevel);
-  socket?.send(
-    JSON.stringify({
-      messageType: "addMarketItem",
-      data: {
-        resource: resource,
-        quantity: quantity,
-        cost: price,
-        honorLevel: honorLevel,
-      },
-    })
+// sending to backend
+function sellMarketItem( resource: string, quantity: number, price: number, honorLevel: number) {
+  websocketSendMessage(socket, "addMarketItem",
+    {
+      resource: resource,
+      quantity: quantity,
+      cost: price,
+      honorLevel: honorLevel,
+    }
   );
 }
 
 function removeMarketItem(offer: MarketItemInfo) {
-  socket?.send(
-    JSON.stringify({
-      messageType: "removeMarketItem",
-      data: { seller: offer.seller, marketItemID: offer.id },
-    })
-  );
+  websocketSendMessage(socket, "removeMarketItem", { seller: offer.seller, marketItemID: offer.id });
 }
 
 function buyMarketItem(item: MarketItemInfo) {
-  socket?.send(
-    JSON.stringify({
-      messageType: "buyMarketItem",
-      data: { seller: item.seller, marketItemID: item.id },
-    })
-  );
+  websocketSendMessage(socket, "buyMarketItem", { seller: item.seller, marketItemID: item.id });
 }
 
-/// handle sell to system ///
-// all the values for resources used in sell to system overlay
-const resourceValues = ref<Record<string, number>>({});
+// all the values for resources used in sellToSystem overlay
+const resourceValues = ref<Record<string, number>>({}); 
 
 function sellToSystem(resource: string, quantity: number) {
-  socket?.send(
-    JSON.stringify({
-      messageType: "sellToSystem",
-      data: { resource: resource, quantity: quantity },
-    })
-  );
+  websocketSendMessage(socket, "sellToSystem", { resource: resource, quantity: quantity});
 }
 
-
-/// Send out buy and set citizens to backend ///
+////// Send out buy and set citizens to backend //////
 function handleCitizens(buildingName: string, citizens: number) {
-  console.log("sent building name: ", buildingName);
-  console.log("sent amount of citizens: ", citizens);
-  if (selectedBuilding.value) {
-    selectedBuilding.value.citizens = citizens;
-  }
-  socket?.send(
-    JSON.stringify({
-      messageType: "setCitizens",
-      data: { buildingType: buildingName, citizens },
-    })
-  );
+  websocketSendMessage(socket, "setCitizens", { buildingType: buildingName, citizens });
 }
 
 function handleBuy(buildingName: string) {
-  socket?.send(JSON.stringify({ messageType: "build", data: buildingName }));
+  websocketSendMessage(socket, "build", buildingName);
 }
 
-/// Send logout message ///
+////// Send logout message //////
 function logout() {
-  socket!.send(JSON.stringify({ msgType: "logout", data: username }));
+  websocketSendMessage(socket, "logout", username);
   router.push("/login");
 }
 
-/// For showing message if citizens got thrown out of building ///
+////// Send chat message //////
+function sendChatMessage(username: string | null, message: string) {
+  websocketSendMessage(socket, "chatMessage", {
+    sender: username ?? "Guest",
+    content: message,
+  });
+}
+
+////// For showing message if citizens got thrown out of building //////
 let prevTickOwnedBuildings: { name: string; citizens: number }[] = [];
 
 function checkForCitizenChanges() {
@@ -251,46 +221,22 @@ function checkForCitizenChanges() {
   }
 }
 
-/// Sorting resources for StatusOverlay ///
+////// Sorting resources into these lists for StatusOverlay, at each status update ///////
 const cityResources = ref<Record<string, number>>({});
 const limitedResources = ref<Record<string, number>>({});
 const climateResources = ref<Record<string, number>>({});
 
-function sortPrivateResources(privateResources: Record<string, number>) {
-  cityResources.value = {};
-  limitedResources.value = {};
-  climateResources.value = {};
-
-  const limitedTypes = ["Tree", "Steel", "Coal", "Water"];
-  const climateTypes = ["CarbonFootprint", "Pollution"];
-
-  for (const [key, val] of Object.entries(privateResources)) {
-    if (limitedTypes.includes(key)) {
-      limitedResources.value[key] = val;
-    } else if (climateTypes.includes(key)) {
-      climateResources.value[key] = val;
-    } else {
-      cityResources.value[key] = val;
-    }
-  }
-}
-
-
-/// Handling WebSocket ///
+////// Handling WebSocket //////
 const backendIP = getBackendIP();
 let socket: WebSocket | null = null;
 const username = getUsername();
-
-function sendSocket(data: object) {
-  socket?.send(JSON.stringify(data));
-}
 
 onMounted(() => {
   socket = new WebSocket(`ws://${backendIP}/ws`);
 
   socket.onopen = () => {
     if (username != null) {
-      sendSocket({ messageType: "join", data: username });
+      websocketSendMessage(socket, "join", username);
     } else {
       console.log("error username not set in session storage");
     }
@@ -305,7 +251,12 @@ onMounted(() => {
           status.value = msg.data as WorldStatus;
           updateBuildingSliderValues(status.value.ownedBuildings);
           checkForCitizenChanges();
-          sortPrivateResources(status.value.privateResources);
+          
+          const sorted = sortPrivateResources(status.value.privateResources);
+          cityResources.value = sorted.cityResources;
+          limitedResources.value = sorted.limitedResources;
+          climateResources.value = sorted.climateResources;
+
           console.log(status.value);
           console.log("honorLevel", status.value.honor.honorLevel);
           break;
@@ -385,11 +336,12 @@ onMounted(() => {
   });
 });
 
-/// Animate plane///
+////// Animate plane //////
 // Reactive refs for plane animation
 const planeVisible = ref(false);
 const planeTop = ref("0px");
 const planeLeft = ref("0px");
+
 // Animation function: plane flies from top-right to center
 function animatePlaneIncomming() {
   // initial offscreen position
@@ -505,18 +457,11 @@ function animatePlaneOutgoing() {
         :climate-resources="climateResources"/>
       <BuildingOverlay v-model="showBuilding" :building="selectedBuilding" :slider-values="buildingSliderValues"
         @update-slider="updateSliderValue" @set-citizens="handleCitizens" />
-      <ChatOverlay ref="chatOverlayRef" v-model="showChat" @send-message="
-        (msg) =>
-          socket?.send(
-            JSON.stringify({
-              messageType: 'chatMessage',
-              data: {
-                sender: username ?? 'Guest',
-                content: msg,
-              },
-            })
-          )
-      " />
+      
+      <ChatOverlay
+        ref="chatOverlayRef"
+        v-model="showChat"
+        @send-message="(msg) => sendChatMessage(username, msg)"/>
     </div>
 
     <!-- Honor Bar (Mock, Game UI Style) -->
