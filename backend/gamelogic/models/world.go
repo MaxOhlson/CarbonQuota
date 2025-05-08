@@ -452,7 +452,6 @@ func (w *World) ChangeLimit(resourceType ResourceType, ChangeAmount int) {
 
 type JsonWorld struct {
 	ID              uint `gorm:"primaryKey"`
-	Players         string
 	Environment     int
 	MarketCount     int
 	Market          string
@@ -473,17 +472,8 @@ func (w *World) Save(db *database.GormDatabase) error {
 	if err != nil {
 		return err
 	}
-	players := make([]string, 0, len(w.Players))
-	for username := range w.Players {
-		players = append(players, username)
-	}
-	playersJson, err := json.Marshal(players)
-	if err != nil {
-		return err
-	}
 	JSONWorld := JsonWorld{
 		ID:              w.ID,
-		Players:         string(playersJson),
 		Environment:     w.Environment.Amount,
 		MarketCount:     w.MarketCount,
 		Market:          string(MarketJSON),
@@ -518,13 +508,17 @@ func LoadWorld(db *database.GormDatabase) (*World, error) {
 	w.Environment.Amount = JSONWorld.Environment
 	w.MarketCount = JSONWorld.MarketCount
 
-	players := make([]string, 0)
-	json.Unmarshal([]byte(JSONWorld.Players), &players)
+	jsonCities := []JsonCity{}
+	if err := db.Find(&jsonCities).Error; err != nil {
+		return nil, err
+	}
 
-	for _, username := range players {
-		// bara för att sätta score och offline
-		w.LoadCityIntoWorld(db, username)
-		w.RemoveCity(username)
+	for _, jsonCity := range jsonCities {
+		city := FromJsonCity(&jsonCity)
+		w.Players[city.Username] = Player{
+			Score:  city.GetScore(),
+			Online: false,
+		}
 	}
 
 	json.Unmarshal([]byte(JSONWorld.Market), &w.Market)
