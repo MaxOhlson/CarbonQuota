@@ -168,7 +168,7 @@ function getResourceIcon(key: string): string {
   position: fixed;
   top: 0;
   right: 0;
-  z-index: 9999;
+  z-index: 100;
   pointer-events: auto;
   color: #ffffff;
   background-color: transparent;
