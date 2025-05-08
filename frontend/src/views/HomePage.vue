@@ -40,6 +40,7 @@ import type {
   WorldStatus,
   BootStrap,
   OverlayBuilding,
+  ChatMessage,
 } from "@/types.ts";
 
 const buildingImages: Record<string, string> = {
@@ -144,7 +145,7 @@ function removeGlobalMarketItem(seller: string, id: number) {
 }
 
 // sending to backend
-function sellMarketItem( resource: string, quantity: number, price: number, honorLevel: number) {
+function sellMarketItem(resource: string, quantity: number, price: number, honorLevel: number) {
   websocketSendMessage(socket, "addMarketItem",
     {
       resource: resource,
@@ -164,10 +165,10 @@ function buyMarketItem(item: MarketItemInfo) {
 }
 
 // all the values for resources used in sellToSystem overlay
-const resourceValues = ref<Record<string, number>>({}); 
+const resourceValues = ref<Record<string, number>>({});
 
 function sellToSystem(resource: string, quantity: number) {
-  websocketSendMessage(socket, "sellToSystem", { resource: resource, quantity: quantity});
+  websocketSendMessage(socket, "sellToSystem", { resource: resource, quantity: quantity });
 }
 
 ////// Send out buy and set citizens to backend //////
@@ -188,6 +189,7 @@ function logout() {
 ////// Send chat message //////
 function sendChatMessage(username: string | null, message: string) {
   websocketSendMessage(socket, "chatMessage", {
+    chatType: "chat",
     sender: username ?? "Guest",
     content: message,
   });
@@ -199,7 +201,7 @@ let prevTickOwnedBuildings: { name: string; citizens: number }[] = [];
 function checkForCitizenChanges() {
   if (status.value) {
     const currentOwnedBuildings = status.value.ownedBuildings;
-    let message = "Citizens were thrown out of buildings: ";
+    let message = "All citizens left from buildings: ";
     let changeDetected = false;
 
     currentOwnedBuildings.forEach((building) => {
@@ -251,7 +253,7 @@ onMounted(() => {
           status.value = msg.data as WorldStatus;
           updateBuildingSliderValues(status.value.ownedBuildings);
           checkForCitizenChanges();
-          
+
           const sorted = sortPrivateResources(status.value.privateResources);
           cityResources.value = sorted.cityResources;
           limitedResources.value = sorted.limitedResources;
@@ -269,8 +271,8 @@ onMounted(() => {
           break;
 
         case "chatMessage":
-          const { sender, content } = msg.data;
-          chatOverlayRef.value?.addMessage(sender, content);
+          const chatMSG = msg.data as ChatMessage;
+          chatOverlayRef.value?.addMessage(chatMSG.sender, chatMSG.content, chatMSG.chatType);
           break;
 
         case "responseSellMarketItem":
@@ -283,7 +285,7 @@ onMounted(() => {
           break;
 
         case "responseBuyMarketItem":
-           if (msg.data.seller === username) {
+          if (msg.data.seller === username) {
             removeMyMarketItem(msg.data.seller, msg.data.marketItemID);
           } else {
             removeGlobalMarketItem(msg.data.seller, msg.data.marketItemID);
@@ -322,13 +324,13 @@ onMounted(() => {
     }
   };
 
-  socket.onclose = () => {};
-  socket.onerror = () => {};
+  socket.onclose = () => { };
+  socket.onerror = () => { };
 
   const music = new Audio(backgroundMusic);
   music.volume = 0.4;
   music.loop = true;
-  music.play().catch(() => {});
+  music.play().catch(() => { });
 
   onUnmounted(() => {
     socket?.close();
@@ -449,19 +451,12 @@ function animatePlaneOutgoing() {
       <SellMarketItemOverlay v-model="showSellMarketItem" :status="status" :offers="myMarketItems"
         @sell-marketitem="sellMarketItem" @remove-marketitem="removeMarketItem" />
       <StoreOverlay v-model="showStore" :status="status" :strap-by-name="strapByName" @buy-building="handleBuy" />
-      <StatusOverlay
-        v-if="status"
-        :status="status"
-        :city-resources="cityResources"
-        :limited-resources="limitedResources"
-        :climate-resources="climateResources"/>
+      <StatusOverlay v-if="status" :status="status" :city-resources="cityResources"
+        :limited-resources="limitedResources" :climate-resources="climateResources" />
       <BuildingOverlay v-model="showBuilding" :building="selectedBuilding" :slider-values="buildingSliderValues"
         @update-slider="updateSliderValue" @set-citizens="handleCitizens" />
-      
-      <ChatOverlay
-        ref="chatOverlayRef"
-        v-model="showChat"
-        @send-message="(msg) => sendChatMessage(username, msg)"/>
+
+      <ChatOverlay ref="chatOverlayRef" v-model="showChat" @send-message="(msg) => sendChatMessage(username, msg)" />
     </div>
 
     <!-- Honor Bar (Mock, Game UI Style) -->

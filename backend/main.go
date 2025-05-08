@@ -19,8 +19,10 @@ type User struct {
 }
 
 // Global variables
-var LocalEvents []events.Event
-var GlobalEvents []events.Event
+var (
+	LocalEvents  []events.Event
+	GlobalEvents []events.Event
+)
 
 func main() {
 	// open the database and set it to db
@@ -101,9 +103,8 @@ func StartTickLoop() {
 			// Test the event, should it happen?
 			if events.RollDice(eventOdds) {
 				events.ApplyEventLocal(randomEvent, city)
-				//ONLY notify here, else it did not happen
+				// ONLY notify here, else it did not happen
 				msg := events.GetEventString(randomEvent)
-				// TODO: redo event chat msg so that it takes, sender string
 				sender := fmt.Sprintf("Local event at %s's city", city.Username)
 				websocket.SendEventChatMessage("event", msg, sender)
 			}
@@ -118,7 +119,7 @@ func StartTickLoop() {
 
 		if events.RollDice(eventOddsGlobal) {
 			events.ApplyEventGlobal(randomEventGlobal, game.Manager.World)
-			//Notify everyone
+			// Notify everyone
 			msg := events.GetEventString(randomEventGlobal)
 			// Shows as Global event in chat
 			sender := "Global Event"
@@ -142,7 +143,6 @@ func sendAllStatuses(usernames []string) {
 
 // handleMigration anropar World.Migration och vidarebefordrar nya medborgare
 func handleMigration() {
-
 	// Migration returns:
 	// success,
 	// [honor1Usernames], diff1,

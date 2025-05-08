@@ -18,12 +18,13 @@ const dialogVisible = computed({
 
 const message = ref('');
 const messages = ref<Array<{
+  chatType: string;
   sender: string;
   content: string;
   timestamp: string;
 }>>([]);
 
-const unreadCount = ref(0);  // Track unread messages
+const unreadCount = ref(0);
 
 function scrollToBottom() {
   const chatContainer = document.querySelector('.chat-messages');
@@ -32,12 +33,10 @@ function scrollToBottom() {
   }
 }
 
-// Watch for dialog opening
 watch(() => props.modelValue, (newValue) => {
   if (newValue) {
-    // Wait for the dialog to be fully rendered
     setTimeout(scrollToBottom, 100);
-    unreadCount.value = 0;  // Reset unread count when chat opens
+    unreadCount.value = 0;
   }
 });
 
@@ -48,19 +47,18 @@ function sendMessage() {
   }
 }
 
-// Function to add a new message to the chat
-function addMessage(sender: string, content: string) {
+function addMessage(sender: string, content: string, chatType: string) {
   messages.value.push({
     sender,
     content,
+    chatType,
     timestamp: new Date().toLocaleTimeString()
   });
 
   if (!dialogVisible.value) {
-    unreadCount.value++;  // Increase unread message count if chat is closed
+    unreadCount.value++;
   }
 
-  // Scroll to bottom after message is added
   setTimeout(() => {
     const chatContainer = document.querySelector('.chat-messages');
     if (chatContainer) {
@@ -69,7 +67,6 @@ function addMessage(sender: string, content: string) {
   }, 0);
 }
 
-// Expose the addMessage function to parent component
 defineExpose({
   addMessage
 });
@@ -93,8 +90,8 @@ defineExpose({
 
       <v-card-text>
         <div class="chat-messages">
-          <div v-for="msg in messages" :key="msg.timestamp"
-            :class="['message', { 'system-message': msg.sender === 'System' }]">
+          <div v-for="msg in messages" :key="msg.timestamp + msg.sender"
+            :class="['message', msg.chatType === 'system' ? 'system-message' : '', msg.chatType === 'event' ? 'event-message' : '']">
             <div class="message-header">
               <strong>{{ msg.sender }}</strong>
               <span class="message-time">{{ msg.timestamp }}</span>
@@ -109,7 +106,6 @@ defineExpose({
     </v-card>
   </div>
 </template>
-
 
 <style scoped>
 .chat-container {
@@ -179,6 +175,20 @@ defineExpose({
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
 }
 
+.system-message {
+  background-color: #e3f2fd;
+  color: #0d47a1;
+  font-style: italic;
+  border-left: 4px solid #2196f3;
+}
+
+.event-message {
+  background-color: #fff8e1;
+  color: #ff6f00;
+  font-style: italic;
+  border-left: 4px solid #ffb300;
+}
+
 .message-header {
   display: flex;
   justify-content: space-between;
@@ -197,17 +207,7 @@ defineExpose({
 
 .chat-icon {
   width: 35px;
-  /* Adjust the size here */
   height: 35px;
-  /* Adjust the size here */
   margin-right: 22px;
-}
-
-
-.system-message {
-  background-color: #e3f2fd;
-  color: #0d47a1;
-  font-style: italic;
-  border-left: 4px solid #2196f3;
 }
 </style>

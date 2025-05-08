@@ -64,3 +64,9 @@ export interface OverlayBuilding {
   citizens: number;
   footprint: number;
 }
+
+export interface ChatMessage {
+  chatType: string;
+  sender: string;
+  content: string;
+}
