@@ -79,10 +79,10 @@ defineExpose({
   <div class="chat-container">
     <div v-if="!dialogVisible" class="chat-button" @click="dialogVisible = true">
       <v-icon>mdi-chat</v-icon>
-      <img :src="chat" alt="chat-icon" class="chat-icon"/>
+      <img :src="chat" alt="chat-icon" class="chat-icon" />
       <div v-if="unreadCount > 0" class="unread-dot">{{ unreadCount }}</div>
     </div>
-    
+
     <v-card v-else class="chat-card">
       <v-card-title class="d-flex justify-space-between align-center">
         <span>Chat</span>
@@ -90,10 +90,11 @@ defineExpose({
           Close
         </v-btn>
       </v-card-title>
-      
+
       <v-card-text>
         <div class="chat-messages">
-          <div v-for="msg in messages" :key="msg.timestamp" class="message">
+          <div v-for="msg in messages" :key="msg.timestamp"
+            :class="['message', { 'system-message': msg.sender === 'System' }]">
             <div class="message-header">
               <strong>{{ msg.sender }}</strong>
               <span class="message-time">{{ msg.timestamp }}</span>
@@ -101,16 +102,9 @@ defineExpose({
             <div class="message-content">{{ msg.content }}</div>
           </div>
         </div>
-        
-        <v-text-field
-          v-model="message"
-          label="Type a message"
-          @keyup.enter="sendMessage"
-          variant="outlined"
-          density="comfortable"
-          hide-details
-          class="mt-4"
-        ></v-text-field>
+
+        <v-text-field v-model="message" label="Type a message" @keyup.enter="sendMessage" variant="outlined"
+          density="comfortable" hide-details class="mt-4"></v-text-field>
       </v-card-text>
     </v-card>
   </div>
@@ -202,8 +196,18 @@ defineExpose({
 }
 
 .chat-icon {
-  width: 35px; /* Adjust the size here */
-  height: 35px; /* Adjust the size here */
+  width: 35px;
+  /* Adjust the size here */
+  height: 35px;
+  /* Adjust the size here */
   margin-right: 22px;
+}
+
+
+.system-message {
+  background-color: #e3f2fd;
+  color: #0d47a1;
+  font-style: italic;
+  border-left: 4px solid #2196f3;
 }
 </style>

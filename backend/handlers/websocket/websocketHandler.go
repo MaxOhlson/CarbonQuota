@@ -32,6 +32,7 @@ func WebsocketHandler(w http.ResponseWriter, r *http.Request) {
 			log.Println("Read error: ", err)
 			fmt.Printf("player %s disconnected\n", client.username)
 			game.Manager.LogoutPlayer(client.username)
+			SendEventChatMessage(fmt.Sprintf("player %s disconnected", client.username))
 			delete(Clients, conn)
 			return // viktigt att returnera så att den här funktionen och loopen stängs
 		}
@@ -57,6 +58,7 @@ func WebsocketHandler(w http.ResponseWriter, r *http.Request) {
 
 		case "logout":
 			game.Manager.LogoutPlayer(client.username)
+			SendEventChatMessage(fmt.Sprintf("player %s logged out", client.username))
 			delete(Clients, conn)
 			// vill avsluta loopen här
 			return
