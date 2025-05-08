@@ -316,6 +316,7 @@ func (w *World) GetStatus(username string) Status {
 		"mine",
 		"coalplant",
 		"solarfarm",
+		"waterpump",
 		"windturbine",
 		"nuclearplant",
 		"forestdome",
@@ -491,11 +492,9 @@ func (w *World) Migration() (
 	[]string, int,
 	[]string, int,
 ) {
-	// TODO: nu kommer det inte att dra citizens om man har alla i byggnader, vill vi ha det så???
-	// Funkar det här verkligen? känns som detta bara funkar om det finns lika många med honer 1 som 5 och lika många med 2 och 4
 	bigRand := rand.IntN(3) + 3   // 3 - 5
 	smallRand := rand.IntN(2) + 1 // 1 - 2
-	// TODO: Return a bool + these arrays
+
 	var honor1 []*City
 	var honor2 []*City
 	var honor4 []*City

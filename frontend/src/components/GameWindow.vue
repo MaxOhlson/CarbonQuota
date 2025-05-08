@@ -101,7 +101,7 @@ const buildings = [
     h: 180,
   },
   { id: "solar-farm", x: "50%", y: "75%", image: solarfarm, w: 150, h: 150 },
-  { id: "water-pump", x: "73%", y: "47%", image: waterpump, w: 90, h: 90 },
+  { id: "waterpump", x: "63%", y: "47%", image: waterpump, w: 110, h: 110 },
   { id: "mine", x: "40%", y: "41%", image: mine, w: 100, h: 100 },
   { id: "sawmill", x: "45%", y: "25%", image: sawmill, w: 125, h: 125 },
   { id: "steelmill", x: "46%", y: "38%", image: steelmill, w: 120, h: 120 },
@@ -149,7 +149,11 @@ const carbon = computed(() => {
   // try lowercase key first, then capitalized
   return res["carbonfootprint"] ?? res["CarbonFootprint"] ?? 0;
 });
-watchEffect(() => console.log("🔷 carbonfootprint =", carbon.value));
+//watchEffect(() => console.log("🔷 carbonfootprint =", carbon.value));
+watchEffect(() => {
+  console.log("🔍 ownedBuildings:", props.ownedBuildings);
+  console.log("🧱 byggnadsid:", buildings.map(b => b.id.replace(/[-\s]/g, "").toLowerCase()));
+});
 
 const cloudSrc = computed(() => (carbon.value >= 300000 ? cloudtoxic : cloud));
 const cloudFilter = computed(() => {

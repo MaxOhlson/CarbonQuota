@@ -74,6 +74,8 @@ func NewCityStandard(username string, w *World) *City {
 		ElectricityTickGeneration: startingElectricityGeneration,
 		MoneyTickGeneration:       startingMoneyGeneration,
 	}
+
+  c.Buildings = append(c.Buildings, NewWaterPump())
 	return &c
 }
 
@@ -89,6 +91,8 @@ func NewCity(username string, money int, startingCitizens int, ElectrcityTickGen
 		MoneyTickGeneration:       startingMoneyGeneration,
 	}
 
+	// Add starting buildings
+	c.Buildings = append(c.Buildings, NewWaterPump())
 	return &c
 }
 
@@ -167,6 +171,11 @@ func FromJsonCity(db *JsonCity) *City {
 
 		case "forestdome":
 			s := NewForestDome()
+			s.Citizens = b.Citizens
+			buildings = append(buildings, s)
+
+		case "waterpump":
+			s := NewWaterPump()
 			s.Citizens = b.Citizens
 			buildings = append(buildings, s)
 		}
