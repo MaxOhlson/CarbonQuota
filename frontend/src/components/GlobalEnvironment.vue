@@ -101,7 +101,7 @@ function getTotalGlobalResources(): number {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: rgba(165, 214, 167, 0.15);
+  background: rgba(212, 255, 0, 0.48);
   animation: pulse 2s ease-out infinite;
 }
 

@@ -18,7 +18,10 @@
                   <v-tooltip location="top" class="global-limit-tooltip">
                     <template v-slot:activator="{ props }">
                       <span v-bind="props" class="resource-name-with-tooltip">
-                        <span class="resource-icon">{{ getResourceIcon(key) }}</span>
+                        <span class="resource-icon">
+                          <img v-if="typeof getResourceIcon(key) === 'string' && getResourceIcon(key).endsWith('.png')" :src="getResourceIcon(key)" :alt="formatResourceName(key)">
+                          <span v-else>{{ getResourceIcon(key) }}</span>
+                        </span>
                         {{ formatResourceName(key) }}: {{ value }}
                         <v-icon size="small" class="info-icon">mdi-information-outline</v-icon>
                       </span>
@@ -44,7 +47,10 @@
                     <v-tooltip location="top" class="global-limit-tooltip">
                       <template v-slot:activator="{ props }">
                         <span v-bind="props" class="resource-name-with-tooltip">
-                          <span class="resource-icon">{{ getResourceIcon(key) }}</span>
+                          <span class="resource-icon">
+                            <img v-if="typeof getResourceIcon(key) === 'string' && getResourceIcon(key).endsWith('.png')" :src="getResourceIcon(key)" :alt="formatResourceName(key)">
+                            <span v-else>{{ getResourceIcon(key) }}</span>
+                          </span>
                           {{ formatResourceName(key) }}: {{ value }}
                           <v-icon size="small" class="info-icon">mdi-information-outline</v-icon>
                         </span>
@@ -87,7 +93,10 @@
                   <v-tooltip location="top" class="global-limit-tooltip">
                     <template v-slot:activator="{ props }">
                       <span v-bind="props" class="resource-name-with-tooltip">
-                        <span class="resource-icon">{{ getResourceIcon(key) }}</span>
+                        <span class="resource-icon">
+                          <img v-if="typeof getResourceIcon(key) === 'string' && getResourceIcon(key).endsWith('.png')" :src="getResourceIcon(key)" :alt="formatResourceName(key)">
+                          <span v-else>{{ getResourceIcon(key) }}</span>
+                        </span>
                         {{ formatResourceName(key) }}: {{ value }}
                         <v-icon size="small" class="info-icon">mdi-information-outline</v-icon>
                       </span>
@@ -109,6 +118,13 @@
 
 <script setup lang="ts">
 import { getUsername } from "@/utils";
+import citizensImg from '@/assets/resources/citizens.png';
+import coalImg from '@/assets/resources/coal.png';
+import steelImg from '@/assets/resources/steel.png';
+import treeImg from '@/assets/resources/tree.png';
+import waterImg from '@/assets/resources/water.png';
+import carbonfootprintImg from '@/assets/resources/carbonfootprint.png';
+import pollutionImg from '@/assets/resources/pollution.png';
 
 const username = getUsername();
 const cityName = username ? `${username}'s City` : 'Private';
@@ -128,6 +144,9 @@ const props = withDefaults(defineProps<{
 });
 
 function formatResourceName(name: string): string {
+  if (name.toLowerCase() === 'carbonfootprint') {
+    return 'Carbon Footprint';
+  }
   return name.charAt(0).toUpperCase() + name.slice(1).toLowerCase();
 }
 
@@ -149,15 +168,15 @@ function getResourceExplanation(name: string): string {
 
 function getResourceIcon(key: string): string {
   const icons: Record<string, string> = {
-    citizens: '👥',
+    citizens: citizensImg,
     electricity: '⚡',
     money: '💰',
-    coal: '⛏️',
-    steel: '🏭',
-    tree: '🌳',
-    water: '💧',
-    carbonfootprint: '🌍',
-    pollution: '☁️',
+    coal: coalImg,
+    steel: steelImg,
+    tree: treeImg,
+    water: waterImg,
+    carbonfootprint: carbonfootprintImg,
+    pollution: pollutionImg,
   };
   return icons[key.toLowerCase()] || '❓';
 }
@@ -289,14 +308,21 @@ h3 {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   background: rgba(165, 214, 167, 0.15);
   transition: background-color 0.2s ease;
-  font-size: 16px;
+  font-size: 20px;
   line-height: 1;
   margin-right: 8px;
+  overflow: hidden;
+}
+
+.resource-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .resource-name-with-tooltip:hover .resource-icon {
