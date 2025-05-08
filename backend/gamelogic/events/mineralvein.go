@@ -18,7 +18,7 @@ func (e *mineralVein) isGlobalEvent() bool {
 
 func (e *mineralVein) getOddsLocal(c *models.City) int {
 	// Här kan du basera odds på stadens status
-	return 5
+	return 20
 }
 
 func (e *mineralVein) getOddsGlobal(w *models.World) int {

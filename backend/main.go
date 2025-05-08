@@ -84,14 +84,14 @@ func StartTickLoop() {
 		/// Events ///
 
 		// step 1 |  Handle Local events
-        // Loop through cities,
+		// Loop through cities,
 		for _, city := range game.Manager.World.Cities {
 			if city == nil {
 				continue
 			}
 			// randomly select an event
 			randomEventIndex := rand.Intn(numberOfLocalEvents)
-            
+
 			// get the local event
 			randomEvent := LocalEvents[randomEventIndex]
 
@@ -100,41 +100,33 @@ func StartTickLoop() {
 
 			// Test the event, should it happen?
 			if events.RollDice(eventOdds) {
-                events.ApplyEventLocal(randomEvent, city)
-                //ONLY notify here, else it did not happen
-                msg := events.GetEventString(randomEvent);
-                // TODO: redo event chat msg so that it takes, sender string
-                websocket.SendEventChatMessage(msg, city.Username)
-            }
+				events.ApplyEventLocal(randomEvent, city)
+				//ONLY notify here, else it did not happen
+				msg := events.GetEventString(randomEvent)
+				// TODO: redo event chat msg so that it takes, sender string
+				sender := fmt.Sprintf("Local event at %s's city", city.Username)
+				websocket.SendEventChatMessage("event", msg, sender)
+			}
 		}
-		
-        // Step 2 | handle global events
-        // get the global event to test
-        randomEventIndexGlobal := rand.Intn(numberOfGlobalEvents)
-        // get odds for event
-        randomEventGlobal := GlobalEvents[randomEventIndexGlobal]
-        eventOddsGlobal := events.GetOddsGlobal(randomEventGlobal, game.Manager.World)
-		 
-        if (events.RollDice(eventOddsGlobal)){
-            events.ApplyEventGlobal(randomEventGlobal, game.Manager.World)
-            //Notify everyone
-            msg := events.GetEventString(randomEventGlobal)
-            // Shows as Global event in chat
-            sender := "Global Event"
-            websocket.SendEventChatMessage(msg, sender)
-        }
+
+		// Step 2 | handle global events
+		// get the global event to test
+		randomEventIndexGlobal := rand.Intn(numberOfGlobalEvents)
+		// get odds for event
+		randomEventGlobal := GlobalEvents[randomEventIndexGlobal]
+		eventOddsGlobal := events.GetOddsGlobal(randomEventGlobal, game.Manager.World)
+
+		if events.RollDice(eventOddsGlobal) {
+			events.ApplyEventGlobal(randomEventGlobal, game.Manager.World)
+			//Notify everyone
+			msg := events.GetEventString(randomEventGlobal)
+			// Shows as Global event in chat
+			sender := "Global Event"
+			websocket.SendEventChatMessage("event", msg, sender)
+		}
 
 	}
 }
-
-
-
-
-
-
-
-
-
 
 // randomMigrationInterval ger ett slumpmässigt värde [20..50]
 func randomMigrationInterval() int {

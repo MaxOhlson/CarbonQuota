@@ -21,7 +21,7 @@ func (e *pandemic) getOddsLocal(c *models.City) int {
 }
 
 func (e *pandemic) getOddsGlobal(w *models.World) int{
-	return 5;
+	return 20;
 }
 
 func (e *pandemic) applyEventLocal(c *models.City){

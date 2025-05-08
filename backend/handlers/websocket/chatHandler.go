@@ -44,10 +44,11 @@ func handleChat(data Message) {
 	}
 }
 
-func SendEventChatMessage(message string, sender string) {
+func SendEventChatMessage(chatType string, message string, sender string) {
 	msg := ChatMessage{
-		Sender:  sender,
-		Content: message,
+		ChatType: chatType,
+		Sender:   sender,
+		Content:  message,
 	}
 
 	outMessage := Message{

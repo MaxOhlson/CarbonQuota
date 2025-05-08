@@ -6,12 +6,18 @@ type Message struct {
 }
 
 type NewCitizensMSG struct {
-    Count int `json:"count"`
+	Count int `json:"count"`
 }
 
+/// Chat types
+// system
+// event
+// chat
+
 type ChatMessage struct {
-	Sender  string `json:"sender"`
-	Content string `json:"content"`
+	ChatType string `json:"chatType"`
+	Sender   string `json:"sender"`
+	Content  string `json:"content"`
 }
 
 type addMarketItemMSG struct {
