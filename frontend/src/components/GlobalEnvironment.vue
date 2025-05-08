@@ -11,8 +11,8 @@
           <div class="game-tooltip">
             <div class="tooltip-header">Global Environment</div>
             <div class="tooltip-content">
-              The global environment represents the total sum of all shared world resources.
-              These values reflect the current state of the environment across all players or cities.
+              The global environment represents the total pollution made by all players in the world. 
+              Beware: a higher pollution increases the risk for disaster!
             </div>
           </div>
         </v-tooltip>
