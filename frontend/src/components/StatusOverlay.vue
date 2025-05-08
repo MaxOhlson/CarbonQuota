@@ -5,14 +5,12 @@
         <!-- PRIVATE SECTION -->
         <div class="section">
           <h2 class="main-header">
-            <v-icon size="small" class="mr-2">mdi-account-group</v-icon>
-            Private
+            {{ cityName }}
           </h2>
 
           <div v-if="Object.keys(cityResources).length" class="resource-box">
             <h3>
-              <v-icon size="small" class="mr-2">mdi-city</v-icon>
-              City Resources
+              Stats
             </h3>
             <v-list density="compact">
               <v-list-item v-for="(value, key) in cityResources" :key="'city-' + key" class="resource-item">
@@ -20,7 +18,7 @@
                   <v-tooltip location="top" class="global-limit-tooltip">
                     <template v-slot:activator="{ props }">
                       <span v-bind="props" class="resource-name-with-tooltip">
-                        <span class="resource-icon" :class="getResourceIconClass(key)"></span>
+                        <span class="resource-icon">{{ getResourceIcon(key) }}</span>
                         {{ formatResourceName(key) }}: {{ value }}
                         <v-icon size="small" class="info-icon">mdi-information-outline</v-icon>
                       </span>
@@ -37,8 +35,7 @@
 
           <div v-if="Object.keys(limitedResources).length" class="resource-box">
             <h3>
-              <v-icon size="small" class="mr-2">mdi-package-variant</v-icon>
-              Limited Resources
+              Limited
             </h3>
             <v-list density="compact">
               <v-list-item v-for="(value, key) in limitedResources" :key="'limited-' + key" class="resource-item">
@@ -47,7 +44,7 @@
                     <v-tooltip location="top" class="global-limit-tooltip">
                       <template v-slot:activator="{ props }">
                         <span v-bind="props" class="resource-name-with-tooltip">
-                          <span class="resource-icon" :class="getResourceIconClass(key)"></span>
+                          <span class="resource-icon">{{ getResourceIcon(key) }}</span>
                           {{ formatResourceName(key) }}: {{ value }}
                           <v-icon size="small" class="info-icon">mdi-information-outline</v-icon>
                         </span>
@@ -61,7 +58,7 @@
                     <v-tooltip location="top" class="global-limit-tooltip"
                       v-if="status.globalLimitedResources[key] !== undefined">
                       <template v-slot:activator="{ props }">
-                        <span v-bind="props" class="global-limit">
+                        <span v-bind="props" class="resource-name-with-tooltip">
                           / {{ status.globalLimitedResources[key] }}
                           <v-icon size="small" class="info-icon">mdi-information-outline</v-icon>
                         </span>
@@ -82,8 +79,7 @@
 
           <div v-if="Object.keys(climateResources).length" class="resource-box">
             <h3>
-              <v-icon size="small" class="mr-2">mdi-weather-cloudy</v-icon>
-              Climate Resources
+              Climate
             </h3>
             <v-list density="compact">
               <v-list-item v-for="(value, key) in climateResources" :key="'climate-' + key" class="resource-item">
@@ -91,7 +87,7 @@
                   <v-tooltip location="top" class="global-limit-tooltip">
                     <template v-slot:activator="{ props }">
                       <span v-bind="props" class="resource-name-with-tooltip">
-                        <span class="resource-icon" :class="getResourceIconClass(key)"></span>
+                        <span class="resource-icon">{{ getResourceIcon(key) }}</span>
                         {{ formatResourceName(key) }}: {{ value }}
                         <v-icon size="small" class="info-icon">mdi-information-outline</v-icon>
                       </span>
@@ -112,6 +108,11 @@
 </template>
 
 <script setup lang="ts">
+import { getUsername } from "@/utils";
+
+const username = getUsername();
+const cityName = username ? `${username}'s City` : 'Private';
+
 const props = withDefaults(defineProps<{
   status: {
     globalResources: Record<string, number>,
@@ -146,19 +147,19 @@ function getResourceExplanation(name: string): string {
   return explanations[name.toLowerCase()] || 'This resource is used for various purposes in the game.';
 }
 
-function getResourceIconClass(key: string): string {
+function getResourceIcon(key: string): string {
   const icons: Record<string, string> = {
-    citizens: 'mdi-account-group',
-    electricity: 'mdi-lightning-bolt',
-    money: 'mdi-currency-usd',
-    coal: 'mdi-coal',
-    steel: 'mdi-cube-outline',
-    tree: 'mdi-tree',
-    water: 'mdi-water',
-    carbonfootprint: 'mdi-cloud',
-    pollution: 'mdi-factory'
+    citizens: '👥',
+    electricity: '⚡',
+    money: '💰',
+    coal: '⛏️',
+    steel: '🏭',
+    tree: '🌳',
+    water: '💧',
+    carbonfootprint: '🌍',
+    pollution: '☁️',
   };
-  return icons[key.toLowerCase()] || 'mdi-help-circle';
+  return icons[key.toLowerCase()] || '❓';
 }
 </script>
 
@@ -266,7 +267,7 @@ h3 {
 .resource-info {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
 }
 
 .resource-name-with-tooltip {
@@ -275,6 +276,9 @@ h3 {
   gap: 6px;
   cursor: help;
   transition: transform 0.2s ease;
+  color: #ffffff;
+  font-weight: bold;
+  font-size: 0.95em;
 }
 
 .resource-name-with-tooltip:hover {
@@ -290,6 +294,9 @@ h3 {
   border-radius: 50%;
   background: rgba(165, 214, 167, 0.15);
   transition: background-color 0.2s ease;
+  font-size: 16px;
+  line-height: 1;
+  margin-right: 8px;
 }
 
 .resource-name-with-tooltip:hover .resource-icon {
@@ -306,31 +313,17 @@ h3 {
   color: #ffffff;
 }
 
-.global-limit {
-  color: rgba(255, 255, 255, 0.6);
-  font-weight: normal;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  font-size: 0.9em;
-  transition: color 0.2s ease;
-}
-
-.resource-name-with-tooltip:hover .global-limit {
-  color: #ffffff;
-}
-
 .global-limit-tooltip {
   z-index: 10000 !important;
 }
 
 .game-tooltip {
-  background: linear-gradient(135deg, rgba(76, 175, 80, 0.95) 0%, rgba(56, 142, 60, 0.95) 100%);
-  color: white;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(230, 245, 230, 0.95) 100%);
+  color: #2e7d32;
   padding: 16px;
   border-radius: 10px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-  border: 2px solid rgba(165, 214, 167, 0.5);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  border: 2px solid rgba(76, 175, 80, 0.3);
   max-width: 320px;
   backdrop-filter: blur(4px);
 }
@@ -339,14 +332,14 @@ h3 {
   font-weight: bold;
   font-size: 1.2em;
   margin-bottom: 10px;
-  color: #ffffff;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+  color: #2e7d32;
+  text-shadow: none;
 }
 
 .tooltip-content {
   font-size: 1.05em;
   line-height: 1.5;
-  color: #ffffff;
+  color: #1b5e20;
 }
 
 :deep(.v-overlay__content) {

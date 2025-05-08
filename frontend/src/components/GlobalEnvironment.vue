@@ -48,7 +48,7 @@ function getTotalGlobalResources(): number {
 .global-environment {
   position: fixed;
   top: 20px;
-  left: 280px;
+  left: 200px;
   z-index: 999;
   max-width: 400px;
 }
