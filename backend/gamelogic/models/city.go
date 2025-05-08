@@ -190,15 +190,22 @@ func (c *City) SaveCity(db Database) error {
 		return errors.New("database is not initialized")
 	}
 
-	// Debug print
-	// fmt.Println("saving city: ", c)
-
+	// Have to save the new id to the city id at first insert, otherwise it will still be 0 and generate a new row
+	var err error
 	jsonCity := c.ToJsonCity()
+	if c.ID != 0 {
+		err = db.Save(jsonCity)
+	} else {
+		err = db.Create(jsonCity)
+		if err == nil {
+			c.ID = jsonCity.ID
+		}
+	}
 
 	// Debug print
-	// fmt.Println("saving jsoncity: ", jsonCity)
+	// fmt.Println("saving jsoncity: ", jsonCity, " objekt id: ", c.ID)
 
-	return db.Save(jsonCity) // return the error directly
+	return err // return the error directly
 }
 
 // LoadCity loads a city from the database by username

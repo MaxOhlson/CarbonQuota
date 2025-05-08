@@ -20,3 +20,24 @@ export function normalise(arr: RawResource[]): Resource[] {
     amount: r.Amount,
   }));
 }
+
+export function sortPrivateResources(privateResources: Record<string, number>) {
+  const cityResources: Record<string, number> = {};
+  const limitedResources: Record<string, number> = {};
+  const climateResources: Record<string, number> = {};
+
+  const limitedTypes = ["Tree", "Steel", "Coal", "Water"];
+  const climateTypes = ["CarbonFootprint", "Pollution"];
+
+  for (const [key, val] of Object.entries(privateResources)) {
+    if (limitedTypes.includes(key)) {
+      limitedResources[key] = val;
+    } else if (climateTypes.includes(key)) {
+      climateResources[key] = val;
+    } else {
+      cityResources[key] = val;
+    }
+  }
+
+  return { cityResources, limitedResources, climateResources };
+}
