@@ -1,19 +1,26 @@
 <template>
   <div class="status-overlay-fixed">
-    <v-card class="pa-6" max-width="400" outlined variant="flat" color="#3FA14F">
+    <v-card class="pa-4 status-card" max-width="400" outlined variant="flat">
       <v-card-text>
         <!-- PRIVATE SECTION -->
         <div class="section">
-          <h2 class="main-header">Private</h2>
+          <h2 class="main-header">
+            <v-icon size="small" class="mr-2">mdi-account-group</v-icon>
+            Private
+          </h2>
 
           <div v-if="Object.keys(cityResources).length" class="resource-box">
-            <h3>City Resources</h3>
+            <h3>
+              <v-icon size="small" class="mr-2">mdi-city</v-icon>
+              City Resources
+            </h3>
             <v-list density="compact">
-              <v-list-item v-for="(value, key) in cityResources" :key="'city-' + key">
+              <v-list-item v-for="(value, key) in cityResources" :key="'city-' + key" class="resource-item">
                 <v-list-item-title>
                   <v-tooltip location="top" class="global-limit-tooltip">
                     <template v-slot:activator="{ props }">
                       <span v-bind="props" class="resource-name-with-tooltip">
+                        <span class="resource-icon" :class="getResourceIconClass(key)"></span>
                         {{ formatResourceName(key) }}: {{ value }}
                         <v-icon size="small" class="info-icon">mdi-information-outline</v-icon>
                       </span>
@@ -29,14 +36,18 @@
           </div>
 
           <div v-if="Object.keys(limitedResources).length" class="resource-box">
-            <h3>Limited Resources</h3>
+            <h3>
+              <v-icon size="small" class="mr-2">mdi-package-variant</v-icon>
+              Limited Resources
+            </h3>
             <v-list density="compact">
-              <v-list-item v-for="(value, key) in limitedResources" :key="'limited-' + key">
+              <v-list-item v-for="(value, key) in limitedResources" :key="'limited-' + key" class="resource-item">
                 <v-list-item-title class="limited-resource-row">
                   <div class="resource-info">
                     <v-tooltip location="top" class="global-limit-tooltip">
                       <template v-slot:activator="{ props }">
                         <span v-bind="props" class="resource-name-with-tooltip">
+                          <span class="resource-icon" :class="getResourceIconClass(key)"></span>
                           {{ formatResourceName(key) }}: {{ value }}
                           <v-icon size="small" class="info-icon">mdi-information-outline</v-icon>
                         </span>
@@ -70,13 +81,17 @@
           </div>
 
           <div v-if="Object.keys(climateResources).length" class="resource-box">
-            <h3>Climate Resources</h3>
+            <h3>
+              <v-icon size="small" class="mr-2">mdi-weather-cloudy</v-icon>
+              Climate Resources
+            </h3>
             <v-list density="compact">
-              <v-list-item v-for="(value, key) in climateResources" :key="'climate-' + key">
+              <v-list-item v-for="(value, key) in climateResources" :key="'climate-' + key" class="resource-item">
                 <v-list-item-title>
                   <v-tooltip location="top" class="global-limit-tooltip">
                     <template v-slot:activator="{ props }">
                       <span v-bind="props" class="resource-name-with-tooltip">
+                        <span class="resource-icon" :class="getResourceIconClass(key)"></span>
                         {{ formatResourceName(key) }}: {{ value }}
                         <v-icon size="small" class="info-icon">mdi-information-outline</v-icon>
                       </span>
@@ -115,7 +130,6 @@ function formatResourceName(name: string): string {
   return name.charAt(0).toUpperCase() + name.slice(1).toLowerCase();
 }
 
-
 function getResourceExplanation(name: string): string {
   const explanations: Record<string, string> = {
     citizens: 'Can be put to work in buildings. Increase with good honor, decrease with bad honor.',
@@ -132,6 +146,20 @@ function getResourceExplanation(name: string): string {
   return explanations[name.toLowerCase()] || 'This resource is used for various purposes in the game.';
 }
 
+function getResourceIconClass(key: string): string {
+  const icons: Record<string, string> = {
+    citizens: 'mdi-account-group',
+    electricity: 'mdi-lightning-bolt',
+    money: 'mdi-currency-usd',
+    coal: 'mdi-coal',
+    steel: 'mdi-cube-outline',
+    tree: 'mdi-tree',
+    water: 'mdi-water',
+    carbonfootprint: 'mdi-cloud',
+    pollution: 'mdi-factory'
+  };
+  return icons[key.toLowerCase()] || 'mdi-help-circle';
+}
 </script>
 
 <style scoped>
@@ -142,19 +170,26 @@ function getResourceExplanation(name: string): string {
   z-index: 9999;
   pointer-events: auto;
   color: #ffffff;
-  background-color: #ffffff;
+  background-color: transparent;
   border-radius: 0 0 0 95px;
 }
 
-.v-card {
-  background-color: #ffffff !important;
+.status-card {
+  background: linear-gradient(135deg, rgba(76, 175, 80, 0.85) 0%, rgba(56, 142, 60, 0.85) 100%) !important;
   border-radius: 12px;
-  max-width: 400px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  border: 2px solid rgba(165, 214, 167, 0.5);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.status-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
 }
 
 .v-card-text {
   background-color: transparent !important;
-  color: #000000;
+  color: #ffffff;
   padding: 0;
 }
 
@@ -167,10 +202,16 @@ function getResourceExplanation(name: string): string {
 .v-list-item {
   min-height: 32px !important;
   padding: 0 8px !important;
+  transition: background-color 0.2s ease;
+}
+
+.v-list-item:hover {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+  border-radius: 4px;
 }
 
 .v-list-item-title {
-  color: rgb(0, 0, 0);
+  color: #ffffff;
   background-color: transparent !important;
   font-weight: bold;
   font-size: 0.95em;
@@ -178,19 +219,25 @@ function getResourceExplanation(name: string): string {
 
 h2.main-header {
   font-size: 24px;
-  color: #000000;
+  color: #ffffff;
   margin-bottom: 6px;
   padding-left: 12px;
   font-weight: bold;
+  display: flex;
+  align-items: center;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
 }
 
 h3 {
   margin-top: 6px;
   font-size: 20px;
-  color: rgb(0, 0, 0);
+  color: #ffffff;
   padding-left: 12px;
   font-weight: bold;
   background-color: transparent !important;
+  display: flex;
+  align-items: center;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
 }
 
 .section {
@@ -198,11 +245,16 @@ h3 {
 }
 
 .resource-box {
-  border: 1px solid #ccc;
+  border: 1px solid rgba(165, 214, 167, 0.3);
   border-radius: 8px;
   margin: 2px 12px;
   padding: 4px;
-  background-color: #f9f9f9;
+  background-color: rgba(255, 255, 255, 0.06);
+  transition: background-color 0.2s ease;
+}
+
+.resource-box:hover {
+  background-color: rgba(255, 255, 255, 0.1);
 }
 
 .limited-resource-row {
@@ -217,33 +269,55 @@ h3 {
   gap: 4px;
 }
 
-.resource-name {
-  font-weight: 500;
+.resource-name-with-tooltip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: help;
+  transition: transform 0.2s ease;
 }
 
-.resource-value {
-  font-weight: 600;
+.resource-name-with-tooltip:hover {
+  transform: translateX(2px);
+}
+
+.resource-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(165, 214, 167, 0.15);
+  transition: background-color 0.2s ease;
+}
+
+.resource-name-with-tooltip:hover .resource-icon {
+  background: rgba(165, 214, 167, 0.25);
 }
 
 .info-icon {
-  color: #666;
+  color: rgba(255, 255, 255, 0.6);
   font-size: 16px;
+  transition: color 0.2s ease;
+}
+
+.resource-name-with-tooltip:hover .info-icon {
+  color: #ffffff;
 }
 
 .global-limit {
-  color: #666;
+  color: rgba(255, 255, 255, 0.6);
   font-weight: normal;
   display: flex;
   align-items: center;
   gap: 2px;
   font-size: 0.9em;
+  transition: color 0.2s ease;
 }
 
-.resource-name-with-tooltip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  cursor: help;
+.resource-name-with-tooltip:hover .global-limit {
+  color: #ffffff;
 }
 
 .global-limit-tooltip {
@@ -251,12 +325,12 @@ h3 {
 }
 
 .game-tooltip {
-  background: rgba(63, 161, 79, 0.95);
+  background: linear-gradient(135deg, rgba(76, 175, 80, 0.95) 0%, rgba(56, 142, 60, 0.95) 100%);
   color: white;
   padding: 16px;
   border-radius: 10px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-  border: 2px solid #aee571;
+  border: 2px solid rgba(165, 214, 167, 0.5);
   max-width: 320px;
   backdrop-filter: blur(4px);
 }
