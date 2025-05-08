@@ -208,6 +208,7 @@ func NewWorld() *World {
 			TreeType:  1000000,
 			SteelType: 1000000,
 			CoalType:  1000000,
+			WaterType: 1000000,
 		},
 	}
 }
@@ -398,6 +399,8 @@ func (w *World) GetLimits(resourceType ResourceType) int {
 		return w.GlobalLimitedResources[SteelType]
 	case CoalType:
 		return w.GlobalLimitedResources[CoalType]
+	case WaterType:
+		return w.GlobalLimitedResources[WaterType]
 	default:
 		// If the resource type is not recognized, return zero
 		return -1
@@ -415,9 +418,12 @@ func (w *World) ChangeLimit(resourceType ResourceType, ChangeAmount int) {
 	case CoalType:
 		fmt.Println("limit for coal", w.GlobalLimitedResources[CoalType])
 		w.GlobalLimitedResources[CoalType] -= ChangeAmount
+	case WaterType:
+		fmt.Println("limit for water", w.GlobalLimitedResources[WaterType])
+		w.GlobalLimitedResources[WaterType] -= ChangeAmount
 	default:
 		// If the resource type is not recognized, return zero
-		fmt.Println("Resource type not recognized")
+		fmt.Println("Resource type not recognized: ", resourceType.String())
 		return
 	}
 }
