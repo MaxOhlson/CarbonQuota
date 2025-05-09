@@ -9,10 +9,6 @@ type NewCitizensMSG struct {
 	Count int `json:"count"`
 }
 
-/// Chat types
-// system
-// event
-// chat
 
 type ChatMessage struct {
 	Sender   string `json:"sender"`

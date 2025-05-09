@@ -190,11 +190,11 @@ function logout() {
 }
 
 ////// Send chat message //////
-function sendChatMessage(username: string | null, message: string) {
+function sendChatMessage(sender: string | null, receiver: string | null, content: string) {
   websocketSendMessage(socket, "chatMessage", {
-    chatType: "chat",
-    sender: username ?? "Guest",
-    content: message,
+    sender,
+    receiver,
+    content,
   });
 }
 
@@ -274,8 +274,8 @@ onMounted(() => {
           break;
 
         case "chatMessage":
-          const chatMSG = msg.data as ChatMessage;
-          chatOverlayRef.value?.addMessage(chatMSG.sender, chatMSG.content, chatMSG.chatType);
+          const chatMessage = msg.data as ChatMessage;
+          chatOverlayRef.value?.addMessage(chatMessage);
           break;
 
         case "responseSellMarketItem":
@@ -464,7 +464,7 @@ function animatePlaneOutgoing() {
       <BuildingOverlay v-model="showBuilding" :building="selectedBuilding" :slider-values="buildingSliderValues"
         @update-slider="updateSliderValue" @set-citizens="handleCitizens" />
 
-      <ChatOverlay ref="chatOverlayRef" v-model="showChat" @send-message="(msg) => sendChatMessage(username, msg)" />
+      <ChatOverlay ref="chatOverlayRef" v-model="showChat" :players="status?.leaderboard ?? []" :username="username ?? 'Guest'" @send-message="(receiver, msg) => sendChatMessage(username, receiver, msg)" />
       <TutorialOverlay v-model="showTutorial" />
     </div>
 

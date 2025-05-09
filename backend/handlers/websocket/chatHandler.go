@@ -9,19 +9,18 @@ import (
 )
 
 func handleChat(data Message) {
-	// jsonBytes, err := json.Marshal(data.Data)
-	// if err != nil {
-	// 	log.Println("marshal error:", err)
-	// 	return
-	// }
-	//
-	// var chatMessage ChatMessage
-	// err = json.Unmarshal(jsonBytes, &chatMessage)
-	// if err != nil {
-	// 	log.Println("unmarshal error:", err)
-	// 	return
-	// }
-	chatMessage := data.Data.(ChatMessage)
+	jsonBytes, err := json.Marshal(data.Data)
+	if err != nil {
+		log.Println("marshal error:", err)
+		return
+	}
+
+	var chatMessage ChatMessage
+	err = json.Unmarshal(jsonBytes, &chatMessage)
+	if err != nil {
+		log.Println("unmarshal error:", err)
+		return
+	}
 
 	fmt.Println("Chat message received:", chatMessage)
 
@@ -50,15 +49,14 @@ func SendChatMessage(sender string, receiver string, content string) {
 
 	// Send to all/receiver
 	for _, c := range Clients {
-		if chatMessage.Receiver == "Global" || c.username == chatMessage.Receiver {
+		// Global: skicka till alla
+		// Annars: skicka till sender och receiver
+		if chatMessage.Receiver == "Global" || c.username == chatMessage.Sender || c.username == chatMessage.Receiver {
 			err = c.conn.WriteMessage(websocket.TextMessage, outMessageJSON)
 			if err != nil {
 				log.Println("Write error in chat message to", c.username, ":", err)
 				c.conn.Close()
 				delete(Clients, c.conn)
-			}
-			if chatMessage.Receiver != "Global" {
-				break
 			}
 		}
 	}

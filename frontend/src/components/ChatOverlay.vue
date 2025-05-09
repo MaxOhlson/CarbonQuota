@@ -1,14 +1,17 @@
 <script setup lang="ts">
 import chat from "@/assets/chat.png";
 import { ref, computed, watch } from 'vue';
+import type { LeaderboardUser, ChatMessage } from '@/types.ts';
 
 const props = defineProps<{
   modelValue: boolean
+  players: LeaderboardUser[]
+  username: string
 }>();
 
 const emit = defineEmits<{
   (e: 'update:modelValue', value: boolean): void
-  (e: 'send-message', message: string): void
+  (e: 'send-message', receiver: string, message: string): void
 }>();
 
 const dialogVisible = computed({
@@ -17,12 +20,22 @@ const dialogVisible = computed({
 });
 
 const message = ref('');
-const messages = ref<Array<{
-  chatType: string;
+const selectedChat = ref('Global');
+const messages = ref<Record<string, Array<{
   sender: string;
   content: string;
   timestamp: string;
-}>>([]);
+}>>>({});
+
+const filteredMessages = computed(() => {
+  return selectedChat.value && messages.value[selectedChat.value]
+    ? messages.value[selectedChat.value]
+    : [];
+});
+
+const chatList = computed(() => [
+  'Global', ...props.players.filter(p => p.online && p.username !== props.username).map(p => p.username)
+]);
 
 const unreadCount = ref(0);
 
@@ -42,29 +55,34 @@ watch(() => props.modelValue, (newValue) => {
 
 function sendMessage() {
   if (message.value.trim()) {
-    emit('send-message', message.value);
+    emit('send-message', selectedChat.value, message.value);
     message.value = '';
   }
 }
 
-function addMessage(sender: string, content: string, chatType: string) {
-  messages.value.push({
-    sender,
-    content,
-    chatType,
+function addMessage(chatMessage: ChatMessage) {
+  const { sender, receiver, content } = chatMessage;
+
+  let chat = sender;
+  if (receiver === "Global" || receiver !== "Global" && sender == props.username) {
+    chat = receiver;
+  }
+
+  if (!messages.value[chat]) {
+    messages.value[chat] = [];
+  }
+  messages.value[chat].push({
+    sender: sender,
+    content: content,
     timestamp: new Date().toLocaleTimeString()
   });
+
 
   if (!dialogVisible.value) {
     unreadCount.value++;
   }
 
-  setTimeout(() => {
-    const chatContainer = document.querySelector('.chat-messages');
-    if (chatContainer) {
-      chatContainer.scrollTop = chatContainer.scrollHeight;
-    }
-  }, 0);
+  setTimeout(scrollToBottom, 0);
 }
 
 defineExpose({
@@ -89,19 +107,34 @@ defineExpose({
       </v-card-title>
 
       <v-card-text>
-        <div class="chat-messages">
-          <div v-for="msg in messages" :key="msg.timestamp + msg.sender"
-            :class="['message', msg.chatType === 'system' ? 'system-message' : '', msg.chatType === 'event' ? 'event-message' : '']">
-            <div class="message-header">
-              <strong>{{ msg.sender }}</strong>
-              <span class="message-time">{{ msg.timestamp }}</span>
-            </div>
-            <div class="message-content">{{ msg.content }}</div>
-          </div>
-        </div>
+        <v-row no-gutters>
+          <!-- Player List -->
+          <v-col cols="4" class="pr-2" style="border-right: 1px solid #ccc;">
+            <v-list dense>
+              <v-list-item v-for="user in chatList" :key="user" @click="selectedChat = user"
+                :class="{ 'bg-grey-lighten-1': selectedChat === user }" class="cursor-pointer">
+                <v-list-item-title>{{ user }}</v-list-item-title>
+              </v-list-item>
+            </v-list>
+          </v-col>
 
-        <v-text-field v-model="message" label="Type a message" @keyup.enter="sendMessage" variant="outlined"
-          density="comfortable" hide-details class="mt-4"></v-text-field>
+          <!-- Chat Window -->
+          <v-col cols="8" class="pl-2">
+            <div class="chat-messages">
+              <div v-for="msg in filteredMessages" :key="msg.timestamp + msg.sender"
+                :class="['message', msg.chatType === 'system' ? 'system-message' : '', msg.chatType === 'event' ? 'event-message' : '']">
+                <div class="message-header">
+                  <strong>{{ msg.sender }}</strong>
+                  <span class="message-time">{{ msg.timestamp }}</span>
+                </div>
+                <div class="message-content">{{ msg.content }}</div>
+              </div>
+            </div>
+
+            <v-text-field v-model="message" label="Type a message" @keyup.enter="sendMessage" variant="outlined"
+              density="comfortable" hide-details class="mt-4" />
+          </v-col>
+        </v-row>
       </v-card-text>
     </v-card>
   </div>

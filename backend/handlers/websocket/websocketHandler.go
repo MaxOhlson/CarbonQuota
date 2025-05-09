@@ -54,6 +54,7 @@ func WebsocketHandler(w http.ResponseWriter, r *http.Request) {
 
 		case "chatMessage":
 			// Handle chat messages
+			// TODO: fixa så man inte kan skicka meddelanden från andra
 			handleChat(data)
 
 		case "logout":

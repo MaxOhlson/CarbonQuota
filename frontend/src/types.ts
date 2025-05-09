@@ -67,7 +67,7 @@ export interface OverlayBuilding {
 }
 
 export interface ChatMessage {
-  chatType: string;
   sender: string;
+  receiver: string;
   content: string;
 }
