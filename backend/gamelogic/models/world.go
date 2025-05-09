@@ -16,6 +16,7 @@ import (
 type Player struct {
 	Score  int
 	Online bool
+	CarbonFootprint int
 }
 
 type World struct {
@@ -230,6 +231,7 @@ func (w *World) AddCity(username string) *City {
 	w.Players[username] = Player{
 		Score:  c.GetScore(),
 		Online: true,
+		CarbonFootprint: c.Resources[CarbonFootprintType],
 	}
 	w.mu.Unlock()
 	return c
@@ -244,6 +246,7 @@ func (w *World) LoadCityIntoWorld(db *database.GormDatabase, username string) (*
 		w.Players[username] = Player{
 			Score:  c.GetScore(),
 			Online: true,
+			CarbonFootprint: c.Resources[CarbonFootprintType],
 		}
 		w.mu.Unlock()
 	}
@@ -285,6 +288,7 @@ func (w *World) RemoveCity(username string) {
 	w.Players[username] = Player{
 		Score:  city.GetScore(),
 		Online: false,
+		CarbonFootprint: city.Resources[CarbonFootprintType],
 	}
 	w.mu.Unlock()
 }
@@ -305,15 +309,20 @@ func (w *World) GetCityByUsername(username string) *City {
 var clock int = 0
 
 func (w *World) Tick() {
-	var pollutionChange int
 	w.mu.RLock()
 	for _, c := range w.Cities {
-		pollutionChange += c.TickCity(w)
+		c.TickCity(w)
 		w.Players[c.Username] = Player{
 			Score:  c.GetScore(),
 			Online: true,
+			CarbonFootprint: c.Resources[CarbonFootprintType],
 		}
 	}
+	var totalCarbonFootprint int
+	for _, player := range w.Players {
+		totalCarbonFootprint += player.CarbonFootprint
+	}
+
 	w.mu.RUnlock()
 
 	clock++
@@ -323,7 +332,7 @@ func (w *World) Tick() {
 	}
 
 	w.mu.Lock()
-	w.Environment.Amount += pollutionChange
+	w.Environment.Amount = totalCarbonFootprint
 	w.mu.Unlock()
 }
 
@@ -525,6 +534,7 @@ func LoadWorld(db *database.GormDatabase) (*World, error) {
 		w.Players[city.Username] = Player{
 			Score:  city.GetScore(),
 			Online: false,
+			CarbonFootprint: city.Resources[CarbonFootprintType],
 		}
 	}
 

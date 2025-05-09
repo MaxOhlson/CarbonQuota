@@ -10,7 +10,7 @@ func NewRecycleCenter() *RecycleCenter {
 	return &RecycleCenter{
 		BaseBuilding: BaseBuilding{
 			Citizens:  0,
-			Footprint: 0,
+			Footprint: -300,
 			Name:      "recyclecenter",
 			Cost: []Resource{
 				{Type: MoneyType, Amount: 10000},
@@ -23,7 +23,6 @@ func NewRecycleCenter() *RecycleCenter {
 				{Type: TreeType, Amount: -50},
 				{Type: CoalType, Amount: -2},
 				{Type: SteelType, Amount: -2},
-				{Type: CarbonFootprintType, Amount: -300},
 			},
 		},
 	}

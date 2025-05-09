@@ -1,13 +1,10 @@
 package models
 
-
 var _ Building = (*NuclearPlant)(nil)
-
 
 type NuclearPlant struct {
 	BaseBuilding
 }
-
 
 // TODO: fix nuclear catastrophe
 
@@ -38,14 +35,12 @@ type NuclearPlant struct {
 // 	}
 // }
 
-
-
 func NewNuclearPlant() *NuclearPlant {
 	return &NuclearPlant{
 		BaseBuilding: BaseBuilding{
-			Citizens: 0,
+			Citizens:  0,
 			Footprint: 10,
-			Name: "nuclearplant",
+			Name:      "nuclearplant",
 			Cost: []Resource{
 				{Type: MoneyType, Amount: 1000000},
 				{Type: SteelType, Amount: 100000},
@@ -53,10 +48,8 @@ func NewNuclearPlant() *NuclearPlant {
 			TickChange: []Resource{
 				{Type: ElectricityType, Amount: 250},
 				{Type: CoalType, Amount: 300},
+				{Type: WaterType, Amount: -10},
 			},
 		},
 	}
 }
-
-
-
