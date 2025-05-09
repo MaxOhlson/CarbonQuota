@@ -50,9 +50,19 @@ func (JsonCity) TableName() string {
 func (c *City) GetScore() int {
 	money := c.Resources[MoneyType]
 	citizens := c.Resources[CitizensType]
-	carbonFootprint := c.Resources[CarbonFootprintType]
+	honorLevel := c.Honor.HonorLevel
 
-	return (money + citizens) - carbonFootprint
+	// Calculate total building value
+	totalBuildingValue := 0
+	for _, building := range c.Buildings {
+		for _, resource := range building.GetCost() {
+			if resource.Type == MoneyType {
+				totalBuildingValue += resource.Amount
+			}
+		}
+	}
+
+	return (money+totalBuildingValue)/100 + (honorLevel * 1000) + (citizens * 20)
 }
 
 func NewCityStandard(username string, w *World) *City {
@@ -75,7 +85,7 @@ func NewCityStandard(username string, w *World) *City {
 		MoneyTickGeneration:       startingMoneyGeneration,
 	}
 
-  c.Buildings = append(c.Buildings, NewWaterPump())
+	c.Buildings = append(c.Buildings, NewWaterPump())
 	return &c
 }
 
@@ -277,7 +287,7 @@ func (c *City) TickCity(w *World) int {
 		}
 	}
 
-	c.Resources[CarbonFootprintType] = max(0, c.Resources[CarbonFootprintType] + c.Resources[PollutionType])
+	c.Resources[CarbonFootprintType] = max(0, c.Resources[CarbonFootprintType]+c.Resources[PollutionType])
 
 	// id it tie to half the CarbonFootprint
 	carbonHalfLifeTicksLeft -= 1
