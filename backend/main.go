@@ -104,9 +104,8 @@ func StartTickLoop() {
 			if events.RollDice(eventOdds) {
 				events.ApplyEventLocal(randomEvent, city)
 				// ONLY notify here, else it did not happen
-				sender := fmt.Sprintf("Local event at %s's city", city.Username)
-				msg := events.GetEventString(randomEvent)
-				websocket.SendChatMessage(sender, "Global", msg)
+				msg := fmt.Sprintf("Local event at %s's city: ", city.Username) + events.GetEventString(randomEvent)
+				websocket.SendChatMessage("Local Event", "Global", msg) 
 			}
 		}
 

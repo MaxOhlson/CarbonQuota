@@ -122,7 +122,7 @@ defineExpose({
           <v-col cols="8" class="pl-2">
             <div class="chat-messages">
               <div v-for="msg in filteredMessages" :key="msg.timestamp + msg.sender"
-                :class="['message', msg.chatType === 'system' ? 'system-message' : '', msg.chatType === 'event' ? 'event-message' : '']">
+                :class="['message', msg.sender === 'System' ? 'system-message' : '', msg.sender === 'Global Event' ? 'global-event-message' : msg.sender === 'Local Event' ? 'local-event-message' : '']">
                 <div class="message-header">
                   <strong>{{ msg.sender }}</strong>
                   <span class="message-time">{{ msg.timestamp }}</span>
@@ -215,11 +215,18 @@ defineExpose({
   border-left: 4px solid #2196f3;
 }
 
-.event-message {
-  background-color: #fff8e1;
-  color: #ff6f00;
+.global-event-message {
+  background-color: #ffebee;
+  color: #b71c1c;
   font-style: italic;
-  border-left: 4px solid #ffb300;
+  border-left: 4px solid #d32f2f;
+}
+
+.local-event-message {
+  background-color: #fff3e0; /* Lighter orange */
+  color: #e65100;
+  font-style: italic;
+  border-left: 4px solid #ff9800;
 }
 
 .message-header {
