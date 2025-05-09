@@ -18,6 +18,7 @@ func NewSolarFarm() *SolarFarm {
 			},
 			TickChange: []Resource{
 				{Type: ElectricityType, Amount: 150},
+				{Type: WaterType, Amount: -3},
 			},
 		},
 	}

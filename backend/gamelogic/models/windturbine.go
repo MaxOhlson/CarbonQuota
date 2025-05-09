@@ -18,6 +18,7 @@ func NewWindTurbine() *WindTurbine {
 			},
 			TickChange: []Resource{
 				{Type: ElectricityType, Amount: 100},
+				{Type: WaterType, Amount: -2},
 			},
 		},
 	}
