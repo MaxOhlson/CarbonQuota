@@ -274,12 +274,10 @@ func (c *City) TickCity(w *World) int {
 		for _, change := range changes {
 			c.Resources[change.Type] += change.Amount
 			w.ChangeLimit(change.Type, change.Amount)
-			c.Resources[change.Type] = max(0, c.Resources[change.Type])
 		}
 	}
 
-	// CarbonFootprintType += c.Resources[PollutionType]
-	c.Resources[CarbonFootprintType] += c.Resources[PollutionType]
+	c.Resources[CarbonFootprintType] = max(0, c.Resources[CarbonFootprintType] + c.Resources[PollutionType])
 
 	// id it tie to half the CarbonFootprint
 	carbonHalfLifeTicksLeft -= 1
@@ -306,7 +304,7 @@ func (c *City) TickCity(w *World) int {
 	}
 
 	// Calculate Pollution
-	return c.Resources[PollutionType]
+	return c.Resources[CarbonFootprintType]
 }
 
 func (c *City) SetCitizensBuilding(buildingString string, citizens int) bool {

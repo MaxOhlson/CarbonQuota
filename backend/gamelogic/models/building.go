@@ -54,11 +54,10 @@ func (b *BaseBuilding) GetCitizens() int {
 func (b *BaseBuilding) SetCitizens(new int, c *City) bool {
 	var change int = new - b.Citizens
 	cityPopulation := c.Resources[CitizensType]
-	c.Resources[PollutionType] += b.Footprint * change
 	if cityPopulation < change {
 		return false
 	}
-
+	c.Resources[PollutionType] += b.Footprint * change
 	b.Citizens = new
 	c.Resources[CitizensType] -= change
 	return true
