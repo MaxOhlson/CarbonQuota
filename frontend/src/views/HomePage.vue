@@ -12,6 +12,7 @@ import GlobalEnvironment from "@/components/GlobalEnvironment.vue";
 import LeaderboardOverlay from "@/components/LeaderboardOverlay.vue";
 import SellToSystemOverlay from "@/components/SellToSystemOverlay.vue";
 import ChatOverlay from "@/components/ChatOverlay.vue";
+import TutorialOverlay from "@/components/TutorialOverlay.vue";
 import { getBackendIP, getUsername } from "@/utils";
 import { normalise, sortPrivateResources } from "@/utils/resources";
 import { websocketSendMessage } from "@/utils/websocket";
@@ -77,6 +78,7 @@ const showSellMarketItem = ref(false);
 const showSellToSystem = ref(false);
 const showChat = ref(false);
 const chatOverlayRef = ref();
+const showTutorial = ref(false);
 
 ////// Helper function //////
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -432,7 +434,11 @@ function animatePlaneOutgoing() {
             </v-list>
 
             <template v-slot:append>
-              <div class="pa-2" style="color: white">
+              <div class="pa-2 d-flex flex-column gap-2" style="color: white">
+                <v-btn block color="info" @click="showTutorial = true" style="font-size: 1rem; margin-bottom: 8px;">
+                   Tutorial
+                </v-btn>                
+
                 <v-btn block @click="logout" style="background-color: green; font-size: 1rem; pl-0">
                   Logout
                 </v-btn>
@@ -460,6 +466,7 @@ function animatePlaneOutgoing() {
         @update-slider="updateSliderValue" @set-citizens="handleCitizens" />
 
       <ChatOverlay ref="chatOverlayRef" v-model="showChat" @send-message="(msg) => sendChatMessage(username, msg)" />
+      <TutorialOverlay v-model="showTutorial" />
     </div>
 
     <!-- Honor Bar (Mock, Game UI Style) -->
