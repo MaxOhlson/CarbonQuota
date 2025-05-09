@@ -49,7 +49,7 @@ func (JsonCity) TableName() string {
 
 func (c *City) GetScore() int {
 	money := c.Resources[MoneyType]
-	citizens := c.Resources[CitizensType]
+	citizens := c.Resources[CitizensType] + c.GetTotalWorkingCitizens()
 	honorLevel := c.Honor.HonorLevel
 
 	// Calculate total building value
@@ -237,7 +237,7 @@ func LoadCity(db Database, username string) (*City, error) {
 }
 
 // Checks if the city can apply the changes from the buildings
-func (c *City) CanApplyChanges(changes []Resource, w *World) bool {
+func (c *City) CanApplyChanges(changes []Resource, w *World) (bool, string) {
 	for _, change := range changes {
 		// not a limitation
 		if change.Type == PollutionType || change.Type == CarbonFootprintType {
@@ -246,19 +246,18 @@ func (c *City) CanApplyChanges(changes []Resource, w *World) bool {
 
 		// Check if the city has enough resources
 		if c.Resources[change.Type]+change.Amount < 0 {
-			return false
+			return false, fmt.Sprintf("Not enough %s", change.Type)
 		}
 
 		// Check if the change exceeds the resource limit
 		if change.Type == TreeType || change.Type == CoalType || change.Type == SteelType {
 			limit := w.GetLimits(change.Type)
 			if change.Amount > limit {
-				fmt.Print("Not enough left of ", change.Type, " to apply changes")
-				return false
+				return false, fmt.Sprintf("Not enough %s left in the world", change.Type)
 			}
 		}
 	}
-	return true
+	return true, ""
 }
 
 // TickCity ticks the city, updating its resources and buildings, returns new pollution
@@ -270,13 +269,14 @@ func (c *City) TickCity(w *World) int {
 
 	// Loop through the buildings
 	for _, building := range c.Buildings {
-
 		// Get the changes from the building's tick
 		changes := building.Tick()
 
 		// Check if the changes can be applied
-		if !c.CanApplyChanges(changes, w) {
+		canApply, errorMsg := c.CanApplyChanges(changes, w)
+		if !canApply {
 			building.SetCitizens(0, c) // Reset citizens if the changes cannot be applied
+			fmt.Printf("All citizens left from building %s: %s\n", building.GetName(), errorMsg)
 			continue
 		}
 
@@ -317,15 +317,40 @@ func (c *City) TickCity(w *World) int {
 	return c.Resources[CarbonFootprintType]
 }
 
-func (c *City) SetCitizensBuilding(buildingString string, citizens int) bool {
+func (c *City) SetCitizensBuilding(buildingString string, citizens int) (bool, string) {
 	// check if building exist and update it if it does
 	for _, b := range c.Buildings {
 		if b.GetName() == buildingString {
-			return b.SetCitizens(citizens, c)
+			// Calculate available citizens by adding back currently assigned citizens
+			availableCitizens := c.Resources[CitizensType] + b.GetCitizens()
+			if availableCitizens >= citizens {
+				// Get the base changes that would occur in one tick
+				baseChanges := b.GetTickChange()
+
+				// Calculate the actual changes based on number of citizens
+				for _, change := range baseChanges {
+					// Skip pollution and carbon footprint as they don't need to be checked
+					if change.Type == PollutionType || change.Type == CarbonFootprintType {
+						continue
+					}
+
+					// Calculate the total change for this resource with the new number of citizens
+					totalChange := change.Amount * citizens
+
+					// If the change is negative (resource consumption) and we don't have enough
+					if totalChange < 0 && c.Resources[change.Type] < -totalChange {
+						return false, fmt.Sprintf("Error: Not enough %s to set citizens", change.Type)
+					}
+				}
+
+				return b.SetCitizens(citizens, c), "Successfully set citizens"
+			} else {
+				return false, "Error: Not enough citizens"
+			}
 		}
 	}
 	// no building found
-	return false
+	return false, "Error: Building not found"
 }
 
 // Constructs a building in a city, returning a bool to indicate success
@@ -390,4 +415,12 @@ func (c *City) ConstructBuilding(buildingString string) bool {
 
 func (c *City) GetHonorLevel() int {
 	return c.Honor.HonorLevel
+}
+
+func (c *City) GetTotalWorkingCitizens() int {
+	totalWorking := 0
+	for _, building := range c.Buildings {
+		totalWorking += building.GetCitizens()
+	}
+	return totalWorking
 }

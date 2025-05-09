@@ -54,9 +54,7 @@ func setCitizensHandler(client *Client, data Message) {
 	fmt.Println("building ", setCitizens.BuildingType)
 	fmt.Println("set citizens", setCitizens.Citizens)
 
-	errorMessage := ErrorMessage{IsSuccess: false, Message: "Failed to set citizens"}
-	if client.playerCity.SetCitizensBuilding(setCitizens.BuildingType, setCitizens.Citizens) {
-		errorMessage = ErrorMessage{IsSuccess: true, Message: "Successfully set citizens"}
-	}
+	success, message := client.playerCity.SetCitizensBuilding(setCitizens.BuildingType, setCitizens.Citizens)
+	errorMessage := ErrorMessage{IsSuccess: success, Message: message}
 	sendErrorMessage(client, errorMessage)
 }

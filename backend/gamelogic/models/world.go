@@ -14,8 +14,8 @@ import (
 )
 
 type Player struct {
-	Score  int
-	Online bool
+	Score           int
+	Online          bool
 	CarbonFootprint int
 }
 
@@ -175,6 +175,7 @@ type Status struct {
 	GlobalLimitedResources map[string]int    `json:"globalLimitedResources"`
 	Leaderboard            []LeaderboardUser `json:"leaderboard"`
 	Honor                  Honor             `json:"honor"`
+	TotalWorkingCitizens   int               `json:"totalWorkingCitizens"`
 }
 
 // Send a sorted list of users and their scores
@@ -229,8 +230,8 @@ func (w *World) AddCity(username string) *City {
 	w.mu.Lock()
 	w.Cities = append(w.Cities, c)
 	w.Players[username] = Player{
-		Score:  c.GetScore(),
-		Online: true,
+		Score:           c.GetScore(),
+		Online:          true,
 		CarbonFootprint: c.Resources[CarbonFootprintType],
 	}
 	w.mu.Unlock()
@@ -244,8 +245,8 @@ func (w *World) LoadCityIntoWorld(db *database.GormDatabase, username string) (*
 		w.mu.Lock()
 		w.Cities = append(w.Cities, c)
 		w.Players[username] = Player{
-			Score:  c.GetScore(),
-			Online: true,
+			Score:           c.GetScore(),
+			Online:          true,
 			CarbonFootprint: c.Resources[CarbonFootprintType],
 		}
 		w.mu.Unlock()
@@ -290,8 +291,8 @@ func (w *World) RemoveCity(username string) {
 	w.mu.Lock()
 	w.Cities = newCities
 	w.Players[username] = Player{
-		Score:  city.GetScore(),
-		Online: false,
+		Score:           city.GetScore(),
+		Online:          false,
 		CarbonFootprint: city.Resources[CarbonFootprintType],
 	}
 	w.mu.Unlock()
@@ -317,8 +318,8 @@ func (w *World) Tick() {
 	for _, c := range w.Cities {
 		c.TickCity(w)
 		w.Players[c.Username] = Player{
-			Score:  c.GetScore(),
-			Online: true,
+			Score:           c.GetScore(),
+			Online:          true,
 			CarbonFootprint: c.Resources[CarbonFootprintType],
 		}
 	}
@@ -350,6 +351,7 @@ func (w *World) GetStatus(username string) Status {
 		GlobalResources:        make(map[string]int),
 		GlobalLimitedResources: make(map[string]int),
 		Leaderboard:            w.GetLeaderboard(),
+		TotalWorkingCitizens:   0,
 	}
 
 	// NOTE: dont forget to add buildings here aswell
@@ -388,6 +390,7 @@ func (w *World) GetStatus(username string) Status {
 	// of owned move to owned and remvoe from not owned
 	for _, building := range city.Buildings {
 		status.OwnedBuildings = append(status.OwnedBuildings, building.GetJsonBuilding())
+		status.TotalWorkingCitizens += building.GetCitizens()
 
 		// Remove from notowned
 		for i, name := range status.NotOwnedBuildings {
@@ -478,7 +481,6 @@ type JsonWorld struct {
 	GlobalResources string
 }
 
-
 func (w *World) Save(db *database.GormDatabase) error {
 	w.mu.RLock()
 	defer w.mu.RUnlock()
@@ -536,8 +538,8 @@ func LoadWorld(db *database.GormDatabase) (*World, error) {
 	for _, jsonCity := range jsonCities {
 		city := FromJsonCity(&jsonCity)
 		w.Players[city.Username] = Player{
-			Score:  city.GetScore(),
-			Online: false,
+			Score:           city.GetScore(),
+			Online:          false,
 			CarbonFootprint: city.Resources[CarbonFootprintType],
 		}
 	}

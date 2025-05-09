@@ -22,7 +22,7 @@
                           <img v-if="typeof getResourceIcon(key) === 'string' && getResourceIcon(key).endsWith('.png')" :src="getResourceIcon(key)" :alt="formatResourceName(key)">
                           <span v-else>{{ getResourceIcon(key) }}</span>
                         </span>
-                        {{ formatResourceName(key) }}: {{ value }}
+                        {{ formatResourceName(key) }}: {{ value }}{{ key.toLowerCase() === 'citizens' ? ` (Working: ${status.totalWorkingCitizens})` : '' }}
                         <v-icon size="small" class="info-icon">mdi-information-outline</v-icon>
                       </span>
                     </template>
@@ -134,7 +134,8 @@ const cityName = username ? `${username}'s City` : 'Private';
 const props = withDefaults(defineProps<{
   status: {
     globalResources: Record<string, number>,
-    globalLimitedResources: Record<string, number>
+    globalLimitedResources: Record<string, number>,
+    totalWorkingCitizens: number
   },
   cityResources?: Record<string, number>,
   limitedResources?: Record<string, number>,
