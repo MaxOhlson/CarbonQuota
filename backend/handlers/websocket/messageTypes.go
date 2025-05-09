@@ -15,8 +15,8 @@ type NewCitizensMSG struct {
 // chat
 
 type ChatMessage struct {
-	ChatType string `json:"chatType"`
 	Sender   string `json:"sender"`
+	Receiver string `json:"receiver"`// "Global" or username
 	Content  string `json:"content"`
 }
 
