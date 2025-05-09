@@ -283,6 +283,10 @@ func (w *World) RemoveCity(username string) {
 	}
 	w.mu.RUnlock()
 
+	if city == nil {
+		return
+	}
+
 	w.mu.Lock()
 	w.Cities = newCities
 	w.Players[username] = Player{
