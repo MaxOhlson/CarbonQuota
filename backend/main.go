@@ -175,9 +175,9 @@ func sendNewCitizensGroup(usernames []string, diff int, incomming bool) {
 
 // // =========== Event Stuffsone =============
 func fillUpLocalEvents() []events.Event {
-	return []events.Event{events.NewMineralVein()}
+	return []events.Event{events.NewMineralVein(), events.NewFestival()}
 }
 
 func fillUpGlobalEvents() []events.Event {
-	return []events.Event{events.NewPandemic()}
+	return []events.Event{events.NewPandemic(), events.NewGoodHarvest(), events.NewBadHarvest()}
 }
