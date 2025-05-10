@@ -78,8 +78,11 @@ function sendMessage() {
 function addMessage(chatMessage: ChatMessage) {
   const { sender, receiver, content } = chatMessage;
 
+  // ta emot meddelande i den chat som man fick meddelande ifrån
   let chat = sender;
+  // förutom om inte var ett globalt meddelande eller (om det är privat och det var man själv som skickade det=) 
   if (receiver === "Global" || receiver !== "Global" && sender == props.username) {
+    // då vill man lägga till det i chatten som man har med den man vill skicka till
     chat = receiver;
   }
 
