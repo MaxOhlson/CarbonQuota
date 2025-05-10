@@ -76,8 +76,8 @@ func (g *GameManager) Tick() []string {
 }
 
 // Returns the users status
-func (g *GameManager) GetStatus(username string) models.Status {
-	return g.World.GetStatus(username)
+func (g *GameManager) GetStatus(db *database.GormDatabase, username string) models.Status {
+	return g.World.GetStatus(db, username)
 }
 
 func (g *GameManager) BuyMarketItem(buyer string, seller string, marketItemId int) error {

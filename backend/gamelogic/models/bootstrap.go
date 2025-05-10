@@ -1,5 +1,9 @@
 package models
 
+import (
+	"CarbonQuest/database"
+)
+
 /// Bootstrap module
 /// passed at beginning to connecting client to inform about prices etc.
 
@@ -23,24 +27,24 @@ type BootStrap struct {
 }
 
 var DescMap = map[string]string{
-	"sawmill":      "Feeds on trees and burps out planks. Warning: may harm beavers.",
-	"mine":         "Automated drills extract deep-earth minerals, destabilizing crust layers and risking toxic exposure.",
-	"coalplant":    "Burns ancient carbon nuggets to summon electricity and bad air quality.",
-  "waterpump":   "Pumps water from the ground, but watch out for the occasional sinkhole!",
-	"solarfarm":    "Harnesses the endless power of the sun to generate clean energy—no fuel, no noise, no regrets.",
-	"windturbine":  "Spinning blades of destiny channel wind spirits into your toaster. Beware of falling birds!",
-	"nuclearplant": "Splits atoms to power your island, but watch out for the nuclear meltdown!",
-	"forestdome":   "Blow away all your guilt by planting some beutiful trees in your city!",
-	"recyclecenter":"Recycle all your left over materials to improve your environment one recycle at a time!",
+	"sawmill":       "Feeds on trees and burps out planks. Warning: may harm beavers.",
+	"mine":          "Automated drills extract deep-earth minerals, destabilizing crust layers and risking toxic exposure.",
+	"coalplant":     "Burns ancient carbon nuggets to summon electricity and bad air quality.",
+	"waterpump":     "Pumps water from the ground, but watch out for the occasional sinkhole!",
+	"solarfarm":     "Harnesses the endless power of the sun to generate clean energy—no fuel, no noise, no regrets.",
+	"windturbine":   "Spinning blades of destiny channel wind spirits into your toaster. Beware of falling birds!",
+	"nuclearplant":  "Splits atoms to power your island, but watch out for the nuclear meltdown!",
+	"forestdome":    "Blow away all your guilt by planting some beutiful trees in your city!",
+	"recyclecenter": "Recycle all your left over materials to improve your environment one recycle at a time!",
 }
 
 // / Serializes world into JSON object 'BootStrap'
-func (world *World) GetJsonBootStrap(username string) BootStrap {
+func (world *World) GetJsonBootStrap(db *database.GormDatabase, username string) BootStrap {
 	buildings := []Building{
 		NewSawmill(),
 		NewMine(),
 		NewCoalPlant(),
-    NewWaterPump(),
+		NewWaterPump(),
 		NewSolarFarm(),
 		NewWindTurbine(),
 		NewNuclearPlant(),
@@ -63,7 +67,7 @@ func (world *World) GetJsonBootStrap(username string) BootStrap {
 	myMarketItems, globalMarketItems := world.GetAllMarketItems(username)
 	return BootStrap{
 		StrapBuildings:    strapBuildings,
-		Status:            world.GetStatus(username),
+		Status:            world.GetStatus(db, username),
 		MyMarketItems:     myMarketItems,
 		GlobalMarketItems: globalMarketItems,
 		ResourceValues:    world.GetResourceValues(),

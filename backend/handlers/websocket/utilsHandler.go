@@ -58,7 +58,7 @@ func SendPrivateStatus(username string) {
 			return
 		}
 
-		status := game.Manager.GetStatus(username)
+		status := game.Manager.GetStatus(game.Manager.Database, username)
 
 		outMessage := Message{
 			MessageType: "statusInfo",

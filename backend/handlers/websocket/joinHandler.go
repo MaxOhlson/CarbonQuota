@@ -16,7 +16,7 @@ func handleJoin(conn *websocket.Conn, data Message) {
 	client.playerCity = game.Manager.LoginPlayer(username)
 	Clients[conn] = client
 
-	payload := game.Manager.World.GetJsonBootStrap(username) // BootStrap + Status + MarketItems
+	payload := game.Manager.World.GetJsonBootStrap(game.Manager.Database, username) // BootStrap + Status + MarketItems
 
 	out := Message{MessageType: "static_payload", Data: payload}
 
@@ -26,8 +26,6 @@ func handleJoin(conn *websocket.Conn, data Message) {
 
 	_ = conn.WriteMessage(websocket.TextMessage, raw)
 
-
-	// TODO: tror inte det här behövs
 	// send out all the market items that was stored in database to all clients
 	outMarketItems := Message{MessageType: "sendDatabaseMarketItems", Data: payload.MyMarketItems}
 	outMarketItemsJSON, err := json.Marshal(outMarketItems)
@@ -44,5 +42,5 @@ func handleJoin(conn *websocket.Conn, data Message) {
 		}
 	}
 
-	SendChatMessage("System", "Global", "Player " + username + " has joined the game")
+	SendChatMessage("System", "Global", "Player "+username+" has joined the game")
 }
