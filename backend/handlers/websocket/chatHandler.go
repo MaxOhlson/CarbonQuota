@@ -8,7 +8,7 @@ import (
 	"github.com/gorilla/websocket"
 )
 
-func handleChat(data Message) {
+func handleChat(client *Client, data Message) {
 	jsonBytes, err := json.Marshal(data.Data)
 	if err != nil {
 		log.Println("marshal error:", err)
@@ -21,8 +21,12 @@ func handleChat(data Message) {
 		log.Println("unmarshal error:", err)
 		return
 	}
-
 	fmt.Println("Chat message received:", chatMessage)
+
+	if chatMessage.Sender != client.username {
+		log.Printf("Sender (%v) does not match client username (%v)\n", chatMessage.Sender, client.username)
+		return
+	}
 
 	SendChatMessage(chatMessage.Sender, chatMessage.Receiver, chatMessage.Content)
 }

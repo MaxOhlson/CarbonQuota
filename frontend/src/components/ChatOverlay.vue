@@ -21,6 +21,13 @@ const dialogVisible = computed({
 
 const message = ref('');
 const selectedChat = ref('Global');
+watch(selectedChat, () => {
+  if (!unreadCount.value[selectedChat.value]) {
+    unreadCount.value[selectedChat.value] = 0;
+  }
+  unreadCount.value[selectedChat.value] = 0;
+  setTimeout(scrollToBottom, 100);
+});
 const messages = ref<Record<string, Array<{
   sender: string;
   content: string;
@@ -37,7 +44,11 @@ const chatList = computed(() => [
   'Global', ...props.players.filter(p => p.online && p.username !== props.username).map(p => p.username)
 ]);
 
-const unreadCount = ref(0);
+const unreadCount = ref<Record<string, number>>({});
+let totalUnreadCount = 0;
+watch(unreadCount, (newCount) => {
+  totalUnreadCount = Object.values(newCount).reduce((acc, count) => acc + count, 0);
+}, { deep: true });
 
 function scrollToBottom() {
   const chatContainer = document.querySelector('.chat-messages');
@@ -48,8 +59,12 @@ function scrollToBottom() {
 
 watch(() => props.modelValue, (newValue) => {
   if (newValue) {
+    if (!unreadCount.value[selectedChat.value]) {
+      unreadCount.value[selectedChat.value] = 0;
+    }
+    unreadCount.value[selectedChat.value] = 0;
     setTimeout(scrollToBottom, 100);
-    unreadCount.value = 0;
+
   }
 });
 
@@ -74,13 +89,18 @@ function addMessage(chatMessage: ChatMessage) {
   messages.value[chat].push({
     sender: sender,
     content: content,
-    timestamp: new Date().toLocaleTimeString()
+    timestamp: new Date().toLocaleTimeString([], { hour12: false, hour: '2-digit', minute: '2-digit' })
   });
 
-
-  if (!dialogVisible.value) {
-    unreadCount.value++;
+  if (!props.modelValue || selectedChat.value !== chat) {
+    if (!unreadCount.value[chat]) {
+      unreadCount.value[chat] = 0;
+    }
+    unreadCount.value[chat]++;
+  } else {
+    unreadCount.value[chat] = 0;
   }
+
 
   setTimeout(scrollToBottom, 0);
 }
@@ -95,14 +115,14 @@ defineExpose({
     <div v-if="!dialogVisible" class="chat-button" @click="dialogVisible = true">
       <v-icon>mdi-chat</v-icon>
       <img :src="chat" alt="chat-icon" class="chat-icon" />
-      <div v-if="unreadCount > 0" class="unread-dot">{{ unreadCount }}</div>
+      <div v-if="totalUnreadCount > 0" class="unread-dot">{{ totalUnreadCount }}</div>
     </div>
 
     <v-card v-else class="chat-card">
       <v-card-title class="d-flex justify-space-between align-center">
         <span>Chat</span>
-        <v-btn variant="text" @click="dialogVisible = false">
-          Close
+        <v-btn icon size="small" color="red" class="close-circle" @click="dialogVisible = false">
+          <span style="color: white; font-size: 20px; font-weight: bold;">&#10005;</span>
         </v-btn>
       </v-card-title>
 
@@ -113,7 +133,10 @@ defineExpose({
             <v-list dense>
               <v-list-item v-for="user in chatList" :key="user" @click="selectedChat = user"
                 :class="{ 'bg-grey-lighten-1': selectedChat === user }" class="cursor-pointer">
-                <v-list-item-title>{{ user }}</v-list-item-title>
+                <v-list-item-title>
+                  {{ user }}
+                  <span v-if="unreadCount[user]" class="unread-dot">{{ unreadCount[user] }}</span>
+                </v-list-item-title>
               </v-list-item>
             </v-list>
           </v-col>
@@ -223,7 +246,8 @@ defineExpose({
 }
 
 .local-event-message {
-  background-color: #fff3e0; /* Lighter orange */
+  background-color: #fff3e0;
+  /* Lighter orange */
   color: #e65100;
   font-style: italic;
   border-left: 4px solid #ff9800;
@@ -249,5 +273,13 @@ defineExpose({
   width: 35px;
   height: 35px;
   margin-right: 22px;
+}
+
+.close-circle {
+  border-radius: 50% !important;
+  width: 30px;
+  height: 30px;
+  min-width: 30px !important;
+  color: white !important;
 }
 </style>
