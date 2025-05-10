@@ -26,6 +26,8 @@ func handleJoin(conn *websocket.Conn, data Message) {
 
 	_ = conn.WriteMessage(websocket.TextMessage, raw)
 
+
+	// TODO: tror inte det här behövs
 	// send out all the market items that was stored in database to all clients
 	outMarketItems := Message{MessageType: "sendDatabaseMarketItems", Data: payload.MyMarketItems}
 	outMarketItemsJSON, err := json.Marshal(outMarketItems)
@@ -41,4 +43,6 @@ func handleJoin(conn *websocket.Conn, data Message) {
 			delete(Clients, c.conn)
 		}
 	}
+
+	SendChatMessage("System", "Global", "Player " + username + " has joined the game")
 }

@@ -1,14 +1,17 @@
 <script setup lang="ts">
 import chat from "@/assets/chat.png";
 import { ref, computed, watch } from 'vue';
+import type { LeaderboardUser, ChatMessage } from '@/types.ts';
 
 const props = defineProps<{
   modelValue: boolean
+  players: LeaderboardUser[]
+  username: string
 }>();
 
 const emit = defineEmits<{
   (e: 'update:modelValue', value: boolean): void
-  (e: 'send-message', message: string): void
+  (e: 'send-message', receiver: string, message: string): void
 }>();
 
 const dialogVisible = computed({
@@ -17,14 +20,35 @@ const dialogVisible = computed({
 });
 
 const message = ref('');
-const messages = ref<Array<{
-  chatType: string;
+const selectedChat = ref('Global');
+watch(selectedChat, () => {
+  if (!unreadCount.value[selectedChat.value]) {
+    unreadCount.value[selectedChat.value] = 0;
+  }
+  unreadCount.value[selectedChat.value] = 0;
+  setTimeout(scrollToBottom, 100);
+});
+const messages = ref<Record<string, Array<{
   sender: string;
   content: string;
   timestamp: string;
-}>>([]);
+}>>>({});
 
-const unreadCount = ref(0);
+const filteredMessages = computed(() => {
+  return selectedChat.value && messages.value[selectedChat.value]
+    ? messages.value[selectedChat.value]
+    : [];
+});
+
+const chatList = computed(() => [
+  'Global', ...props.players.filter(p => p.online && p.username !== props.username).map(p => p.username)
+]);
+
+const unreadCount = ref<Record<string, number>>({});
+let totalUnreadCount = 0;
+watch(unreadCount, (newCount) => {
+  totalUnreadCount = Object.values(newCount).reduce((acc, count) => acc + count, 0);
+}, { deep: true });
 
 function scrollToBottom() {
   const chatContainer = document.querySelector('.chat-messages');
@@ -35,36 +59,50 @@ function scrollToBottom() {
 
 watch(() => props.modelValue, (newValue) => {
   if (newValue) {
+    if (!unreadCount.value[selectedChat.value]) {
+      unreadCount.value[selectedChat.value] = 0;
+    }
+    unreadCount.value[selectedChat.value] = 0;
     setTimeout(scrollToBottom, 100);
-    unreadCount.value = 0;
+
   }
 });
 
 function sendMessage() {
   if (message.value.trim()) {
-    emit('send-message', message.value);
+    emit('send-message', selectedChat.value, message.value);
     message.value = '';
   }
 }
 
-function addMessage(sender: string, content: string, chatType: string) {
-  messages.value.push({
-    sender,
-    content,
-    chatType,
-    timestamp: new Date().toLocaleTimeString()
-  });
+function addMessage(chatMessage: ChatMessage) {
+  const { sender, receiver, content } = chatMessage;
 
-  if (!dialogVisible.value) {
-    unreadCount.value++;
+  let chat = sender;
+  if (receiver === "Global" || receiver !== "Global" && sender == props.username) {
+    chat = receiver;
   }
 
-  setTimeout(() => {
-    const chatContainer = document.querySelector('.chat-messages');
-    if (chatContainer) {
-      chatContainer.scrollTop = chatContainer.scrollHeight;
+  if (!messages.value[chat]) {
+    messages.value[chat] = [];
+  }
+  messages.value[chat].push({
+    sender: sender,
+    content: content,
+    timestamp: new Date().toLocaleTimeString([], { hour12: false, hour: '2-digit', minute: '2-digit' })
+  });
+
+  if (!props.modelValue || selectedChat.value !== chat) {
+    if (!unreadCount.value[chat]) {
+      unreadCount.value[chat] = 0;
     }
-  }, 0);
+    unreadCount.value[chat]++;
+  } else {
+    unreadCount.value[chat] = 0;
+  }
+
+
+  setTimeout(scrollToBottom, 0);
 }
 
 defineExpose({
@@ -77,31 +115,49 @@ defineExpose({
     <div v-if="!dialogVisible" class="chat-button" @click="dialogVisible = true">
       <v-icon>mdi-chat</v-icon>
       <img :src="chat" alt="chat-icon" class="chat-icon" />
-      <div v-if="unreadCount > 0" class="unread-dot">{{ unreadCount }}</div>
+      <div v-if="totalUnreadCount > 0" class="unread-dot">{{ totalUnreadCount }}</div>
     </div>
 
     <v-card v-else class="chat-card">
       <v-card-title class="d-flex justify-space-between align-center">
         <span>Chat</span>
-        <v-btn variant="text" @click="dialogVisible = false">
-          Close
+        <v-btn icon size="small" color="red" class="close-circle" @click="dialogVisible = false">
+          <span style="color: white; font-size: 20px; font-weight: bold;">&#10005;</span>
         </v-btn>
       </v-card-title>
 
       <v-card-text>
-        <div class="chat-messages">
-          <div v-for="msg in messages" :key="msg.timestamp + msg.sender"
-            :class="['message', msg.chatType === 'system' ? 'system-message' : '', msg.chatType === 'event' ? 'event-message' : '']">
-            <div class="message-header">
-              <strong>{{ msg.sender }}</strong>
-              <span class="message-time">{{ msg.timestamp }}</span>
-            </div>
-            <div class="message-content">{{ msg.content }}</div>
-          </div>
-        </div>
+        <v-row no-gutters>
+          <!-- Player List -->
+          <v-col cols="4" class="pr-2" style="border-right: 1px solid #ccc;">
+            <v-list dense>
+              <v-list-item v-for="user in chatList" :key="user" @click="selectedChat = user"
+                :class="{ 'bg-grey-lighten-1': selectedChat === user }" class="cursor-pointer">
+                <v-list-item-title>
+                  {{ user }}
+                  <span v-if="unreadCount[user]" class="unread-dot">{{ unreadCount[user] }}</span>
+                </v-list-item-title>
+              </v-list-item>
+            </v-list>
+          </v-col>
 
-        <v-text-field v-model="message" label="Type a message" @keyup.enter="sendMessage" variant="outlined"
-          density="comfortable" hide-details class="mt-4"></v-text-field>
+          <!-- Chat Window -->
+          <v-col cols="8" class="pl-2">
+            <div class="chat-messages">
+              <div v-for="msg in filteredMessages" :key="msg.timestamp + msg.sender"
+                :class="['message', msg.sender === 'System' ? 'system-message' : '', msg.sender === 'Global Event' ? 'global-event-message' : msg.sender === 'Local Event' ? 'local-event-message' : '']">
+                <div class="message-header">
+                  <strong>{{ msg.sender }}</strong>
+                  <span class="message-time">{{ msg.timestamp }}</span>
+                </div>
+                <div class="message-content">{{ msg.content }}</div>
+              </div>
+            </div>
+
+            <v-text-field v-model="message" label="Type a message" @keyup.enter="sendMessage" variant="outlined"
+              density="comfortable" hide-details class="mt-4" />
+          </v-col>
+        </v-row>
       </v-card-text>
     </v-card>
   </div>
@@ -182,11 +238,19 @@ defineExpose({
   border-left: 4px solid #2196f3;
 }
 
-.event-message {
-  background-color: #fff8e1;
-  color: #ff6f00;
+.global-event-message {
+  background-color: #ffebee;
+  color: #b71c1c;
   font-style: italic;
-  border-left: 4px solid #ffb300;
+  border-left: 4px solid #d32f2f;
+}
+
+.local-event-message {
+  background-color: #fff3e0;
+  /* Lighter orange */
+  color: #e65100;
+  font-style: italic;
+  border-left: 4px solid #ff9800;
 }
 
 .message-header {
@@ -209,5 +273,13 @@ defineExpose({
   width: 35px;
   height: 35px;
   margin-right: 22px;
+}
+
+.close-circle {
+  border-radius: 50% !important;
+  width: 30px;
+  height: 30px;
+  min-width: 30px !important;
+  color: white !important;
 }
 </style>
