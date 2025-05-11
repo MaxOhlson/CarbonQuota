@@ -6,10 +6,10 @@ import (
 
 //TODO: Maybe a festival should cost money?
 
-// mineralVein är ett konkret Event som ger extra pengar lokalt
+// festival är ett konkret Event som ger extra citizens lokalt
 type festival struct{}
 
-// NewMineralVein returnerar en instans av mineralVein som Event
+// NewFestival returnerar en instans av mineralVein som Event
 func NewFestival() Event {
 	return &festival{}
 }
