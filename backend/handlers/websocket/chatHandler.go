@@ -1,11 +1,13 @@
 package websocket
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"log"
 
 	"github.com/gorilla/websocket"
+	"github.com/openai/openai-go"
 )
 
 func handleChat(client *Client, data Message) {
@@ -28,10 +30,28 @@ func handleChat(client *Client, data Message) {
 		return
 	}
 
+
 	SendChatMessage(chatMessage.Sender, chatMessage.Receiver, chatMessage.Content)
+
+	if chatMessage.Receiver == "Ai-buddy" {
+		SendAiChatMessage(client, chatMessage.Sender, chatMessage.Content)
+	}
 }
 
 
+func SendAiChatMessage(client *Client, sender string, content string) {
+	client.AIMessages = append(client.AIMessages, openai.UserMessage(content))
+	chatCompletion, err := AiClient.Chat.Completions.New(context.TODO(), openai.ChatCompletionNewParams{
+		Messages: client.AIMessages,
+		Model: "deepseek-chat",
+	})
+	if err != nil {
+		panic(err.Error())
+	}
+	response := chatCompletion.Choices[0].Message.Content
+	client.AIMessages = append(client.AIMessages, openai.AssistantMessage(response))
+	SendChatMessage("Ai-buddy", sender, response)
+}
 
 func SendChatMessage(sender string, receiver string, content string) {
 	chatMessage := ChatMessage{
