@@ -343,7 +343,7 @@ func (w *World) Tick() {
 
 // Returns the user+global status
 // TODO: probably a better way to fill the different arrays, do later
-func (w *World) GetStatus(username string) Status {
+func (w *World) GetStatus(db *database.GormDatabase, username string) Status {
 	status := Status{
 		OwnedBuildings:         make([]JsonBuilding, 0),
 		NotOwnedBuildings:      []string{},
@@ -380,10 +380,18 @@ func (w *World) GetStatus(username string) Status {
 		}
 	}
 
+	// if city is nil, then the user is not logged in
+	wasLoggedOut := false
+	var errLoadCity error
 	if city == nil {
-		// Populate global resources from the World structure
-		// NOTE: should not be possible though cause cant be logged in and not have a city
-		status.GlobalResources[w.Environment.Type.String()] = w.Environment.Amount
+		w.mu.RUnlock()
+		city, errLoadCity = w.LoadCityIntoWorld(db, username)
+		wasLoggedOut = true
+		w.mu.RLock()
+	}
+
+	if errLoadCity != nil {
+		fmt.Println("Error no city to get status from")
 		return status
 	}
 
@@ -415,6 +423,11 @@ func (w *World) GetStatus(username string) Status {
 	w.mu.Unlock()
 
 	status.Honor = city.Honor
+
+	if wasLoggedOut {
+		w.SaveUserCity(db, username)
+		w.RemoveCity(username)
+	}
 
 	return status
 }

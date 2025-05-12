@@ -45,7 +45,8 @@ func WebsocketHandler(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 
-		fmt.Println(data.MessageType)
+		fmt.Println("messageType: ", data.MessageType)
+		fmt.Println("data: ", data.Data)
 
 		switch data.MessageType {
 		case "join":
@@ -78,6 +79,9 @@ func WebsocketHandler(w http.ResponseWriter, r *http.Request) {
 
 		case "sellToSystem":
 			handleSellToSystem(client, data)
+
+		case "visitCity":
+			handleVisitCity(client, data)
 
 		default:
 			fmt.Println("default, message: ", data.MessageType)

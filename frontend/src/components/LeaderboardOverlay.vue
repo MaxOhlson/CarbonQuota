@@ -4,18 +4,19 @@
       <div class="overlay-card">
         <h2>Topplista</h2>
         <ul>
-          <li v-for="(user, index) in leaderboard" :key="user.username">
-            <span
-              :class="user.online ? 'dot dot-green' : 'dot dot-red'"
-              class="dot"
-            ></span>
-            <strong>{{ index + 1 }}. {{ user.username }}</strong> – Poäng: {{ user.score }}
+          <li v-for="(user, index) in leaderboard" :key="user.username" class="leaderboard-item">
+            <div class="user-info">
+              <span :class="user.online ? 'dot dot-green' : 'dot dot-red'" class="dot"></span>
+              <strong>{{ index + 1 }}. {{ user.username }}</strong> – Poäng: {{ user.score }}
+            </div>
+            <button class="visit-button" @click="visit(user.username)">Besök</button>
           </li>
         </ul>
       </div>
     </div>
   </teleport>
 </template>
+
 
 <script setup lang="ts">
 import { ref, watch } from 'vue'
@@ -28,6 +29,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   (e: 'update:modelValue', value: boolean): void
+  (e: 'visitCity', usernameVisitCity: string): void
 }>()
 
 const dialog = ref(props.modelValue)
@@ -37,6 +39,11 @@ watch(dialog, (v) => emit('update:modelValue', v))
 
 function close() {
   dialog.value = false
+}
+
+function visit(username: string) {
+  console.log('trying to visiting city of', username)
+  emit('visitCity', username)
 }
 </script>
 
@@ -84,11 +91,40 @@ function close() {
   margin-right: 6px;
   border-radius: 50%;
 }
+
 .dot-green {
   background-color: green;
 }
+
 .dot-red {
   background-color: red;
 }
 
+
+.leaderboard-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.user-info {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.visit-button {
+  background-color: #28a745;
+  color: white;
+  border: none;
+  padding: 6px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.visit-button:hover {
+  background-color: #218838;
+}
 </style>
