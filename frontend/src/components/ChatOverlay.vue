@@ -41,7 +41,7 @@ const filteredMessages = computed(() => {
 });
 
 const chatList = computed(() => [
-  'Global', ...props.players.filter(p => p.online && p.username !== props.username).map(p => p.username)
+  'Global', 'Ai-buddy', ...props.players.filter(p => p.online && p.username !== props.username).map(p => p.username)
 ]);
 
 const unreadCount = ref<Record<string, number>>({});
