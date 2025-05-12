@@ -454,7 +454,7 @@ function animatePlaneOutgoing() {
                 <v-list-subheader class="custom-list-subheader pl-0" style="font-size: 1rem; margin-left: 10px">
                   Leaderboard
                 </v-list-subheader>
-                <v-list-item style="margin-left: 20px" title="show leaderboard" @click="showLeaderboard = true"
+                <v-list-item style="margin-left: 20px" title="Show leaderboard" @click="showLeaderboard = true"
                   class="pl-0" />
               </v-list>
 

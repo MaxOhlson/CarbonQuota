@@ -2,14 +2,14 @@
   <teleport to="body">
     <div v-if="dialog" class="overlay-background" @click.self="close">
       <div class="overlay-card">
-        <h2>Topplista</h2>
+        <h2>Leaderboard</h2>
         <ul>
           <li v-for="(user, index) in leaderboard" :key="user.username" class="leaderboard-item">
             <div class="user-info">
               <span :class="user.online ? 'dot dot-green' : 'dot dot-red'" class="dot"></span>
-              <strong>{{ index + 1 }}. {{ user.username }}</strong> – Poäng: {{ user.score }}
+              <strong>{{ index + 1 }}. {{ user.username }}</strong> – Score: {{ user.score }}
             </div>
-            <button class="visit-button" @click="visit(user.username)">Besök</button>
+            <button class="visit-button" @click="visit(user.username)">Visit</button>
           </li>
         </ul>
       </div>

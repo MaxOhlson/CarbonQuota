@@ -12,7 +12,7 @@
           Honor System
         </div>
         <div class="tooltip-content">
-          Your honor level is affected by your carbon footprint and environmental impact. 
+          Your honor level is affected by your carbon footprint and environmental impact.
           <div class="benefit-text">
             <v-icon size="small" class="mr-1">mdi-handshake</v-icon>
             Higher honor can lead to better trading opportunities with other players!
@@ -25,7 +25,6 @@
         :style="{ fontSize: '2.1rem', margin: '0 4px', transition: 'color 0.3s' }">
         {{ n <= honorLevel ? '★' : '☆' }} </span>
     </div>
-    <div class="honor-bar-value-game">Level {{ honorLevel }}</div>
   </div>
 </template>
 
