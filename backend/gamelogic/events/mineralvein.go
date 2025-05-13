@@ -19,12 +19,16 @@ func (e *mineralVein) isGlobalEvent() bool {
 func (e *mineralVein) getOddsLocal(c *models.City) int {
 	// Här kan du basera odds på stadens status
 	var hasMine = false
+	var hasWorkers = false
 	for _, b := range c.Buildings {
 		if b.GetName() == "mine"{
 			hasMine = true
+			if b.GetCitizens() >= 1 {
+				hasWorkers = true
+			}
 		}
 	}
-	if hasMine{
+	if hasMine && hasWorkers{
 		return 6
 	}
 	return 0

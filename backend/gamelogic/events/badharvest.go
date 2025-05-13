@@ -6,7 +6,6 @@ import (
 )
 //The ammount to give everyone
 
-//TODO: Maybe a festival should cost money?
 
 // mineralVein är ett konkret Event som ger extra pengar lokalt
 type badHarvest struct{}
@@ -26,7 +25,7 @@ func (b *badHarvest) getOddsLocal(c *models.City) int {
 
 func (b *badHarvest) getOddsGlobal(w *models.World) int {
 	globalWater := w.GlobalLimitedResources[models.WaterType]
-	//Loopa igenom varje stad, addera 10 000 för varje stad, om det är >= globalWater så händer det, annars inte
+	//Loopa igenom varje stad, addera 10 000 för varje stad, om det är >= globalWater så händer det med 10%, annars inte
 	nrCities := len(w.Cities)
     waterNeeded := nrCities * 10000
 	if waterNeeded < globalWater{

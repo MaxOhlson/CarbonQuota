@@ -7,7 +7,6 @@ import (
 )
 
 // Global variables
-// TODO: Some of these should be in world or server, it just makes more sense
 const carbonHalfLifeTicks = 10
 
 var (

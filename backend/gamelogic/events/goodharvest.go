@@ -8,7 +8,6 @@ import (
 var (
 	trees int = 10000
 )
-//TODO: Maybe a festival should cost money?
 
 // mineralVein är ett konkret Event som ger extra pengar lokalt
 type goodHarvest struct{}
@@ -28,7 +27,7 @@ func (g *goodHarvest) getOddsLocal(c *models.City) int {
 
 func (g *goodHarvest) getOddsGlobal(w *models.World) int {
 	globalWater := w.GlobalLimitedResources[models.WaterType]
-	//Loopa igenom varje stad, addera 10 000 för varje stad, om det är >= globalWater så händer det, annars inte
+	//Loopa igenom varje stad, addera 10 000 för varje stad, om det är < globalWater så händer det med 10%, annars inte
 	nrCities := len(w.Cities)
     waterNeeded := nrCities * 10000
 	if waterNeeded >= globalWater{
