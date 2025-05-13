@@ -1,7 +1,7 @@
 package events
 
 import (
-	"math/rand"
+	"math/rand/v2"
 
 	"CarbonQuest/gamelogic/models"
 )
@@ -55,7 +55,7 @@ func RollDice(chance int) bool {
 	if chance == 0 {
 		return false
 	}
-	return rand.Intn(chance) == 1
+	return rand.IntN(chance) == 1
 }
 
 /// Example on how to implement an event
