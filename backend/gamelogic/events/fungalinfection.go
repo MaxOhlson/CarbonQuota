@@ -5,7 +5,7 @@ import (
 )
 
 var (
-	mediumCarbonFootprint int = 5000
+	mediumCarbonFootprint int = 30000
 )
 
 // fungal infaction är ett Event som ger mindre trä lokalt
