@@ -2,7 +2,7 @@ package main
 
 import (
 	"fmt"
-	"math/rand"
+	"math/rand/v2"
 	"net/http"
 	"time"
 
@@ -92,7 +92,7 @@ func StartTickLoop() {
 				continue
 			}
 			// randomly select an event
-			randomEventIndex := rand.Intn(numberOfLocalEvents)
+			randomEventIndex := rand.IntN(numberOfLocalEvents)
 
 			// get the local event
 			randomEvent := LocalEvents[randomEventIndex]
@@ -111,7 +111,7 @@ func StartTickLoop() {
 
 		// Step 2 | handle global events
 		// get the global event to test
-		randomEventIndexGlobal := rand.Intn(numberOfGlobalEvents)
+		randomEventIndexGlobal := rand.IntN(numberOfGlobalEvents)
 		// get odds for event
 		randomEventGlobal := GlobalEvents[randomEventIndexGlobal]
 		eventOddsGlobal := events.GetOddsGlobal(randomEventGlobal, game.Manager.World)

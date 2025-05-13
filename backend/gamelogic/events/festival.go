@@ -36,6 +36,7 @@ func (f *festival) getOddsGlobal(w *models.World) int {
 
 func (f *festival) applyEventLocal(c *models.City) {
 	h := c.Honor.HonorLevel //4 or 5
+	//TODO: Add flat ammount if no citizens
 	c.Resources[models.CitizensType] += c.Resources[models.CitizensType] * h / 10 
 }
 
